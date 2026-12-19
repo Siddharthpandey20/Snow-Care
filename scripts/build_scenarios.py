@@ -59,7 +59,7 @@ ANCHOR = (
 NODES = [
     ("D1", "Kupwara machine depot", "depot", 74.2640, 34.5205),
     ("J0", "Kupwara town junction", "junction", 74.2550, 34.5270),
-    ("KT", "Kupwara town ward", "village", 74.2600, 34.5320),
+    ("KT", "Kupwara town ward", "village", 74.2680, 34.5370),
     ("H-DH", "District Hospital access", "facility_access", 74.2480, 34.5335),
     ("J1", "Junction J1", "junction", 74.2290, 34.5420),
     ("J2", "Junction J2", "junction", 74.2010, 34.5560),
@@ -67,7 +67,7 @@ NODES = [
     ("H-PHC", "Primary Health Centre access", "facility_access", 74.1985, 34.5615),
     ("J3", "Junction J3", "junction", 74.1720, 34.5720),
     ("H-SDH", "Sub-District Hospital access", "facility_access", 74.1665, 34.5760),
-    ("VT", "Valley village T", "village", 74.1760, 34.5795),
+    ("VT", "Valley village T", "village", 74.1810, 34.5860),
     ("X1", "Junction X1", "junction", 74.2340, 34.5590),
     ("BUD", "Budnamal (illustrative placement)", "village", 74.2420, 34.5790),
     ("U1", "Upper hamlet U1", "village", 74.2520, 34.5945),

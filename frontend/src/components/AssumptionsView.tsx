@@ -1,0 +1,60 @@
+import type { SessionView } from "../lib/types";
+
+export default function AssumptionsView({ session }: { session: SessionView }) {
+  const sc = session.scenario;
+  const p = sc.parameters;
+  const prov = sc.meta.provenance;
+  return (
+    <div className="grid gap-4 text-sm lg:grid-cols-2">
+      <section className="space-y-2">
+        <h3 className="font-semibold text-slate-200">Clearance-time model (engineering estimate)</h3>
+        <pre className="overflow-x-auto rounded-md bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-300">{`V        = L × W × D            [m³]   length × clearance width × snow depth
+T_clear  = V ÷ C × 60           [min]  C = effective machine capacity (m³/h)
+T_travel = route ÷ speed × 60   [min]  over currently passable roads only
+T_total  = T_travel + T_setup + T_clear`}</pre>
+        <p className="text-xs text-slate-400">
+          Not a validated snow-removal performance model. Real rates depend on snow density, ice, gradient, avalanche debris, operator skill and weather.
+          Operators can record the actual duration when marking work complete.
+        </p>
+        <table className="w-full text-xs">
+          <thead className="text-left text-slate-500"><tr><th className="py-1">Machine</th><th>Capacity</th><th>Speed</th><th>Setup</th><th>Shift</th></tr></thead>
+          <tbody>
+            {sc.machines.map((m) => (
+              <tr key={m.id} className="border-t border-slate-800">
+                <td className="py-1">{m.id} {m.name}</td><td>{m.capacity_m3_per_h} m³/h</td><td>{m.travel_speed_kmh} km/h</td>
+                <td>{m.setup_min} min</td><td>{m.operating_time_min} min</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3 className="pt-2 font-semibold text-slate-200">Ranking (deterministic greedy, not globally optimal)</h3>
+        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-300">
+          <li>Only segments the machine can reach over passable roads, finishing within its shift, are candidates. Machines never share a segment.</li>
+          <li>A patient counts only when a complete passable route to the <b>assigned</b> facility exists; patients already served or being served are never counted again.</li>
+          <li>Score = Σ over affected patients of (urgency weight × deadline factor) ÷ hours until that patient’s route is open.</li>
+          <li>When no single clearance restores a route, credit goes to the first reachable step of the cheapest restoration route (labelled “step 1, +N more”).</li>
+          <li>Urgency weights {Object.entries(p.urgency_weights).map(([k, v]) => `${k} ${v}`).join(", ")} · late access counts {p.late_access_value} of the weight · patient travel {p.patient_travel_speed_kmh} km/h.</li>
+          <li>Ties → road class ({p.road_class_priority.join(" > ")}) → shorter time → segment ID. With no medical benefit available, falls back to road-class order.</li>
+          <li>Baseline: road class first, then nearest by machine travel time — a transparent proxy for fixed-priority ordering, not any agency’s actual dispatch rules.</li>
+        </ul>
+      </section>
+      <section className="space-y-2">
+        <h3 className="font-semibold text-slate-200">Data provenance</h3>
+        <dl className="space-y-1.5 text-xs">
+          <div><dt className="text-slate-500">Road data</dt><dd className="text-slate-300">{prov.road_data_source}</dd></div>
+          <div><dt className="text-slate-500">Geometry status</dt><dd className="font-semibold uppercase text-amber-300">{prov.geometry_status}</dd></div>
+          <div><dt className="text-slate-500">Licence</dt><dd className="text-slate-300">{prov.licence}</dd></div>
+          <div><dt className="text-slate-500">Medical data</dt><dd className="text-slate-300">{prov.medical_data}</dd></div>
+          <div><dt className="text-slate-500">Transformations</dt><dd><ul className="list-disc pl-4 text-slate-300">{prov.transformations.map((t) => <li key={t}>{t}</li>)}</ul></dd></div>
+        </dl>
+        {sc.meta.historical_anchor && <p className="rounded-md border border-slate-700 bg-slate-900 p-3 text-xs text-slate-300">{sc.meta.historical_anchor}</p>}
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-100">{prov.disclaimer}</p>
+        <h3 className="pt-2 font-semibold text-slate-200">What SnowCare is not</h3>
+        <p className="text-xs text-slate-400">
+          Not a replacement for JKSDMA or district control rooms, not clinical triage, not ambulance dispatch, not an autonomous controller,
+          not patient tracking and not a source of live data. Every recommendation needs explicit human approval.
+        </p>
+      </section>
+    </div>
+  );
+}
