@@ -15,16 +15,19 @@ from datetime import datetime, timezone
 from pydantic import BaseModel, Field
 
 from snowcare.domain.engine import TransitionError, complete_action, start_action
-from snowcare.domain.models import MedicalAccessRequirement, PlannerParameters, Scenario
+from snowcare.domain.models import AttributeSource, MedicalAccessRequirement, PlannerParameters, Scenario
 from snowcare.domain.network import RoadNetwork
+from snowcare.domain.observations import Resolution
 from snowcare.domain.planner import (
     CandidateSet,
     ClearanceAction,
     PlanState,
     Policy,
+    RuntimeStatus,
     candidate_by_segment,
     evaluate_candidates,
     initial_state,
+    recompute_access,
 )
 from snowcare.domain.simulate import compute_metrics
 
@@ -49,10 +52,14 @@ class ConflictError(SessionError):
     status = 409
 
 
+class ReviewRequiredError(ConflictError):
+    code = "review_required"
+
+
 # --------------------------------------------------------------------- scenario edits
 class SegmentOverride(BaseModel):
     segment_id: str
-    status: str | None = Field(default=None, pattern="^(open|blocked)$")
+    status: str | None = Field(default=None, pattern="^(open|blocked|unknown)$")
     snow_depth_m: float | None = Field(default=None, ge=0, le=15)
 
 
@@ -86,10 +93,13 @@ def apply_edits(base: Scenario, edits: SessionEdits) -> Scenario:
         if o.segment_id not in segs:
             raise SessionError(f"unknown segment {o.segment_id}")
         s = segs[o.segment_id]
+        sources = s.setdefault("attribute_sources", {})
         if o.snow_depth_m is not None:
             s["snow_depth_m"] = o.snow_depth_m
+            sources["snow_depth_m"] = AttributeSource.operator.value
         if o.status is not None:
             s["status"] = o.status
+            sources["status"] = AttributeSource.operator.value
             if o.status == "blocked" and s.get("snow_depth_m") is None:
                 raise SessionError(f"segment {o.segment_id} needs snow_depth_m to be blocked")
     machines = {m["id"]: m for m in data["machines"]}
@@ -134,6 +144,7 @@ class Session(BaseModel):
     state: PlanState
     actions: list[ClearanceAction] = Field(default_factory=list)
     rejected: dict[str, list[str]] = Field(default_factory=dict)
+    resolutions: dict[str, Resolution] = Field(default_factory=dict)
     history: list[HistoryEvent] = Field(default_factory=list)
     version: int = 0
     created_at: str
@@ -235,8 +246,22 @@ class SessionEngine:
             raise ConflictError(f"no feasible clearance action for machine {machine_id}")
         return cands
 
-    def approve(self, machine_id: str, segment_id: str, expected_version: int) -> ClearanceAction:
+    def approve(
+        self, machine_id: str, segment_id: str, expected_version: int, review: list[str] | None = None
+    ) -> ClearanceAction:
+        """Approve the current top recommendation.
+
+        ``review`` lists segments on this recommendation whose field reports
+        conflict with each other or with the plan; approval is refused until an
+        operator resolves them (an explicit override with a reason still works).
+        """
         self._check_version(expected_version)
+        if review:
+            raise ReviewRequiredError(
+                f"resolve the field reports on {', '.join(review)} before approving; they conflict with each other "
+                "or with the planned road status",
+                segments=review,
+            )
         cands = self._candidates_for(machine_id)
         if cands.best.segment_id != segment_id:
             raise ConflictError(
@@ -295,3 +320,111 @@ class SessionEngine:
         )
         self._commit()
         return newly
+
+    # ------------------------------------------------------------ field conditions and machines
+    def _sim_now(self) -> float:
+        clocks = [m.clock_min for m in self.s.state.machines.values() if m.available]
+        return min(clocks) if clocks else 0.0
+
+    def resolve_condition(
+        self,
+        segment_id: str,
+        status: str,
+        reason: str,
+        expected_version: int,
+        resolved_at: datetime,
+        snow_depth_m: float | None = None,
+        observation_ids: list[str] | None = None,
+    ) -> tuple[list[str], list[str]]:
+        """An operator sets a segment's planning status after reviewing field reports.
+
+        Returns (newly accessible, lost access) requirement IDs.
+        """
+        self._check_version(expected_version)
+        if len(reason.strip()) < 5:
+            raise SessionError("a condition decision needs a reason of at least 5 characters")
+        if status not in ("open", "blocked", "unknown"):
+            raise SessionError("status must be open, blocked or unknown")
+        st = self.s.state
+        if segment_id not in st.status:
+            raise NotFoundError(f"unknown segment {segment_id}")
+        current = st.status[segment_id]
+        if current == RuntimeStatus.in_progress:
+            raise ConflictError(f"{segment_id} is being cleared; complete the action or mark the machine unavailable first")
+        data = self.s.scenario.model_dump(mode="json")
+        seg = next(x for x in data["segments"] if x["id"] == segment_id)
+        sources = seg.setdefault("attribute_sources", {})
+        if snow_depth_m is not None:
+            if not (0 <= snow_depth_m <= 15):
+                raise SessionError("snow_depth_m must be between 0 and 15")
+            seg["snow_depth_m"] = snow_depth_m
+            sources["snow_depth_m"] = AttributeSource.operator.value
+        if status == "blocked" and seg.get("snow_depth_m") is None:
+            raise SessionError(f"{segment_id} needs snow_depth_m to be planned as blocked (no depth is assumed)")
+        seg["status"] = status
+        sources["status"] = AttributeSource.operator.value
+        self.s.scenario = Scenario.model_validate(data)
+        self.network = RoadNetwork(self.s.scenario)
+        st.status[segment_id] = RuntimeStatus(status)
+        st.cleared_at.pop(segment_id, None)
+        newly, lost = recompute_access(self.s.scenario, self.network, st, self._sim_now(), None)
+        self.s.resolutions[segment_id] = Resolution(
+            segment_id=segment_id,
+            status=status,
+            snow_depth_m=snow_depth_m,
+            reason=reason.strip(),
+            observation_ids=sorted(observation_ids or []),
+            resolved_at=resolved_at,
+        )
+        self.s.rejected.clear()
+        parts = [f"{current.value} -> {status}"]
+        if snow_depth_m is not None:
+            parts.append(f"snow depth {snow_depth_m} m")
+        if observation_ids:
+            parts.append(f"considered {len(observation_ids)} field report(s)")
+        if newly:
+            parts.append(f"access restored: {', '.join(newly)}")
+        if lost:
+            parts.append(f"access lost: {', '.join(lost)}")
+        _record(self.s, "condition_resolved", segment_id=segment_id, reason=reason.strip(), detail="; ".join(parts))
+        self._commit()
+        return newly, lost
+
+    def set_machine_availability(self, machine_id: str, available: bool, reason: str, expected_version: int) -> str | None:
+        """Mark a machine broken down / back in service. Returns the ID of an aborted action, if any.
+
+        An in-progress action on a machine that breaks down is aborted: its
+        segment returns to blocked (partial progress is not credited) and the
+        planner stops assigning work to the machine.
+        """
+        self._check_version(expected_version)
+        if len(reason.strip()) < 3:
+            raise SessionError("a machine availability change needs a reason")
+        st = self.s.state
+        if machine_id not in st.machines:
+            raise NotFoundError(f"unknown machine {machine_id}")
+        m = st.machines[machine_id]
+        if m.available == available:
+            raise SessionError(f"{machine_id} is already {'available' if available else 'unavailable'}")
+        aborted: str | None = None
+        if not available and m.action_id is not None:
+            action = next((a for a in self.s.actions if a.id == m.action_id), None)
+            if action is not None:
+                action.status = "aborted"
+                st.status[action.segment_id] = RuntimeStatus.blocked
+                st.in_progress_finish.pop(action.segment_id, None)
+                aborted = action.id
+            m.action_id = None
+        m.available = available
+        self.s.rejected.pop(machine_id, None)
+        detail = f"aborted {aborted}; segment returned to blocked" if aborted else None
+        _record(
+            self.s,
+            "machine_unavailable" if not available else "machine_available",
+            machine_id=machine_id,
+            action_id=aborted,
+            reason=reason.strip(),
+            detail=detail,
+        )
+        self._commit()
+        return aborted

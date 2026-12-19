@@ -166,3 +166,31 @@ def test_lambda_api_handler_serves_health():
     }
     resp = handler(event, None)
     assert resp["statusCode"] == 200 and json.loads(resp["body"])["status"] == "ok"
+
+
+def test_dynamo_observations_are_append_only_and_idempotent(table):
+    from datetime import datetime, timezone
+
+    from snowcare.domain.observations import StoredObservation
+    from snowcare.store.base import CREATED, DUPLICATE, ID_CONFLICT
+    from snowcare.store.dynamo import DynamoStore
+
+    store = DynamoStore(table)
+    t = datetime(2026, 12, 20, 5, 0, tzinfo=timezone.utc)
+    base = {"segment_id": "KUP-011", "condition": "blocked", "reporter_id": "FW-1234", "observed_at": t,
+            "created_at": t, "session_id": "abc", "received_at": t}
+    o1 = StoredObservation(id="0b8f0f9e-6a4e-4c41-9b0c-000000000001", **base)
+    assert store.put_observation(o1) == CREATED
+    assert store.put_observation(o1) == DUPLICATE
+    # Same id, different content, even received later: refused, original kept.
+    o1b = StoredObservation(**{**o1.model_dump(), "condition": "passable", "received_at": datetime.now(timezone.utc)})
+    assert store.put_observation(o1b) == ID_CONFLICT
+    o2 = StoredObservation(id="0b8f0f9e-6a4e-4c41-9b0c-000000000002", **{**base, "condition": "passable"})
+    assert store.put_observation(o2) == CREATED
+    listed = store.list_observations("abc")
+    assert [o.id for o in listed] == [o1.id, o2.id] and listed[0].condition.value == "blocked"
+    assert store.list_observations("abc", limit=1) == listed[:1]
+    assert store.list_observations("other") == []
+    item = boto3.client("dynamodb").get_item(
+        TableName=table, Key={"pk": {"S": "SESSION#abc"}, "sk": {"S": f"OBS#{o1.id}"}})["Item"]
+    assert "expires_at" in item and item["segment_id"]["S"] == "KUP-011"

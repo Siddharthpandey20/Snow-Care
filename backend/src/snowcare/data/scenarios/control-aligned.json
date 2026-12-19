@@ -195,7 +195,14 @@
    "width_m": 6.0,
    "snow_depth_m": null,
    "status": "open",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-002",
@@ -244,7 +251,14 @@
    "width_m": 4.0,
    "snow_depth_m": null,
    "status": "open",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-003",
@@ -293,7 +307,14 @@
    "width_m": 3.5,
    "snow_depth_m": null,
    "status": "open",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-004",
@@ -342,7 +363,14 @@
    "width_m": 6.0,
    "snow_depth_m": 0.35,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-005",
@@ -391,7 +419,14 @@
    "width_m": 6.0,
    "snow_depth_m": 0.35,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-006",
@@ -440,7 +475,14 @@
    "width_m": 6.0,
    "snow_depth_m": 0.4,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-007",
@@ -489,7 +531,14 @@
    "width_m": 4.0,
    "snow_depth_m": null,
    "status": "open",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-008",
@@ -538,7 +587,14 @@
    "width_m": 4.0,
    "snow_depth_m": null,
    "status": "open",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-009",
@@ -587,7 +643,14 @@
    "width_m": 4.0,
    "snow_depth_m": null,
    "status": "open",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-010",
@@ -636,7 +699,14 @@
    "width_m": 3.5,
    "snow_depth_m": null,
    "status": "open",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-011",
@@ -685,7 +755,14 @@
    "width_m": 3.5,
    "snow_depth_m": 0.4,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "reconstructed",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "reconstructed"
+   }
   },
   {
    "id": "KUP-012",
@@ -734,7 +811,14 @@
    "width_m": 3.5,
    "snow_depth_m": 0.5,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "reconstructed",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "reconstructed"
+   }
   },
   {
    "id": "KUP-013",
@@ -783,7 +867,14 @@
    "width_m": 3.0,
    "snow_depth_m": 0.6,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-014",
@@ -832,7 +923,14 @@
    "width_m": 4.5,
    "snow_depth_m": 0.4,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-015",
@@ -881,7 +979,14 @@
    "width_m": 3.5,
    "snow_depth_m": 0.45,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-016",
@@ -930,7 +1035,14 @@
    "width_m": 4.0,
    "snow_depth_m": 0.5,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-017",
@@ -979,7 +1091,14 @@
    "width_m": 4.5,
    "snow_depth_m": 0.35,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   },
   {
    "id": "KUP-018",
@@ -1028,7 +1147,14 @@
    "width_m": 3.5,
    "snow_depth_m": 0.45,
    "status": "blocked",
-   "geometry_source": "schematic"
+   "geometry_source": "schematic",
+   "geometry_status": "synthetic",
+   "attribute_sources": {
+    "road_class": "synthetic",
+    "width_m": "synthetic",
+    "snow_depth_m": "synthetic",
+    "status": "synthetic"
+   }
   }
  ],
  "villages": [

@@ -38,6 +38,44 @@ class RuntimeStatus(str, Enum):
     blocked = "blocked"
     in_progress = "in_progress"
     cleared = "cleared"
+    unknown = "unknown"  # never routed over, never planned for clearance
+
+
+class ReasonCode(str, Enum):
+    """Explicit, computed reasons attached to candidates. Never free-form model output."""
+
+    RESTORES_ROUTE = "RESTORES_ROUTE"  # restores a previously unreachable patient-to-facility route
+    BEFORE_DEADLINE = "BEFORE_DEADLINE"  # a restored patient is estimated to arrive before the deadline
+    HIGHEST_BENEFIT = "HIGHEST_BENEFIT"  # highest marginal time-critical access benefit per operating hour
+    ADVANCES_RESTORATION = "ADVANCES_RESTORATION"  # first step of a multi-clearance restoration route
+    LOWEST_COST = "LOWEST_COST"  # lowest travel + clearance time among feasible candidates
+    NO_COMPLETE_ROUTE = "NO_COMPLETE_ROUTE"  # does not by itself restore a complete route
+    LOWER_BENEFIT = "LOWER_BENEFIT"  # lower incremental benefit than the top candidate
+    TIE_BROKEN = "TIE_BROKEN"  # same benefit as a better-ranked candidate; tie broken by road class / time
+    ROAD_CLASS_ORDER = "ROAD_CLASS_ORDER"  # ordered by road class (baseline or no-benefit fallback)
+    UNREACHABLE = "UNREACHABLE"  # no passable route from the machine
+    EXCEEDS_SHIFT = "EXCEEDS_SHIFT"
+    REJECTED = "REJECTED"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    MACHINE_UNAVAILABLE = "MACHINE_UNAVAILABLE"
+
+
+REASON_TEXT: dict[str, str] = {
+    "RESTORES_ROUTE": "Restores a previously unreachable medical route",
+    "BEFORE_DEADLINE": "Improves access before a required deadline",
+    "HIGHEST_BENEFIT": "Highest marginal time-critical access benefit",
+    "ADVANCES_RESTORATION": "First step of a multi-clearance restoration route",
+    "LOWEST_COST": "Lower travel and clearance cost",
+    "NO_COMPLETE_ROUTE": "Does not currently restore a complete patient-to-facility route",
+    "LOWER_BENEFIT": "Lower incremental benefit",
+    "TIE_BROKEN": "Same benefit; tie broken by road class, then time",
+    "ROAD_CLASS_ORDER": "Ordered by road class",
+    "UNREACHABLE": "Unreachable by the available machine",
+    "EXCEEDS_SHIFT": "Cannot finish within the machine's shift",
+    "REJECTED": "Rejected by the operator at this decision",
+    "INSUFFICIENT_DATA": "Insufficient input data",
+    "MACHINE_UNAVAILABLE": "Machine unavailable",
+}
 
 
 PASSABLE = {RuntimeStatus.open.value, RuntimeStatus.cleared.value}
@@ -80,6 +118,10 @@ class Beneficiary(BaseModel):
     value: float
     rate_per_hour: float
     only_restoring_option: bool = False
+    origin_node: str = ""
+    facility_node: str = ""
+    route_segment_ids: list[str] = Field(default_factory=list)
+    patient_travel_min: float = 0.0
 
 
 class ClearanceAction(BaseModel):
@@ -105,10 +147,21 @@ class ClearanceAction(BaseModel):
     override_reason: str | None = None
     recommended_candidate_id: str | None = None
     actual_total_min: float | None = None
+    reason_codes: list[ReasonCode] = Field(default_factory=list)
+    not_selected: str | None = None
 
 
 class InfeasibleCandidate(BaseModel):
     segment_id: str
+    reason: str
+    code: ReasonCode | None = None
+
+
+class DataGap(BaseModel):
+    """A segment of unknown condition that could matter for unmet medical access."""
+
+    segment_id: str
+    requirement_ids: list[str]
     reason: str
 
 
@@ -118,6 +171,8 @@ class CandidateSet(BaseModel):
     clock_min: float
     feasible: list[ClearanceAction]
     infeasible: list[InfeasibleCandidate]
+    medical_benefit_available: bool = False
+    data_gaps: list[DataGap] = Field(default_factory=list)
 
     @property
     def best(self) -> ClearanceAction | None:
@@ -198,6 +253,28 @@ def _mark_accessible(
     rec.restored_by_action = action_id
 
 
+def recompute_access(
+    scenario: Scenario, network: RoadNetwork, state: PlanState, now: float, action_id: str | None
+) -> tuple[list[str], list[str]]:
+    """Like :func:`refresh_access`, but also withdraws access whose route has closed.
+
+    Needed when an operator re-blocks a road or marks it unknown. Returns
+    (newly accessible, lost access) requirement IDs.
+    """
+    routes = requirement_routes(scenario, network, state.passable())
+    lost: list[str] = []
+    for req in active_requirements(scenario):
+        rec = state.access[req.id]
+        if rec.accessible and routes[req.id] is None:
+            rec.accessible = False
+            rec.access_time_min = rec.patient_travel_min = rec.arrival_min = None
+            rec.meets_deadline = None
+            rec.route_segment_ids = []
+            rec.restored_by_action = None
+            lost.append(req.id)
+    return refresh_access(scenario, network, state, now, action_id), lost
+
+
 def refresh_access(
     scenario: Scenario, network: RoadNetwork, state: PlanState, now: float, action_id: str | None
 ) -> list[str]:
@@ -273,6 +350,7 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
             remaining: list[str] = []
             patient_travel = travel_minutes(route.distance_m, params.patient_travel_speed_kmh)
             restores_now = True
+            route_ids = list(route.segment_ids)
         else:
             plan = ctx.plans.get(req.id)
             if plan is None or seg_id not in plan[1]:
@@ -288,6 +366,7 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
                 continue  # this machine cannot finish the restoration within its shift
             patient_travel = travel_minutes(plan_route.distance_m, params.patient_travel_speed_kmh)
             restores_now = False
+            route_ids = list(plan_route.segment_ids)
         arrival = t_access + patient_travel
         meets = arrival <= req.deadline_min + EPS
         value = weight * (1.0 if meets else params.late_access_value)
@@ -305,6 +384,10 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
                 meets_deadline=meets,
                 value=value,
                 rate_per_hour=value / hours if value > 0 else 0.0,
+                origin_node=req.origin_node,
+                facility_node=_facility_node(ctx.scenario, req),
+                route_segment_ids=route_ids,
+                patient_travel_min=round(patient_travel, 2),
             )
         )
     return out
@@ -332,13 +415,18 @@ def evaluate_candidates(
             policy=policy,
             clock_min=m.clock_min,
             feasible=[],
-            infeasible=[InfeasibleCandidate(segment_id=s, reason="machine unavailable") for s in blocked],
+            infeasible=[
+                InfeasibleCandidate(segment_id=s, reason="machine unavailable", code=ReasonCode.MACHINE_UNAVAILABLE)
+                for s in blocked
+            ],
         )
 
     reach = network.routes_from(m.node, ctx.passable)
     for seg_id in blocked:
         if seg_id in excluded:
-            infeasible.append(InfeasibleCandidate(segment_id=seg_id, reason="rejected by operator at this decision"))
+            infeasible.append(
+                InfeasibleCandidate(segment_id=seg_id, reason="rejected by operator at this decision", code=ReasonCode.REJECTED)
+            )
             continue
         seg = network.segments[seg_id]
         options = [(reach[n].distance_m, i, n) for i, n in enumerate((seg.from_node, seg.to_node)) if n in reach]
@@ -347,6 +435,7 @@ def evaluate_candidates(
                 InfeasibleCandidate(
                     segment_id=seg_id,
                     reason="unreachable: no passable route from the machine to either end of the segment",
+                    code=ReasonCode.UNREACHABLE,
                 )
             )
             continue
@@ -360,6 +449,7 @@ def evaluate_candidates(
                 InfeasibleCandidate(
                     segment_id=seg_id,
                     reason=f"exceeds shift: would finish at {finish:.0f} min, shift ends at {spec.operating_time_min:.0f} min",
+                    code=ReasonCode.EXCEEDS_SHIFT,
                 )
             )
             continue
@@ -380,6 +470,15 @@ def evaluate_candidates(
                 finish_time_min=round(finish, 3),
                 beneficiaries=bens,
                 score=sum(b.rate_per_hour for b in bens),
+            )
+        )
+
+    for seg_id in sorted(k for k, v in state.status.items() if v == RuntimeStatus.unknown):
+        infeasible.append(
+            InfeasibleCandidate(
+                segment_id=seg_id,
+                reason="condition unknown: needs a field observation or operator assessment before it can be planned",
+                code=ReasonCode.INSUFFICIENT_DATA,
             )
         )
 
@@ -417,7 +516,104 @@ def evaluate_candidates(
     for i, c in enumerate(feasible, start=1):
         c.rank = i
         c.explanation = explain(c, network, scenario)
-    return CandidateSet(machine_id=machine_id, policy=policy, clock_min=m.clock_min, feasible=feasible, infeasible=infeasible)
+    _assign_reasons(feasible, scenario.parameters.score_tie_tolerance)
+    return CandidateSet(
+        machine_id=machine_id,
+        policy=policy,
+        clock_min=m.clock_min,
+        feasible=feasible,
+        infeasible=infeasible,
+        medical_benefit_available=policy == Policy.snowcare and any(c.score > EPS for c in feasible),
+        data_gaps=data_gaps(scenario, network, state, ctx.unserved),
+    )
+
+
+def data_gaps(
+    scenario: Scenario, network: RoadNetwork, state: PlanState, unserved: list[MedicalAccessRequirement]
+) -> list[DataGap]:
+    """Unknown-condition segments that lie on a possible route for an unmet requirement.
+
+    Checked optimistically: if treating unknown (and blocked) roads as usable
+    would route a patient over an unknown segment, that segment's condition
+    matters and is reported rather than silently assumed.
+    """
+    unknown = {k for k, v in state.status.items() if v == RuntimeStatus.unknown}
+    if not unknown or not unserved:
+        return []
+    usable = set(state.status)  # every segment, as an optimistic bound
+    hits: dict[str, list[str]] = {}
+    for req in unserved:
+        route = network.shortest_route(req.origin_node, _facility_node(scenario, req), usable)
+        if route is None:
+            continue
+        for seg in route.segment_ids:
+            if seg in unknown:
+                hits.setdefault(seg, []).append(req.id)
+    return [
+        DataGap(
+            segment_id=seg,
+            requirement_ids=sorted(ids),
+            reason="condition unknown on a possible route for unmet medical access; treated as impassable",
+        )
+        for seg, ids in sorted(hits.items())
+    ]
+
+
+def _assign_reasons(feasible: list[ClearanceAction], tol: float) -> None:
+    """Attach reason codes and a factual 'why not selected' to every ranked candidate."""
+    if not feasible:
+        return
+    top = feasible[0]
+    min_total = min(c.estimate["total_min"] for c in feasible)
+    for c in feasible:
+        codes: list[ReasonCode] = []
+        now = [b for b in c.beneficiaries if b.restores_now]
+        later = [b for b in c.beneficiaries if not b.restores_now and b.value > 0]
+        if now:
+            codes.append(ReasonCode.RESTORES_ROUTE)
+            if any(b.meets_deadline for b in now):
+                codes.append(ReasonCode.BEFORE_DEADLINE)
+        else:
+            codes.append(ReasonCode.NO_COMPLETE_ROUTE)
+        if later:
+            codes.append(ReasonCode.ADVANCES_RESTORATION)
+        if c.policy == Policy.baseline or c.fallback:
+            codes.append(ReasonCode.ROAD_CLASS_ORDER)
+        elif c.rank == 1 and c.score > EPS:
+            codes.append(ReasonCode.HIGHEST_BENEFIT)
+        if c.estimate["total_min"] <= min_total + 1e-6:
+            codes.append(ReasonCode.LOWEST_COST)
+        if c.rank and c.rank > 1 and c.policy == Policy.snowcare and not c.fallback:
+            codes.append(ReasonCode.LOWER_BENEFIT if c.score < top.score - max(tol, EPS) else ReasonCode.TIE_BROKEN)
+        c.reason_codes = codes
+        c.not_selected = None if c.rank == 1 else _why_not(c, top, tol)
+
+
+def _why_not(c: ClearanceAction, top: ClearanceAction, tol: float) -> str:
+    if c.policy == Policy.baseline:
+        return f"Not selected: the baseline ranks it below {top.segment_id} by road class, then machine travel time."
+    if c.fallback:
+        return (
+            f"Not selected: no feasible clearance restores medical access, so candidates are ordered by road class, "
+            f"then machine travel time, and {top.segment_id} comes first."
+        )
+    if not c.beneficiaries:
+        return (
+            f"Not selected: {c.machine_id} can reach it, but clearing it does not currently restore or advance a "
+            f"complete route to an assigned medical facility."
+        )
+    if c.score >= top.score - max(tol, EPS):
+        return f"Not selected: same benefit score as {top.segment_id}; ranked lower by road class, then total time."
+    now = [b.requirement_id for b in c.beneficiaries if b.restores_now]
+    later = [b.requirement_id for b in c.beneficiaries if not b.restores_now]
+    what = (
+        f"it restores a complete route for {', '.join(now)}" if now
+        else f"it is only a first step towards access for {', '.join(later)}"
+    )
+    return (
+        f"Not selected: lower weighted access benefit per operating hour ({c.score:.2f} vs {top.score:.2f} for "
+        f"{top.segment_id}); {what}, in {_fmt_min(c.estimate['total_min'])} against {_fmt_min(top.estimate['total_min'])}."
+    )
 
 
 # --------------------------------------------------------------------- explanation

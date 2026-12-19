@@ -43,6 +43,26 @@ class SegmentStatus(str, Enum):
     open = "open"
     blocked = "blocked"
     cleared = "cleared"
+    unknown = "unknown"  # passability not known: never treated as open, never planned for clearance
+
+
+class GeometryStatus(str, Enum):
+    """How much a segment's line on the map can be trusted."""
+
+    verified = "verified"  # traced from a cited geospatial dataset
+    reconstructed = "reconstructed"  # a road documented to exist, drawn by hand (not traced)
+    synthetic = "synthetic"  # invented for the scenario
+
+
+class AttributeSource(str, Enum):
+    verified = "verified"  # from a cited dataset
+    operator = "operator"  # entered or confirmed by an authorised operator
+    reconstructed = "reconstructed"  # inferred from documentary sources
+    synthetic = "synthetic"  # scenario assumption
+    unknown = "unknown"
+
+
+SEGMENT_ATTRIBUTES = ("road_class", "width_m", "snow_depth_m", "status")
 
 
 class Urgency(str, Enum):
@@ -102,6 +122,19 @@ class RoadSegment(_Model):
         default=None, gt=0, description="Defaults to the geodesic length of the geometry"
     )
     geometry_source: str = Field(default="schematic", max_length=200)
+    geometry_status: GeometryStatus = GeometryStatus.synthetic
+    attribute_sources: dict[str, AttributeSource] = Field(default_factory=dict)
+
+    @field_validator("attribute_sources")
+    @classmethod
+    def _attr_keys(cls, value: dict[str, AttributeSource]) -> dict[str, AttributeSource]:
+        unknown = set(value) - set(SEGMENT_ATTRIBUTES)
+        if unknown:
+            raise ValueError(f"attribute_sources has unknown keys {sorted(unknown)}")
+        return value
+
+    def source_of(self, attribute: str) -> AttributeSource:
+        return self.attribute_sources.get(attribute, AttributeSource.synthetic)
 
     @field_validator("geometry")
     @classmethod
@@ -189,6 +222,18 @@ class PlannerParameters(_Model):
         default_factory=lambda: [RoadClass.NH, RoadClass.SH, RoadClass.MDR, RoadClass.ODR, RoadClass.VR]
     )
     score_tie_tolerance: float = Field(default=1e-6, ge=0, le=1)
+    observation_fresh_min: float = Field(
+        default=120, gt=0, le=10080, description="Field observations up to this age (wall-clock minutes) are fresh"
+    )
+    observation_stale_min: float = Field(
+        default=360, gt=0, le=43200, description="Field observations older than this are stale"
+    )
+
+    @model_validator(mode="after")
+    def _freshness(self) -> PlannerParameters:
+        if self.observation_fresh_min >= self.observation_stale_min:
+            raise ValueError("observation_fresh_min must be smaller than observation_stale_min")
+        return self
 
     @field_validator("urgency_weights")
     @classmethod

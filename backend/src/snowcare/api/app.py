@@ -4,25 +4,35 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import datetime, timezone
 from functools import lru_cache
+from typing import Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from snowcare import scenarios
+from snowcare.domain import observations as obsmod
 from snowcare.domain.network import RoadNetwork
-from snowcare.domain.planner import CandidateSet
+from snowcare.domain.observations import MAX_BATCH, MAX_CLOCK_SKEW, ObservationIn, SegmentCondition, StoredObservation
+from snowcare.domain.planner import REASON_TEXT, CandidateSet, ClearanceAction
+from snowcare.domain.sensitivity import DEFAULT_SPREAD, SensitivityError, analyse
 from snowcare.domain.session import NotFoundError, Session, SessionEdits, SessionEngine, SessionError, new_session
 from snowcare.domain.simulate import Comparison
-from snowcare.store.base import MemoryStore, SessionStore
+from snowcare.store.base import CREATED, DUPLICATE, MAX_OBSERVATIONS, MemoryStore, SessionStore
 from snowcare.workflow import WorkflowError, run_comparison
 
 log = logging.getLogger("snowcare.api")
-VERSION = "0.1.0"
+VERSION = "0.2.0"
+
+
+def utcnow() -> datetime:
+    """Server wall clock (patched in tests). Observation ages are wall-clock; plan times are simulated."""
+    return datetime.now(timezone.utc)
 
 
 @lru_cache(maxsize=1)
@@ -64,6 +74,24 @@ class CompleteBody(BaseModel):
     actual_total_min: float | None = Field(default=None, ge=0, le=2880)
 
 
+class ObservationBatch(BaseModel):
+    observations: list[dict] = Field(min_length=1, max_length=MAX_BATCH)
+
+
+class ResolveBody(BaseModel):
+    status: Literal["open", "blocked", "unknown"]
+    reason: str = Field(min_length=5, max_length=500)
+    state_version: int = Field(ge=0)
+    snow_depth_m: float | None = Field(default=None, ge=0, le=15)
+    observation_ids: list[str] = Field(default_factory=list, max_length=100)
+
+
+class AvailabilityBody(BaseModel):
+    available: bool
+    reason: str = Field(min_length=3, max_length=500)
+    state_version: int = Field(ge=0)
+
+
 # --------------------------------------------------------------------- views
 def scenario_summary(sc) -> dict:
     return {
@@ -77,9 +105,33 @@ def scenario_summary(sc) -> dict:
     }
 
 
-def session_view(session: Session, engine: SessionEngine | None = None) -> dict:
+def conditions_for(session: Session, stored: list[StoredObservation], now: datetime) -> dict[str, SegmentCondition]:
+    statuses = {k: v.value for k, v in session.state.status.items()}
+    return obsmod.summarise(
+        statuses, [o.submitted() for o in stored], session.scenario.parameters, now, session.resolutions
+    )
+
+
+def candidate_paths(c: ClearanceAction) -> set[str]:
+    """Every segment a recommendation relies on: the target, the machine's approach and patient routes."""
+    paths = {c.segment_id, *c.route_segment_ids}
+    for b in c.beneficiaries:
+        paths.update(b.route_segment_ids)
+    return paths
+
+
+def session_view(
+    session: Session,
+    engine: SessionEngine | None = None,
+    conditions: dict[str, SegmentCondition] | None = None,
+    stored: list[StoredObservation] | None = None,
+) -> dict:
     engine = engine or SessionEngine(session)
     st = session.state
+    conditions = conditions or {}
+    stored = stored or []
+    latest = max([session.history[-1].at if session.history else session.created_at]
+                 + [o.received_at.isoformat(timespec="seconds") for o in stored])
     reqs = {r.id: r for r in session.scenario.requirements}
     return {
         "id": session.id,
@@ -101,11 +153,18 @@ def session_view(session: Session, engine: SessionEngine | None = None) -> dict:
         "rejected": session.rejected,
         "metrics": engine.metrics().model_dump(),
         "history": [h.model_dump() for h in session.history[-50:]],
+        "conditions": {k: v.model_dump(mode="json") for k, v in conditions.items()},
+        "observation_overview": {**obsmod.overview(conditions), "total": len(stored)},
+        "resolutions": {k: v.model_dump(mode="json") for k, v in session.resolutions.items()},
+        "latest_update": latest,
         "simulated": True,
     }
 
 
-def recommendations_view(cands: CandidateSet | None, session: Session, limit: int) -> dict:
+def recommendations_view(
+    cands: CandidateSet | None, session: Session, limit: int, conditions: dict[str, SegmentCondition] | None = None
+) -> dict:
+    conditions = conditions or {}
     if cands is None:
         busy = [m.machine_id for m in session.state.machines.values() if m.action_id]
         return {
@@ -119,13 +178,38 @@ def recommendations_view(cands: CandidateSet | None, session: Session, limit: in
             "state_version": session.version,
         }
     best = cands.best
+
+    def dump(c: ClearanceAction) -> dict:
+        paths = candidate_paths(c)
+        return {
+            **c.model_dump(mode="json"),
+            "review_segments": obsmod.review_segments(conditions, paths),
+            "input_confidence": [
+                {"segment_id": seg, "confidence": conditions[seg].confidence.value, "category": conditions[seg].category,
+                 "explanation": conditions[seg].explanation}
+                for seg in sorted(paths) if seg in conditions
+            ],
+        }
+
+    if best is None:
+        message = "No feasible clearance action remains for this machine within its shift."
+    elif not cands.medical_benefit_available:
+        message = (
+            "No currently feasible clearance restores or advances access for any active medical requirement. "
+            "Candidates are shown in road-class order for general reopening only."
+        )
+    else:
+        message = None
     return {
         "machine_id": cands.machine_id,
         "clock_min": cands.clock_min,
-        "recommendation": best.model_dump(mode="json") if best else None,
-        "alternatives": [c.model_dump(mode="json") for c in cands.feasible[1 : 1 + limit]],
-        "infeasible": [i.model_dump() for i in cands.infeasible],
-        "message": None if best else "No feasible clearance action remains for this machine within its shift.",
+        "recommendation": dump(best) if best else None,
+        "alternatives": [dump(c) for c in cands.feasible[1 : 1 + limit]],
+        "infeasible": [i.model_dump(mode="json") for i in cands.infeasible],
+        "medical_benefit_available": cands.medical_benefit_available,
+        "data_gaps": [g.model_dump() for g in cands.data_gaps],
+        "reason_text": REASON_TEXT,
+        "message": message,
         "state_version": session.version,
     }
 
@@ -172,6 +256,14 @@ def create_app() -> FastAPI:
     def load(session_id: str) -> tuple[Session, SessionEngine]:
         s = store().get(session_id)
         return s, SessionEngine(s)
+
+    def context(session: Session) -> tuple[list[StoredObservation], dict[str, SegmentCondition]]:
+        stored = store().list_observations(session.id)
+        return stored, conditions_for(session, stored, utcnow())
+
+    def full_view(session: Session, engine: SessionEngine) -> dict:
+        stored, conds = context(session)
+        return session_view(session, engine, conds, stored)
 
     def persist(session: Session, before_version: int, before_events: int) -> None:
         store().save(session, before_version, session.history[before_events:])
@@ -223,13 +315,14 @@ def create_app() -> FastAPI:
     @app.get("/api/sessions/{session_id}")
     def get_session(session_id: str):
         s, eng = load(session_id)
-        return session_view(s, eng)
+        return full_view(s, eng)
 
     @app.get("/api/sessions/{session_id}/recommendations")
     def recommendations(session_id: str, machine_id: str | None = Query(default=None, max_length=64),
                         limit: int = Query(default=5, ge=0, le=50)):
         s, eng = load(session_id)
-        return recommendations_view(eng.recommendations(machine_id), s, limit)
+        _, conds = context(s)
+        return recommendations_view(eng.recommendations(machine_id), s, limit, conds)
 
     def _mutate(session_id: str, fn):
         s, eng = load(session_id)
@@ -240,27 +333,35 @@ def create_app() -> FastAPI:
 
     @app.post("/api/sessions/{session_id}/approve")
     def approve(session_id: str, body: ApproveBody):
-        s, eng, action = _mutate(session_id, lambda e: e.approve(body.machine_id, body.segment_id, body.state_version))
-        return {"action": action.model_dump(mode="json"), "session": session_view(s, eng)}
+        def do(e: SessionEngine):
+            cands = e.recommendations(body.machine_id)
+            review: list[str] = []
+            if cands is not None and cands.best is not None and cands.best.segment_id == body.segment_id:
+                _, conds = context(e.s)
+                review = obsmod.review_segments(conds, candidate_paths(cands.best))
+            return e.approve(body.machine_id, body.segment_id, body.state_version, review)
+
+        s, eng, action = _mutate(session_id, do)
+        return {"action": action.model_dump(mode="json"), "session": full_view(s, eng)}
 
     @app.post("/api/sessions/{session_id}/override")
     def override(session_id: str, body: OverrideBody):
         s, eng, action = _mutate(
             session_id, lambda e: e.override(body.machine_id, body.segment_id, body.reason, body.state_version)
         )
-        return {"action": action.model_dump(mode="json"), "session": session_view(s, eng)}
+        return {"action": action.model_dump(mode="json"), "session": full_view(s, eng)}
 
     @app.post("/api/sessions/{session_id}/reject")
     def reject(session_id: str, body: RejectBody):
         s, eng, _ = _mutate(session_id, lambda e: e.reject(body.machine_id, body.segment_id, body.reason, body.state_version))
-        return {"session": session_view(s, eng)}
+        return {"session": full_view(s, eng)}
 
     @app.post("/api/sessions/{session_id}/complete")
     def complete(session_id: str, body: CompleteBody):
         s, eng, newly = _mutate(
             session_id, lambda e: e.complete(body.action_id, body.state_version, body.actual_total_min)
         )
-        return {"newly_accessible": newly, "session": session_view(s, eng)}
+        return {"newly_accessible": newly, "session": full_view(s, eng)}
 
     @app.post("/api/sessions/{session_id}/simulate")
     def simulate_session(session_id: str):
@@ -276,6 +377,90 @@ def create_app() -> FastAPI:
         if raw is None:
             raise NotFoundError("no comparison yet; POST /simulate first")
         return {"comparison": Comparison.model_validate_json(raw).model_dump(mode="json")}
+
+    # ---------------------------------------------------------------- field observations
+    @app.post("/api/sessions/{session_id}/observations")
+    def submit_observations(session_id: str, body: ObservationBatch):
+        """Idempotent batch upload from a device's offline queue. Each record is accepted independently."""
+        s, eng = load(session_id)
+        now = utcnow()
+        segments = {seg.id for seg in s.scenario.segments}
+        results = []
+        for raw in body.observations:
+            rid = raw.get("id") if isinstance(raw, dict) else None
+            try:
+                obs = ObservationIn.model_validate(raw)
+            except ValidationError as exc:
+                msg = "; ".join(f"{'.'.join(str(x) for x in e['loc'])}: {e['msg']}" for e in exc.errors())
+                results.append({"id": rid, "status": "rejected", "code": "validation_error", "message": msg})
+                continue
+            if obs.segment_id not in segments:
+                results.append({"id": obs.id, "status": "rejected", "code": "unknown_segment",
+                                "message": f"segment {obs.segment_id} is not in this scenario"})
+                continue
+            if obs.observed_at > now + MAX_CLOCK_SKEW:
+                results.append({"id": obs.id, "status": "rejected", "code": "future_timestamp",
+                                "message": "observed_at is in the future; check the device clock"})
+                continue
+            stored = StoredObservation(**obs.model_dump(), session_id=s.id, received_at=now)
+            outcome = store().put_observation(stored)
+            if outcome in (CREATED, DUPLICATE):
+                results.append({"id": obs.id, "status": outcome})
+            else:
+                results.append({"id": obs.id, "status": "rejected", "code": "id_conflict",
+                                "message": "an observation with this id but different content already exists"})
+        return {"results": results, "session": full_view(s, eng)}
+
+    @app.get("/api/sessions/{session_id}/observations")
+    def list_observations(session_id: str, limit: int = Query(default=500, ge=1, le=MAX_OBSERVATIONS)):
+        s, _ = load(session_id)
+        stored = store().list_observations(s.id, limit)
+        conds = conditions_for(s, stored, utcnow())
+        p = s.scenario.parameters
+        return {
+            "observations": [o.model_dump(mode="json") for o in reversed(stored)],
+            "conditions": {k: v.model_dump(mode="json") for k, v in conds.items()},
+            "thresholds": {"fresh_min": p.observation_fresh_min, "stale_min": p.observation_stale_min},
+            "now": utcnow().isoformat(timespec="seconds"),
+        }
+
+    @app.post("/api/sessions/{session_id}/segments/{segment_id}/resolve")
+    def resolve(session_id: str, segment_id: str, body: ResolveBody):
+        def do(e: SessionEngine):
+            known = {o.id for o in store().list_observations(session_id)}
+            missing = sorted(set(body.observation_ids) - known)
+            if missing:
+                raise SessionError("unknown observation ids", observation_ids=missing)
+            return e.resolve_condition(segment_id, body.status, body.reason, body.state_version, utcnow(),
+                                       body.snow_depth_m, body.observation_ids)
+
+        s, eng, (newly, lost) = _mutate(session_id, do)
+        return {"newly_accessible": newly, "lost_access": lost, "session": full_view(s, eng)}
+
+    @app.post("/api/sessions/{session_id}/machines/{machine_id}/availability")
+    def machine_availability(session_id: str, machine_id: str, body: AvailabilityBody):
+        s, eng, aborted = _mutate(
+            session_id, lambda e: e.set_machine_availability(machine_id, body.available, body.reason, body.state_version)
+        )
+        return {"aborted_action": aborted, "session": full_view(s, eng)}
+
+    @app.get("/api/sessions/{session_id}/sensitivity")
+    def sensitivity(session_id: str, machine_id: str | None = Query(default=None, max_length=64),
+                    spread: float = Query(default=DEFAULT_SPREAD)):
+        s, eng = load(session_id)
+        mid = eng.decision_machine(machine_id)
+        if mid is None:
+            raise SessionError("no idle available machine to analyse")
+        if s.state.machines[mid].action_id is not None:
+            raise SessionError(f"machine {mid} is busy")
+        _, conds = context(s)
+        cands = eng.recommendations(mid)
+        review = obsmod.review_segments(conds, candidate_paths(cands.best)) if cands and cands.best else []
+        try:
+            report = analyse(s.scenario, s.state, mid, s.rejected.get(mid, []), spread, review)
+        except SensitivityError as exc:
+            raise SessionError(str(exc)) from exc
+        return report.model_dump(mode="json")
 
     @app.get("/api/sessions/{session_id}/history")
     def history(session_id: str):

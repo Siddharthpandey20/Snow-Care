@@ -5,7 +5,13 @@ from __future__ import annotations
 import threading
 from abc import ABC, abstractmethod
 
+from snowcare.domain.observations import StoredObservation
 from snowcare.domain.session import ConflictError, HistoryEvent, NotFoundError, Session
+
+MAX_OBSERVATIONS = 2000  # per session; listing is bounded
+
+# put_observation outcomes
+CREATED, DUPLICATE, ID_CONFLICT = "created", "duplicate", "id_conflict"
 
 
 class SessionStore(ABC):
@@ -25,6 +31,14 @@ class SessionStore(ABC):
     @abstractmethod
     def get_comparison(self, key: str) -> str | None: ...
 
+    @abstractmethod
+    def put_observation(self, obs: StoredObservation) -> str:
+        """Append an observation once. Returns CREATED, DUPLICATE (same id, same payload) or ID_CONFLICT."""
+
+    @abstractmethod
+    def list_observations(self, session_id: str, limit: int = MAX_OBSERVATIONS) -> list[StoredObservation]:
+        """Observations for a session, oldest first, at most ``limit``."""
+
 
 class MemoryStore(SessionStore):
     """Process-local store for development and tests."""
@@ -33,6 +47,7 @@ class MemoryStore(SessionStore):
         self._sessions: dict[str, str] = {}
         self._versions: dict[str, int] = {}
         self._comparisons: dict[str, str] = {}
+        self._observations: dict[str, dict[str, StoredObservation]] = {}
         self._lock = threading.Lock()
 
     def create(self, session: Session) -> None:
@@ -63,3 +78,20 @@ class MemoryStore(SessionStore):
     def get_comparison(self, key: str) -> str | None:
         with self._lock:
             return self._comparisons.get(key)
+
+    def put_observation(self, obs: StoredObservation) -> str:
+        with self._lock:
+            bucket = self._observations.setdefault(obs.session_id, {})
+            existing = bucket.get(obs.id)
+            if existing is not None:
+                return DUPLICATE if existing.submitted().payload_hash() == obs.submitted().payload_hash() else ID_CONFLICT
+            if len(bucket) >= MAX_OBSERVATIONS:
+                raise ConflictError("observation limit reached for this session")
+            bucket[obs.id] = obs
+            return CREATED
+
+    def list_observations(self, session_id: str, limit: int = MAX_OBSERVATIONS) -> list[StoredObservation]:
+        with self._lock:
+            items = list(self._observations.get(session_id, {}).values())
+        items.sort(key=lambda o: (o.received_at, o.id))
+        return items[:limit]

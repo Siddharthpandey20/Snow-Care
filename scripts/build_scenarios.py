@@ -171,6 +171,11 @@ def polyline(a: tuple[float, float], b: tuple[float, float], bend: float, n: int
     return pts
 
 
+# Segments that stand for a road documented to exist (the Chowkibal-Budnamal road named in the
+# Greater Kashmir report). Their line is still drawn by hand, so they are "reconstructed", not "verified".
+RECONSTRUCTED = {"KUP-011", "KUP-012"}
+
+
 def network() -> tuple[list[dict], list[dict]]:
     pos = {n[0]: (n[3], n[4]) for n in NODES}
     nodes = [{"id": i, "name": nm, "kind": k, "lon": lon, "lat": lat} for i, nm, k, lon, lat in NODES]
@@ -188,6 +193,14 @@ def network() -> tuple[list[dict], list[dict]]:
                 "snow_depth_m": depth,
                 "status": "open" if depth is None else "blocked",
                 "geometry_source": "schematic",
+                "geometry_status": "reconstructed" if sid in RECONSTRUCTED else "synthetic",
+                "attribute_sources": {
+                    "road_class": "synthetic",
+                    "width_m": "synthetic",
+                    "snow_depth_m": "synthetic",
+                    # The report documents this road as snow-blocked; the other statuses are scenario assumptions.
+                    "status": "reconstructed" if sid in RECONSTRUCTED else "synthetic",
+                },
             }
         )
     return nodes, segs

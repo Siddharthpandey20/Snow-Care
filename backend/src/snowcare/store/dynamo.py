@@ -6,6 +6,7 @@ Single-table layout (partition key ``pk``, sort key ``sk``):
     pk = SESSION#<id>   sk = EVENT#<seq>     immutable audit event (approve/override/reject/complete)
     pk = SESSION#<id>   sk = COMPARISON      last baseline-vs-SnowCare comparison (gzip)
     pk = SCENARIO#<id>  sk = COMPARISON      comparison for an unedited base scenario
+    pk = SESSION#<id>   sk = OBS#<uuid>      append-only field observation (idempotent by uuid)
 
 State updates and their audit events are written in one transaction guarded
 by ``version = :expected``, so duplicate approvals or completions from
@@ -18,8 +19,9 @@ from __future__ import annotations
 import gzip
 import time
 
+from snowcare.domain.observations import StoredObservation
 from snowcare.domain.session import ConflictError, HistoryEvent, NotFoundError, Session
-from snowcare.store.base import SessionStore
+from snowcare.store.base import CREATED, DUPLICATE, ID_CONFLICT, MAX_OBSERVATIONS, SessionStore
 
 TTL_SECONDS = 7 * 24 * 3600
 
@@ -130,3 +132,46 @@ class DynamoStore(SessionStore):
         resp = self.client.get_item(TableName=self.table, Key=self._comparison_key(key))
         item = resp.get("Item")
         return _unpack(item["data"]["B"]) if item else None
+
+    # ------------------------------------------------------------ observations (append-only)
+    def put_observation(self, obs: StoredObservation) -> str:
+        from botocore.exceptions import ClientError
+
+        digest = obs.submitted().payload_hash()
+        key = {"pk": {"S": f"SESSION#{obs.session_id}"}, "sk": {"S": f"OBS#{obs.id}"}}
+        item = {
+            **key,
+            "segment_id": {"S": obs.segment_id},
+            "payload_hash": {"S": digest},
+            "received_at": {"S": obs.received_at.isoformat()},
+            "data": {"S": obs.model_dump_json()},
+            "expires_at": self._ttl(),
+        }
+        try:
+            self.client.put_item(TableName=self.table, Item=item, ConditionExpression="attribute_not_exists(sk)")
+            return CREATED
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                raise
+        existing = self.client.get_item(TableName=self.table, Key=key, ConsistentRead=True).get("Item")
+        return DUPLICATE if existing and existing["payload_hash"]["S"] == digest else ID_CONFLICT
+
+    def list_observations(self, session_id: str, limit: int = MAX_OBSERVATIONS) -> list[StoredObservation]:
+        out: list[StoredObservation] = []
+        kwargs = {
+            "TableName": self.table,
+            "KeyConditionExpression": "pk = :pk AND begins_with(sk, :obs)",
+            "ExpressionAttributeValues": {":pk": {"S": f"SESSION#{session_id}"}, ":obs": {"S": "OBS#"}},
+            "ProjectionExpression": "#d",
+            "ExpressionAttributeNames": {"#d": "data"},
+            "ConsistentRead": True,
+            "Limit": min(limit, 500),
+        }
+        while len(out) < limit:
+            resp = self.client.query(**kwargs)
+            out.extend(StoredObservation.model_validate_json(i["data"]["S"]) for i in resp.get("Items", []))
+            if "LastEvaluatedKey" not in resp:
+                break
+            kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
+        out.sort(key=lambda o: (o.received_at, o.id))
+        return out[:limit]
