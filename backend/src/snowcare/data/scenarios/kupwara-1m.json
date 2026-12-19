@@ -2,10 +2,10 @@
  "id": "kupwara-1m",
  "meta": {
   "title": "Kupwara winter access – one machine",
-  "summary": "Prolonged snowfall has blocked the valley highway and its village links. One rotary snow blower at the Kupwara depot has a 12-hour shift. Eight synthetic medical-access requirements have operator-entered urgency, facility and deadline.",
-  "historical_anchor": "Motivating case: in January 2022 Greater Kashmir reported that villagers in Budnamal, Kupwara carried a pregnant woman on a makeshift cot to reach hospital after prolonged snow-related road inaccessibility. This scenario is a reconstruction inspired by that report, not a replay of it.",
+  "summary": "Prolonged snowfall has blocked the main valley road and its village links. One rotary snow blower at the Kralpora depot has a 12-hour shift. Eight synthetic medical-access requirements have operator-entered urgency, facility and deadline.",
+  "historical_anchor": "Motivating case: Greater Kashmir (Tarique Raheem, 8 January 2022) reported that with the Chowkibal-Budnamal road blocked for a fifth day by heavy snowfall, villagers of Budnamal, Kupwara carried a woman in labour on a makeshift cot through about 3 feet of snow to Baby Top, from where she was taken on horseback to Sub-District Hospital Kralpora. Place names below follow that report; their positions and the road geometry are schematic. This scenario is a reconstruction inspired by the report, not a replay of the actual events or clearance sequence.",
   "provenance": {
-   "road_data_source": "Schematic network authored for SnowCare. Intended source: PMGSY GeoSadak open data (geosadak-pmgsy.nic.in/opendata); not retrievable from the build environment.",
+   "road_data_source": "Schematic network authored for SnowCare. Intended source: PMGSY GeoSadak open data (geosadak-pmgsy.nic.in/opendata) or OpenStreetMap; neither could be retrieved from the build environment on 2026-12-19/20 (see docs/DATA.md).",
    "geometry_status": "schematic",
    "licence": "Scenario data: CC0 (authored for this project). Basemap: © OpenStreetMap contributors (ODbL).",
    "retrieval_date": null,
@@ -22,35 +22,35 @@
  "nodes": [
   {
    "id": "D1",
-   "name": "Kupwara machine depot",
+   "name": "Kralpora machine depot",
    "kind": "depot",
    "lon": 74.264,
    "lat": 34.5205
   },
   {
    "id": "J0",
-   "name": "Kupwara town junction",
+   "name": "Kralpora junction",
    "kind": "junction",
    "lon": 74.255,
    "lat": 34.527
   },
   {
    "id": "KT",
-   "name": "Kupwara town ward",
+   "name": "Kralpora ward",
    "kind": "village",
    "lon": 74.268,
    "lat": 34.537
   },
   {
-   "id": "H-DH",
-   "name": "District Hospital access",
+   "id": "H-KRL",
+   "name": "SDH Kralpora access",
    "kind": "facility_access",
    "lon": 74.248,
    "lat": 34.5335
   },
   {
    "id": "J1",
-   "name": "Junction J1",
+   "name": "Chowkibal junction",
    "kind": "junction",
    "lon": 74.229,
    "lat": 34.542
@@ -84,8 +84,8 @@
    "lat": 34.572
   },
   {
-   "id": "H-SDH",
-   "name": "Sub-District Hospital access",
+   "id": "H-CHC",
+   "name": "Community Health Centre access",
    "kind": "facility_access",
    "lon": 74.1665,
    "lat": 34.576
@@ -99,7 +99,7 @@
   },
   {
    "id": "X1",
-   "name": "Junction X1",
+   "name": "Baby Top",
    "kind": "junction",
    "lon": 74.234,
    "lat": 34.559
@@ -199,9 +199,9 @@
   },
   {
    "id": "KUP-002",
-   "name": "Hospital road",
+   "name": "SDH road",
    "from_node": "J0",
-   "to_node": "H-DH",
+   "to_node": "H-KRL",
    "geometry": [
     [
      74.255,
@@ -297,7 +297,7 @@
   },
   {
    "id": "KUP-004",
-   "name": "Valley highway, section 1",
+   "name": "Main valley road, section 1",
    "from_node": "J0",
    "to_node": "J1",
    "geometry": [
@@ -346,7 +346,7 @@
   },
   {
    "id": "KUP-005",
-   "name": "Valley highway, section 2",
+   "name": "Main valley road, section 2",
    "from_node": "J1",
    "to_node": "J2",
    "geometry": [
@@ -395,7 +395,7 @@
   },
   {
    "id": "KUP-006",
-   "name": "Valley highway, section 3",
+   "name": "Main valley road, section 3",
    "from_node": "J2",
    "to_node": "J3",
    "geometry": [
@@ -542,9 +542,9 @@
   },
   {
    "id": "KUP-009",
-   "name": "SDH approach",
+   "name": "CHC approach",
    "from_node": "J3",
-   "to_node": "H-SDH",
+   "to_node": "H-CHC",
    "geometry": [
     [
      74.172,
@@ -640,7 +640,7 @@
   },
   {
    "id": "KUP-011",
-   "name": "Budnamal road, lower",
+   "name": "Chowkibal–Budnamal road, lower",
    "from_node": "J1",
    "to_node": "X1",
    "geometry": [
@@ -689,7 +689,7 @@
   },
   {
    "id": "KUP-012",
-   "name": "Budnamal road, upper",
+   "name": "Chowkibal–Budnamal road, upper",
    "from_node": "X1",
    "to_node": "BUD",
    "geometry": [
@@ -1034,7 +1034,7 @@
  "villages": [
   {
    "id": "VIL-KT",
-   "name": "Kupwara town ward",
+   "name": "Kralpora ward",
    "node_id": "KT"
   },
   {
@@ -1070,16 +1070,16 @@
  ],
  "facilities": [
   {
-   "id": "FAC-DH",
-   "name": "District Hospital",
-   "kind": "district_hospital",
-   "node_id": "H-DH"
+   "id": "FAC-SDHK",
+   "name": "Sub-District Hospital Kralpora",
+   "kind": "sub_district_hospital",
+   "node_id": "H-KRL"
   },
   {
-   "id": "FAC-SDH",
-   "name": "Sub-District Hospital",
-   "kind": "sub_district_hospital",
-   "node_id": "H-SDH"
+   "id": "FAC-CHC",
+   "name": "Community Health Centre",
+   "kind": "community_health_centre",
+   "node_id": "H-CHC"
   },
   {
    "id": "FAC-PHC",
@@ -1093,7 +1093,7 @@
    "id": "P-01",
    "origin_node": "BUD",
    "urgency": "critical",
-   "facility_id": "FAC-DH",
+   "facility_id": "FAC-SDHK",
    "deadline_min": 480,
    "journey_type": "emergency_obstetric",
    "notes": "Synthetic: obstetric referral entered by operator",
@@ -1103,10 +1103,10 @@
    "id": "P-02",
    "origin_node": "V2",
    "urgency": "high",
-   "facility_id": "FAC-DH",
+   "facility_id": "FAC-SDHK",
    "deadline_min": 600,
    "journey_type": "dialysis",
-   "notes": "Synthetic: scheduled dialysis, district hospital only",
+   "notes": "Synthetic: scheduled dialysis at the sub-district hospital",
    "synthetic": true
   },
   {
@@ -1123,7 +1123,7 @@
    "id": "P-04",
    "origin_node": "U1",
    "urgency": "critical",
-   "facility_id": "FAC-DH",
+   "facility_id": "FAC-SDHK",
    "deadline_min": 420,
    "journey_type": "emergency_referral",
    "notes": "Synthetic: emergency referral",
@@ -1133,7 +1133,7 @@
    "id": "P-05",
    "origin_node": "V4",
    "urgency": "high",
-   "facility_id": "FAC-DH",
+   "facility_id": "FAC-SDHK",
    "deadline_min": 480,
    "journey_type": "emergency_referral",
    "notes": "Synthetic: referral",
@@ -1143,7 +1143,7 @@
    "id": "P-06",
    "origin_node": "V3",
    "urgency": "moderate",
-   "facility_id": "FAC-SDH",
+   "facility_id": "FAC-CHC",
    "deadline_min": 900,
    "journey_type": "scheduled_treatment",
    "notes": "Synthetic: scheduled treatment",
@@ -1153,7 +1153,7 @@
    "id": "P-07",
    "origin_node": "KT",
    "urgency": "high",
-   "facility_id": "FAC-DH",
+   "facility_id": "FAC-SDHK",
    "deadline_min": 120,
    "journey_type": "dialysis",
    "notes": "Synthetic: already accessible at start",
@@ -1163,7 +1163,7 @@
    "id": "P-08",
    "origin_node": "VT",
    "urgency": "moderate",
-   "facility_id": "FAC-DH",
+   "facility_id": "FAC-SDHK",
    "deadline_min": 720,
    "journey_type": "follow_up",
    "notes": "Synthetic: follow-up",

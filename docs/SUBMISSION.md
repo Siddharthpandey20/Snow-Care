@@ -4,9 +4,11 @@
 
 **Links:** repository (this repo) · live demo `<CloudFront URL>` · video `<YouTube URL>`
 
+> **Deadline:** WeMakeDevs × AWS Winter Hacks 2026 submissions close **Sunday 20 December 2026, midnight IST**. Required: a public repository, a YouTube video under 3 minutes (public or unlisted) that shows AWS in use, and a write-up covering the problem, what was built and how AWS is used. AI tools used must be disclosed, and third-party code credited (see `CREDITS.md`).
+
 ## Problem
 
-During prolonged snowfall in Kashmir's border districts, village roads stay closed for days. In January 2022, villagers in Budnamal, Kupwara reportedly carried a pregnant woman on a makeshift cot to reach hospital. Clearance agencies have few machines, limited shift hours and fixed road priorities. A low-class village road can be the only link between a patient and time-critical care, and nothing in a road-class list shows that.
+During prolonged snowfall in Kashmir's border districts, village roads stay closed for days. In January 2022, with the Chowkibal–Budnamal road in Kupwara blocked by snow for five days, villagers carried a woman in labour on a cot through about 3 feet of snow, then on horseback, to Sub-District Hospital Kralpora (Greater Kashmir, 8 January 2022). Clearance agencies have few machines, limited shift hours and fixed road priorities. A low-class village road can be the only link between a patient and time-critical care, and nothing in a road-class list shows that.
 
 ## What I built
 

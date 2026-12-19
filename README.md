@@ -19,7 +19,7 @@ SnowCare is human-approved decision support for district winter-emergency contro
 
 ## The problem
 
-In January 2022, Greater Kashmir reported that villagers in Budnamal, Kupwara carried a pregnant woman on a makeshift cot to reach hospital after prolonged snow-related road closure. Road-clearance agencies have finite machines, finite shift hours and established road priorities. A low-class village road can still be the only link between a person and time-sensitive treatment.
+On 8 January 2022, Greater Kashmir reported that with the Chowkibal–Budnamal road in Kupwara blocked by snow for a fifth day, villagers carried a woman in labour on a cot through about 3 feet of snow to Baby Top, from where she was taken on horseback to Sub-District Hospital Kralpora. The bundled scenario borrows these place names, but its geometry is schematic and it does not replay the event. Road-clearance agencies have finite machines, finite shift hours and established road priorities. A low-class village road can still be the only link between a person and time-sensitive treatment.
 
 A control room needs answers to six questions:
 
@@ -39,7 +39,7 @@ A control room needs answers to six questions:
 - **Compares against a baseline.** The road-class baseline and SnowCare replay from identical starting conditions as an AWS Step Functions workflow. The results are shown as a table, a bar chart, an on-time-access timeline and both clearance orders.
 - **Lets the operator change the scenario.** Operators can block or unblock segments, change snow depth, machine availability and capacity, and change deadlines. They can also add synthetic requirements. Nothing requires an account.
 
-![After the first clearance completes, the machine has moved and the Budnamal road is now the top recommendation](docs/images/dashboard-reranked.png)
+![After the first clearance completes, the machine has moved and the Chowkibal–Budnamal road is now the top recommendation](docs/images/dashboard-reranked.png)
 
 ## How the planner works
 
@@ -151,7 +151,7 @@ docs/                          architecture, data provenance, deploy guide, demo
 
 ## Honest limitations
 
-- **Road geometry is schematic.** Verified PMGSY GeoSadak / OpenStreetMap data could not be retrieved from the build environment. [`scripts/ingest_roads.py`](scripts/ingest_roads.py) converts a verified extract when one is available (see [`docs/DATA.md`](docs/DATA.md)).
+- **Road geometry is schematic.** PMGSY GeoSadak and OpenStreetMap road data could not be retrieved from the build environment (the sites refused or reset the connection). [`scripts/ingest_roads.py`](scripts/ingest_roads.py) converts a verified extract when one is available (see [`docs/DATA.md`](docs/DATA.md)).
 - **Clearance durations are estimates** from a transparent volume ÷ capacity model, not predictions.
 - **The greedy planner is myopic.** It looks one restoration route ahead per patient and is not globally optimal.
 - **The multi-machine model is simple.** Each machine plans when it becomes free. In-progress work by other machines counts as "being served" to avoid double counting.
@@ -163,4 +163,4 @@ This project was built with **Claude Code** (Anthropic) as an AI coding assistan
 
 ## Licence
 
-MIT. See [`LICENSE`](LICENSE). Basemap tiles are © OpenStreetMap contributors (ODbL).
+MIT. See [`LICENSE`](LICENSE). Third-party libraries and data are credited in [`CREDITS.md`](CREDITS.md). Basemap tiles are © OpenStreetMap contributors (ODbL).

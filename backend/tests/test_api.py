@@ -119,7 +119,7 @@ def test_session_edits_change_inputs(client):
         "segment_overrides": [{"segment_id": "KUP-004", "status": "open"}],
         "machine_overrides": [{"machine_id": "M-01", "capacity_m3_per_h": 3000}],
         "requirement_overrides": [{"requirement_id": "P-01", "deadline_min": 300}],
-        "added_requirements": [{"id": "P-99", "origin_node": "V3", "urgency": "high", "facility_id": "FAC-SDH",
+        "added_requirements": [{"id": "P-99", "origin_node": "V3", "urgency": "high", "facility_id": "FAC-CHC",
                                 "deadline_min": 400, "journey_type": "dialysis"}],
     })
     assert s["segment_status"]["KUP-004"] == "open"
@@ -133,7 +133,7 @@ def test_invalid_edits_are_rejected(client):
     r = client.post("/api/scenarios/kupwara-1m/sessions", json={"machine_overrides": [{"machine_id": "M-01", "capacity_m3_per_h": 0}]})
     assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
     r = client.post("/api/scenarios/kupwara-1m/sessions", json={"added_requirements": [
-        {"id": "P-50", "origin_node": "V3", "urgency": "high", "facility_id": "FAC-SDH", "deadline_min": 400,
+        {"id": "P-50", "origin_node": "V3", "urgency": "high", "facility_id": "FAC-CHC", "deadline_min": 400,
          "journey_type": "dialysis", "patient_name": "x"}]})
     assert r.status_code == 422
 

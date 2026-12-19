@@ -30,7 +30,8 @@ OUT = ROOT / "backend" / "src" / "snowcare" / "data" / "scenarios"
 PROVENANCE = {
     "road_data_source": (
         "Schematic network authored for SnowCare. Intended source: PMGSY GeoSadak open data "
-        "(geosadak-pmgsy.nic.in/opendata); not retrievable from the build environment."
+        "(geosadak-pmgsy.nic.in/opendata) or OpenStreetMap; neither could be retrieved from the "
+        "build environment on 2026-12-19/20 (see docs/DATA.md)."
     ),
     "geometry_status": "schematic",
     "licence": "Scenario data: CC0 (authored for this project). Basemap: © OpenStreetMap contributors (ODbL).",
@@ -50,25 +51,28 @@ PROVENANCE = {
 }
 
 ANCHOR = (
-    "Motivating case: in January 2022 Greater Kashmir reported that villagers in Budnamal, Kupwara "
-    "carried a pregnant woman on a makeshift cot to reach hospital after prolonged snow-related road "
-    "inaccessibility. This scenario is a reconstruction inspired by that report, not a replay of it."
+    "Motivating case: Greater Kashmir (Tarique Raheem, 8 January 2022) reported that with the "
+    "Chowkibal-Budnamal road blocked for a fifth day by heavy snowfall, villagers of Budnamal, Kupwara "
+    "carried a woman in labour on a makeshift cot through about 3 feet of snow to Baby Top, from where "
+    "she was taken on horseback to Sub-District Hospital Kralpora. Place names below follow that report; "
+    "their positions and the road geometry are schematic. This scenario is a reconstruction inspired by "
+    "the report, not a replay of the actual events or clearance sequence."
 )
 
 # id, name, kind, lon, lat
 NODES = [
-    ("D1", "Kupwara machine depot", "depot", 74.2640, 34.5205),
-    ("J0", "Kupwara town junction", "junction", 74.2550, 34.5270),
-    ("KT", "Kupwara town ward", "village", 74.2680, 34.5370),
-    ("H-DH", "District Hospital access", "facility_access", 74.2480, 34.5335),
-    ("J1", "Junction J1", "junction", 74.2290, 34.5420),
+    ("D1", "Kralpora machine depot", "depot", 74.2640, 34.5205),
+    ("J0", "Kralpora junction", "junction", 74.2550, 34.5270),
+    ("KT", "Kralpora ward", "village", 74.2680, 34.5370),
+    ("H-KRL", "SDH Kralpora access", "facility_access", 74.2480, 34.5335),
+    ("J1", "Chowkibal junction", "junction", 74.2290, 34.5420),
     ("J2", "Junction J2", "junction", 74.2010, 34.5560),
     ("D2", "Upper valley depot", "depot", 74.1960, 34.5525),
     ("H-PHC", "Primary Health Centre access", "facility_access", 74.1985, 34.5615),
     ("J3", "Junction J3", "junction", 74.1720, 34.5720),
-    ("H-SDH", "Sub-District Hospital access", "facility_access", 74.1665, 34.5760),
+    ("H-CHC", "Community Health Centre access", "facility_access", 74.1665, 34.5760),
     ("VT", "Valley village T", "village", 74.1810, 34.5860),
-    ("X1", "Junction X1", "junction", 74.2340, 34.5590),
+    ("X1", "Baby Top", "junction", 74.2340, 34.5590),
     ("BUD", "Budnamal (illustrative placement)", "village", 74.2420, 34.5790),
     ("U1", "Upper hamlet U1", "village", 74.2520, 34.5945),
     ("V2", "Village V2", "village", 74.1820, 34.5420),
@@ -80,17 +84,17 @@ NODES = [
 # id, name, from, to, class, clearance width m, snow depth m (None = open), curvature
 SEGMENTS = [
     ("KUP-001", "Depot access", "D1", "J0", "SH", 6.0, None, 0.02),
-    ("KUP-002", "Hospital road", "J0", "H-DH", "ODR", 4.0, None, 0.03),
+    ("KUP-002", "SDH road", "J0", "H-KRL", "ODR", 4.0, None, 0.03),
     ("KUP-003", "Town ward link", "J0", "KT", "VR", 3.5, None, 0.05),
-    ("KUP-004", "Valley highway, section 1", "J0", "J1", "SH", 6.0, 0.35, 0.04),
-    ("KUP-005", "Valley highway, section 2", "J1", "J2", "SH", 6.0, 0.35, -0.04),
-    ("KUP-006", "Valley highway, section 3", "J2", "J3", "SH", 6.0, 0.4, 0.05),
+    ("KUP-004", "Main valley road, section 1", "J0", "J1", "SH", 6.0, 0.35, 0.04),
+    ("KUP-005", "Main valley road, section 2", "J1", "J2", "SH", 6.0, 0.35, -0.04),
+    ("KUP-006", "Main valley road, section 3", "J2", "J3", "SH", 6.0, 0.4, 0.05),
     ("KUP-007", "PHC approach", "J2", "H-PHC", "ODR", 4.0, None, 0.06),
     ("KUP-008", "D2 depot access", "D2", "J2", "ODR", 4.0, None, 0.04),
-    ("KUP-009", "SDH approach", "J3", "H-SDH", "ODR", 4.0, None, 0.06),
+    ("KUP-009", "CHC approach", "J3", "H-CHC", "ODR", 4.0, None, 0.06),
     ("KUP-010", "Valley village T link", "J3", "VT", "VR", 3.5, None, 0.06),
-    ("KUP-011", "Budnamal road, lower", "J1", "X1", "VR", 3.5, 0.4, -0.06),
-    ("KUP-012", "Budnamal road, upper", "X1", "BUD", "VR", 3.5, 0.5, 0.07),
+    ("KUP-011", "Chowkibal–Budnamal road, lower", "J1", "X1", "VR", 3.5, 0.4, -0.06),
+    ("KUP-012", "Chowkibal–Budnamal road, upper", "X1", "BUD", "VR", 3.5, 0.5, 0.07),
     ("KUP-013", "Upper hamlet track", "BUD", "U1", "VR", 3.0, 0.6, -0.08),
     ("KUP-014", "V2 district road", "J2", "V2", "MDR", 4.5, 0.4, 0.05),
     ("KUP-015", "V2 – J3 village link", "V2", "J3", "VR", 3.5, 0.45, -0.07),
@@ -100,7 +104,7 @@ SEGMENTS = [
 ]
 
 VILLAGES = [
-    ("VIL-KT", "Kupwara town ward", "KT"),
+    ("VIL-KT", "Kralpora ward", "KT"),
     ("VIL-BUD", "Budnamal (illustrative placement)", "BUD"),
     ("VIL-U1", "Upper hamlet U1", "U1"),
     ("VIL-V2", "Village V2", "V2"),
@@ -110,27 +114,27 @@ VILLAGES = [
 ]
 
 FACILITIES = [
-    ("FAC-DH", "District Hospital", "district_hospital", "H-DH"),
-    ("FAC-SDH", "Sub-District Hospital", "sub_district_hospital", "H-SDH"),
+    ("FAC-SDHK", "Sub-District Hospital Kralpora", "sub_district_hospital", "H-KRL"),
+    ("FAC-CHC", "Community Health Centre", "community_health_centre", "H-CHC"),
     ("FAC-PHC", "Primary Health Centre", "primary_health_centre", "H-PHC"),
 ]
 
 # id, origin, urgency, facility, deadline min, journey, notes
 REQUIREMENTS_MAIN = [
-    ("P-01", "BUD", "critical", "FAC-DH", 480, "emergency_obstetric", "Synthetic: obstetric referral entered by operator"),
-    ("P-02", "V2", "high", "FAC-DH", 600, "dialysis", "Synthetic: scheduled dialysis, district hospital only"),
+    ("P-01", "BUD", "critical", "FAC-SDHK", 480, "emergency_obstetric", "Synthetic: obstetric referral entered by operator"),
+    ("P-02", "V2", "high", "FAC-SDHK", 600, "dialysis", "Synthetic: scheduled dialysis at the sub-district hospital"),
     ("P-03", "V2", "moderate", "FAC-PHC", 540, "follow_up", "Synthetic: follow-up at PHC"),
-    ("P-04", "U1", "critical", "FAC-DH", 420, "emergency_referral", "Synthetic: emergency referral"),
-    ("P-05", "V4", "high", "FAC-DH", 480, "emergency_referral", "Synthetic: referral"),
-    ("P-06", "V3", "moderate", "FAC-SDH", 900, "scheduled_treatment", "Synthetic: scheduled treatment"),
-    ("P-07", "KT", "high", "FAC-DH", 120, "dialysis", "Synthetic: already accessible at start"),
-    ("P-08", "VT", "moderate", "FAC-DH", 720, "follow_up", "Synthetic: follow-up"),
+    ("P-04", "U1", "critical", "FAC-SDHK", 420, "emergency_referral", "Synthetic: emergency referral"),
+    ("P-05", "V4", "high", "FAC-SDHK", 480, "emergency_referral", "Synthetic: referral"),
+    ("P-06", "V3", "moderate", "FAC-CHC", 900, "scheduled_treatment", "Synthetic: scheduled treatment"),
+    ("P-07", "KT", "high", "FAC-SDHK", 120, "dialysis", "Synthetic: already accessible at start"),
+    ("P-08", "VT", "moderate", "FAC-SDHK", 720, "follow_up", "Synthetic: follow-up"),
 ]
 
 REQUIREMENTS_CONTROL = [
-    ("P-01", "VT", "critical", "FAC-DH", 600, "emergency_referral", "Synthetic: route lies on the state highway"),
-    ("P-02", "VT", "high", "FAC-DH", 720, "dialysis", "Synthetic: route lies on the state highway"),
-    ("P-03", "KT", "moderate", "FAC-DH", 120, "follow_up", "Synthetic: already accessible at start"),
+    ("P-01", "VT", "critical", "FAC-SDHK", 600, "emergency_referral", "Synthetic: route lies on the main road"),
+    ("P-02", "VT", "high", "FAC-SDHK", 720, "dialysis", "Synthetic: route lies on the main road"),
+    ("P-03", "KT", "moderate", "FAC-SDHK", 120, "follow_up", "Synthetic: already accessible at start"),
 ]
 
 M1 = {
@@ -231,8 +235,8 @@ def build() -> dict[str, dict]:
         "kupwara-1m": scenario(
             "kupwara-1m",
             "Kupwara winter access – one machine",
-            "Prolonged snowfall has blocked the valley highway and its village links. One rotary snow "
-            "blower at the Kupwara depot has a 12-hour shift. Eight synthetic medical-access requirements "
+            "Prolonged snowfall has blocked the main valley road and its village links. One rotary snow "
+            "blower at the Kralpora depot has a 12-hour shift. Eight synthetic medical-access requirements "
             "have operator-entered urgency, facility and deadline.",
             REQUIREMENTS_MAIN,
             [M1],
@@ -249,8 +253,8 @@ def build() -> dict[str, dict]:
         ),
         "control-aligned": scenario(
             "control-aligned",
-            "Control – medical routes follow the highway",
-            "Control scenario: every unmet medical requirement lies on the state-highway corridor, so the "
+            "Control – medical routes follow the main road",
+            "Control scenario: every unmet medical requirement lies on the main state-highway corridor, so the "
             "road-class baseline and the medical-access-aware planner are expected to agree. Included to "
             "show the comparison is not engineered to always favour SnowCare.",
             REQUIREMENTS_CONTROL,
