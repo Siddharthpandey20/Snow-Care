@@ -1,12 +1,11 @@
 """Behavioural tests for reachability, access, ranking and recalculation."""
 
 import pytest
+from conftest import build, machine, node, req, seg
 
 from snowcare.domain.engine import TransitionError, complete_action, start_action
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.planner import Policy, RuntimeStatus, evaluate_candidates, initial_state
-
-from conftest import build, machine, node, req, seg
 
 
 def setup(sc):

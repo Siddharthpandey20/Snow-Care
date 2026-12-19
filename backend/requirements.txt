@@ -1,0 +1,5 @@
+# Lambda runtime dependencies (boto3 is provided by the Lambda Python runtime)
+pydantic==2.14.4
+networkx==3.7
+fastapi==0.168.3
+mangum==0.22.0

@@ -1,0 +1,168 @@
+"""AWS integration tests against moto (no real AWS account needed)."""
+
+import json
+
+import boto3
+import pytest
+from moto import mock_aws
+
+from snowcare import scenarios
+from snowcare.domain.session import ConflictError, NotFoundError, SessionEngine, new_session
+from snowcare.workflow import WorkflowError, handle_task, run_comparison
+
+
+@pytest.fixture
+def aws_env(monkeypatch):
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "ap-south-1")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    with mock_aws():
+        yield
+
+
+@pytest.fixture
+def table(aws_env):
+    ddb = boto3.client("dynamodb")
+    ddb.create_table(
+        TableName="snowcare-test",
+        KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}],
+        AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}, {"AttributeName": "sk", "AttributeType": "S"}],
+        BillingMode="PAY_PER_REQUEST",
+    )
+    return "snowcare-test"
+
+
+def test_dynamo_store_roundtrip_and_audit_events(table):
+    from snowcare.store.dynamo import DynamoStore
+
+    store = DynamoStore(table)
+    s = new_session(scenarios.get("kupwara-1m"))
+    store.create(s)
+    loaded = store.get(s.id)
+    assert loaded.model_dump() == s.model_dump()
+
+    eng = SessionEngine(loaded)
+    before_v, before_e = loaded.version, len(loaded.history)
+    rec = eng.recommendations()
+    eng.approve("M-01", rec.best.segment_id, before_v)
+    store.save(loaded, before_v, loaded.history[before_e:])
+
+    items = boto3.client("dynamodb").query(
+        TableName=table, KeyConditionExpression="pk = :p", ExpressionAttributeValues={":p": {"S": f"SESSION#{s.id}"}}
+    )["Items"]
+    sks = sorted(i["sk"]["S"] for i in items)
+    assert sks == ["EVENT#000001", "EVENT#000002", "STATE"]
+    approved = next(i for i in items if i["sk"]["S"] == "EVENT#000002")
+    assert approved["type"]["S"] == "approved" and approved["segment_id"]["S"] == "KUP-004"
+    assert "expires_at" in approved
+
+
+def test_dynamo_store_rejects_stale_writes(table):
+    from snowcare.store.dynamo import DynamoStore
+
+    store = DynamoStore(table)
+    s = new_session(scenarios.get("kupwara-1m"))
+    store.create(s)
+    with pytest.raises(ConflictError):
+        store.create(s)
+    a, b = store.get(s.id), store.get(s.id)
+    for copy in (a, b):
+        SessionEngine(copy).approve("M-01", "KUP-004", 0)
+    store.save(a, 0, a.history[1:])
+    with pytest.raises(ConflictError):
+        store.save(b, 0, b.history[1:])  # the duplicate approval loses
+    with pytest.raises(NotFoundError):
+        store.get("missing")
+
+
+def test_dynamo_comparison_storage(table):
+    from snowcare.store.dynamo import DynamoStore
+
+    store = DynamoStore(table)
+    assert store.get_comparison("SCENARIO#x") is None
+    store.put_comparison("SCENARIO#x", '{"a": 1}')
+    assert store.get_comparison("SCENARIO#x") == '{"a": 1}'
+
+
+def test_scenarios_overlay_from_s3(aws_env, monkeypatch):
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="assets", CreateBucketConfiguration={"LocationConstraint": "ap-south-1"})
+    data = scenarios.get("kupwara-1m").model_dump(mode="json")
+    data["id"] = "from-s3"
+    data["meta"]["title"] = "Loaded from S3"
+    s3.put_object(Bucket="assets", Key="scenarios/from-s3.json", Body=json.dumps(data))
+    s3.put_object(Bucket="assets", Key="scenarios/README.txt", Body=b"ignored")
+    monkeypatch.setenv("SCENARIO_BUCKET", "assets")
+    scenarios.load_all.cache_clear()
+    try:
+        loaded = scenarios.load_all()
+        assert loaded["from-s3"].meta.title == "Loaded from S3"
+        assert "kupwara-1m" in loaded
+    finally:
+        scenarios.load_all.cache_clear()
+
+
+def test_broken_s3_falls_back_to_bundled(aws_env, monkeypatch):
+    monkeypatch.setenv("SCENARIO_BUCKET", "does-not-exist")
+    scenarios.load_all.cache_clear()
+    try:
+        assert "kupwara-1m" in scenarios.load_all()
+    finally:
+        scenarios.load_all.cache_clear()
+
+
+def test_workflow_tasks_match_in_process_result():
+    sc = scenarios.get("kupwara-2m")
+    payload = {"scenario": sc.model_dump(mode="json")}
+    results = [handle_task({"task": "simulate", "policy": p, **payload}) for p in ("baseline", "snowcare")]
+    via_tasks = handle_task({"task": "compare", "results": results})
+    direct, runner = run_comparison(sc)
+    assert runner == "in-process"
+    assert json.dumps(via_tasks, sort_keys=True) == json.dumps(direct.model_dump(mode="json"), sort_keys=True)
+
+
+def test_workflow_rejects_bad_tasks():
+    with pytest.raises(WorkflowError):
+        handle_task({"task": "drop_tables"})
+    r = handle_task({"task": "simulate", "policy": "baseline", "scenario": scenarios.get("kupwara-1m").model_dump(mode="json")})
+    with pytest.raises(WorkflowError):
+        handle_task({"task": "compare", "results": [r, r]})
+
+
+class _FakeSfn:
+    def __init__(self, status="SUCCEEDED", output=None):
+        self.status, self.output, self.calls = status, output, []
+
+    def start_sync_execution(self, **kw):
+        self.calls.append(kw)
+        return {"status": self.status, "output": self.output, "error": "States.TaskFailed", "cause": "boom"}
+
+
+def test_run_comparison_uses_step_functions_when_configured(monkeypatch):
+    sc = scenarios.get("kupwara-1m")
+    expected, _ = run_comparison(sc)
+    monkeypatch.setenv("SIMULATION_STATE_MACHINE_ARN", "arn:aws:states:ap-south-1:123456789012:stateMachine:x")
+    fake = _FakeSfn(output=expected.model_dump_json())
+    got, runner = run_comparison(sc, sfn_client=fake)
+    assert runner == "step-functions" and got == expected
+    assert json.loads(fake.calls[0]["input"])["scenario"]["id"] == "kupwara-1m"
+    with pytest.raises(WorkflowError):
+        run_comparison(sc, sfn_client=_FakeSfn(status="FAILED"))
+
+
+def test_lambda_api_handler_serves_health():
+    from snowcare.aws.api_handler import handler
+
+    event = {
+        "version": "2.0",
+        "routeKey": "$default",
+        "rawPath": "/health",
+        "rawQueryString": "",
+        "headers": {"host": "example.com"},
+        "requestContext": {"http": {"method": "GET", "path": "/health", "sourceIp": "1.1.1.1", "protocol": "HTTP/1.1"},
+                           "stage": "$default", "requestId": "1", "accountId": "1", "apiId": "1",
+                           "domainName": "example.com", "domainPrefix": "example", "time": "now", "timeEpoch": 0},
+        "isBase64Encoded": False,
+    }
+    resp = handler(event, None)
+    assert resp["statusCode"] == 200 and json.loads(resp["body"])["status"] == "ok"

@@ -1,11 +1,10 @@
 import pytest
+from conftest import build, machine, node, req, seg
 
 from snowcare import scenarios
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.planner import Policy
 from snowcare.domain.simulate import compare, simulate
-
-from conftest import build, machine, node, req, seg
 
 
 def two_branch():

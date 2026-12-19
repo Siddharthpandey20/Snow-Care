@@ -1,10 +1,9 @@
 import pytest
+from conftest import build, machine, node, req, seg
 from pydantic import ValidationError
 
 from snowcare.domain.models import RoadSegment, Scenario
 from snowcare.domain.network import NetworkValidationError, RoadNetwork
-
-from conftest import build, machine, node, req, seg
 
 
 def test_geometry_needs_two_vertices():

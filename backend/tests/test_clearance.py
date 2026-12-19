@@ -1,6 +1,7 @@
 import math
 
 import pytest
+from conftest import machine, node, seg
 
 from snowcare.domain.clearance import (
     ClearanceModelError,
@@ -10,8 +11,6 @@ from snowcare.domain.clearance import (
     travel_minutes,
 )
 from snowcare.domain.models import RoadSegment, SnowClearanceMachine
-
-from conftest import machine, node, seg
 
 
 def test_volume_is_length_times_width_times_depth():
