@@ -170,7 +170,11 @@ export default function MapView({ session, recommendation, selection, onSelect }
         ev.stopPropagation();
         onSelectRef.current(sel);
       });
-      markers.current.push(new maplibregl.Marker({ element: el, anchor }).setLngLat(lngLat).addTo(map));
+      const label = el.getAttribute("aria-label");
+      const marker = new maplibregl.Marker({ element: el, anchor }).setLngLat(lngLat).addTo(map);
+      // MapLibre replaces aria-label with a generic "Map marker"; restore the meaningful name.
+      if (label) marker.getElement().setAttribute("aria-label", label);
+      markers.current.push(marker);
     };
     const facilityAt = new Map(scenario.facilities.map((f) => [f.node_id, f.name]));
     for (const n of scenario.nodes) {

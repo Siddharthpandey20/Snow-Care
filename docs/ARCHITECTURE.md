@@ -1,0 +1,84 @@
+# Architecture and design decisions
+
+## Layers
+
+```
+frontend (React/TS)  ──HTTP──▶  api (FastAPI)  ──▶  domain (pure Python, NetworkX, Pydantic)
+                                    │                    ▲
+                                    ├─▶ store (memory | DynamoDB)
+                                    └─▶ workflow (in-process | Step Functions ─▶ Lambda tasks ─┘)
+```
+
+The **domain** package has no AWS or HTTP imports. The same functions run in unit tests, in the local API, in the API Lambda and in the Step Functions task Lambda.
+
+| Module | Responsibility |
+|---|---|
+| `domain/models.py` | Validated models with units in field names. Medical records cannot carry personal fields (`extra="forbid"`, `synthetic: Literal[True]`). |
+| `domain/network.py` | `MultiGraph` keyed by segment ID. Routing takes a passable set and never mutates the graph. Geometry validation and network quality report. |
+| `domain/clearance.py` | V = L×W×D, T = V/C, travel, setup. Rejects missing, negative, non-finite and zero-capacity inputs. |
+| `domain/planner.py` | Candidate feasibility, per-patient benefit, restoration plans, both ranking policies, explanations. |
+| `domain/engine.py` | State transitions shared by the simulation and the session: start and complete. |
+| `domain/simulate.py` | Event-driven replay, metrics, comparison and verdict. |
+| `domain/session.py` | Human-approval state machine: approve, override, reject and complete, with a version check and audit events. |
+
+## Key decisions
+
+**One greedy algorithm, written out explicitly.** OR-Tools was considered and not used. The brief asks for a transparent next-best-action planner, and an explicit greedy loop keeps every recommendation explainable from computed values. The planner never claims optimality.
+
+**Restoration plans fix greedy myopia without double counting.** When a village needs two clearances in series, a one-step greedy planner gives both zero benefit. Instead, each unserved patient gets a cheapest restoration route (minimising this machine's work time). The first reachable step of that route earns credit, with the time to open the *whole* route as the denominator. Outcome metrics still count a patient only when a full route to the assigned facility exists.
+
+**Each machine plans when it becomes free.** The event loop always advances the earliest event. That is either a completion, or a free machine with the smallest clock deciding. Machines waiting for reachable work wake when any completion opens the network. In-progress segments are excluded from other machines' candidates. Benefit evaluation treats them as "being served", so no patient is credited twice.
+
+**Sessions are separate from scenarios.** Scenarios are read-only. Operators create sessions, optionally with edits. Public demo visitors therefore never overwrite each other, and every session is reproducible from scenario + edits + decision log. The API paths deviate from the brief's `/api/scenarios/{id}/approve` style for this reason. `GET /api/scenarios/{id}`, `POST /api/scenarios/{id}/simulate` and `GET /api/scenarios/{id}/comparison` remain for stateless use.
+
+**Optimistic concurrency everywhere.**
+- Every decision carries `state_version`. A mismatch returns 409.
+- DynamoDB writes the new state and its audit events in one `TransactWriteItems` guarded by `version = :expected`. Two concurrent approvals of the same recommendation therefore cannot both succeed. This is tested with moto.
+- `approve` must match the current top recommendation. Anything else must go through `override` with a reason.
+
+**Step Functions is used only for the comparison.** The comparison is a genuine fan-out: two independent replays of identical input, then a join. That maps directly to a Parallel state, and the execution graph shows reviewers that both policies got the same input. The interactive approve → complete → recompute loop takes milliseconds and needs a synchronous answer for the operator. Routing it through Step Functions would add latency and cost without benefit, so it stays in the API Lambda and is persisted transactionally in DynamoDB.
+
+**Same-origin API through CloudFront.** `/api/*` and `/health` are CloudFront behaviours pointing at the HTTP API, with caching disabled. The SPA therefore needs no build-time API URL and no CORS, and the demo has a single URL.
+
+**Deploys need only the AWS CLI.** `scripts/build_lambda.sh` installs `manylinux2014_x86_64` / CPython 3.12 wheels with `pip --platform`. `aws cloudformation package/deploy` then handles the SAM transform. The owner needs no Docker or SAM CLI, and a deploy from macOS or Windows still produces a Linux-compatible package. The package was verified to import and serve requests under CPython 3.12.
+
+**No AI in the decision path.** Bedrock or any LLM would add nothing verifiable to a safety-relevant ranking. All explanation text is a template filled from computed numbers.
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Status, store type, comparison runner, scenario source |
+| GET | `/api/scenarios` | Scenario summaries |
+| GET | `/api/scenarios/{id}` | Full scenario and network quality report |
+| POST | `/api/scenarios/{id}/simulate` | Compare policies on the base scenario |
+| GET | `/api/scenarios/{id}/comparison` | Last stored base-scenario comparison |
+| POST | `/api/scenarios/{id}/sessions` | Start a session (optional `SessionEdits`) → 201 |
+| GET | `/api/sessions/{sid}` | Session snapshot |
+| GET | `/api/sessions/{sid}/recommendations?machine_id=&limit=` | Ranked candidates, infeasible reasons, `state_version` |
+| POST | `/api/sessions/{sid}/approve` | `{machine_id, segment_id, state_version}` |
+| POST | `/api/sessions/{sid}/override` | Adds `reason` (≥ 5 chars) |
+| POST | `/api/sessions/{sid}/reject` | Adds `reason`. Excluded until the next completion. |
+| POST | `/api/sessions/{sid}/complete` | `{action_id, state_version, actual_total_min?}` |
+| POST | `/api/sessions/{sid}/simulate` | Comparison from the session's starting conditions |
+| GET | `/api/sessions/{sid}/comparison` | Stored comparison |
+| GET | `/api/sessions/{sid}/history` | Audit events and actions |
+
+Errors are always `{"error": {"code", "message", "details"}}` with status 404, 409, 422 or 502.
+
+## DynamoDB layout
+
+| pk | sk | Content |
+|---|---|---|
+| `SESSION#<id>` | `STATE` | gzip session JSON, `version`, `expires_at` |
+| `SESSION#<id>` | `EVENT#000001…` | One immutable item per decision |
+| `SESSION#<id>` | `COMPARISON` | gzip comparison |
+| `SCENARIO#<id>` | `COMPARISON` | Base-scenario comparison |
+
+## What I took from previous winners (principles, not code)
+
+- **WristHeat** (Python, CDK, simulator): domain logic separate from handlers, a replayable simulator with its own tests, one-command deploy and smoke scripts.
+- **The Vayu Project**: "code decides, AI only words"; the product says when not to trust itself. Here every simulated value is labelled and the comparison reports mixed and equal results.
+- **Beacon**: human approval as the gate on any consequential action, with an audit trail.
+- **JunkSnap**: CI on every push and a clear PR template.
+- **Suraksha**: a clear "who it is for / what it is not" framing.

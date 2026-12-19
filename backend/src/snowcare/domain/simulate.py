@@ -177,7 +177,7 @@ class Comparison(BaseModel):
 METRIC_LABELS = [
     ("restored_access", "Medical requirements with restored facility access", "higher"),
     ("restored_before_deadline", "Restored before clinician-set deadline", "higher"),
-    ("time_critical_before_deadline", "Time-critical requirements reached before deadline", "higher"),
+    ("time_critical_before_deadline", "Time-critical requirements with on-time access (incl. accessible at start)", "higher"),
     ("still_unreachable", "Medical requirements still unreachable", "lower"),
     ("weighted_access_restored", "Urgency-weighted access restored", "higher"),
     ("cleared_links", "Road links cleared", "neutral"),
