@@ -35,6 +35,50 @@ export const STATUS_LABEL: Record<RuntimeStatus, string> = {
   blocked: "Blocked",
   in_progress: "Clearing",
   cleared: "Cleared",
+  unknown: "Unknown",
+};
+
+/** Wall-clock age, e.g. "12 min ago", "3.5 h ago". */
+export function ageText(iso: string, now = new Date()): string {
+  const min = Math.max(0, (now.getTime() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return "just now";
+  if (min < 90) return `${Math.round(min)} min ago`;
+  if (min < 48 * 60) return `${(min / 60).toFixed(1)} h ago`;
+  return `${Math.round(min / 1440)} d ago`;
+}
+
+export function ageMinutesText(min: number): string {
+  if (min < 1) return "just now";
+  if (min < 90) return `${Math.round(min)} min old`;
+  if (min < 48 * 60) return `${(min / 60).toFixed(1)} h old`;
+  return `${Math.round(min / 1440)} d old`;
+}
+
+export const CONFIDENCE_STYLE: Record<string, string> = {
+  high: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40",
+  medium: "bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/40",
+  low: "bg-amber-500/15 text-amber-200 ring-1 ring-amber-500/40",
+  none: "bg-slate-700 text-slate-200 ring-1 ring-slate-500",
+};
+
+export const CATEGORY_LABEL: Record<string, string> = {
+  observed_fresh: "Fresh field report",
+  observed_aging: "Aging field report",
+  stale: "Stale report",
+  unobserved: "Scenario assumption",
+  operator_resolved: "Operator decision",
+  conflicting: "Conflicting reports",
+  contradicted: "Report contradicts plan",
+  reported_unknown: "Reported unknown",
+  unknown: "Unknown",
+};
+
+export const SOURCE_LABEL: Record<string, string> = {
+  verified: "Verified dataset",
+  operator: "Operator-entered",
+  reconstructed: "Reconstructed",
+  synthetic: "Synthetic (scenario)",
+  unknown: "Unknown",
 };
 
 // High-contrast map palette; status is also encoded by dash pattern for colour-blind readers.
@@ -43,6 +87,8 @@ export const COLORS = {
   blocked: "#ef4444",
   in_progress: "#f59e0b",
   cleared: "#22d3ee",
+  unknown: "#e2e8f0",
+  patientRoute: "#34d399",
   recommended: "#facc15",
   route: "#a78bfa",
   village: "#f8fafc",

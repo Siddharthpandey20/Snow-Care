@@ -46,9 +46,11 @@ aws s3 sync "$ROOT/backend/src/snowcare/data/scenarios" "s3://$ASSETS/scenarios/
 
 echo "==> 5/6 Building and uploading the web app"
 ( cd "$ROOT/frontend" && npm ci --no-audit --no-fund && VITE_API_BASE="" npm run build )
-aws s3 sync "$ROOT/frontend/dist" "s3://$WEB_BUCKET" --delete --exclude index.html \
+# Only content-hashed bundles under assets/ are immutable. The shell, service worker,
+# manifest, icons and bundled offline data must revalidate so updates reach devices.
+aws s3 sync "$ROOT/frontend/dist" "s3://$WEB_BUCKET" --delete --exclude "assets/*" --cache-control "no-cache"
+aws s3 sync "$ROOT/frontend/dist/assets" "s3://$WEB_BUCKET/assets" --delete \
   --cache-control "public,max-age=31536000,immutable"
-aws s3 cp "$ROOT/frontend/dist/index.html" "s3://$WEB_BUCKET/index.html" --cache-control "no-cache"
 
 echo "==> 6/6 Invalidating CloudFront cache"
 aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" >/dev/null

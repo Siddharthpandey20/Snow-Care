@@ -1,4 +1,4 @@
-import type { Comparison, Recommendations, ScenarioSummary, SessionEdits, SessionView } from "./types";
+import type { Comparison, ObservationPayload, Recommendations, ScenarioSummary, SensitivityReport, SessionEdits, SessionView, SyncResult } from "./types";
 
 // Same-origin by default (CloudFront routes /api to API Gateway; Vite proxies it in dev).
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
@@ -59,4 +59,12 @@ export const api = {
   complete: (id: string, b: { action_id: string; state_version: number; actual_total_min?: number }) =>
     request<{ session: SessionView; newly_accessible: string[] }>("POST", `/api/sessions/${id}/complete`, b),
   simulate: (id: string) => request<{ runner: string; comparison: Comparison }>("POST", `/api/sessions/${id}/simulate`),
+  submitObservations: (id: string, observations: ObservationPayload[]) =>
+    request<{ results: SyncResult[]; session: SessionView }>("POST", `/api/sessions/${id}/observations`, { observations }),
+  resolve: (id: string, segmentId: string, b: { status: "open" | "blocked" | "unknown"; reason: string; state_version: number; snow_depth_m?: number; observation_ids?: string[] }) =>
+    request<{ session: SessionView; newly_accessible: string[]; lost_access: string[] }>("POST", `/api/sessions/${id}/segments/${encodeURIComponent(segmentId)}/resolve`, b),
+  machineAvailability: (id: string, machineId: string, b: { available: boolean; reason: string; state_version: number }) =>
+    request<{ session: SessionView; aborted_action: string | null }>("POST", `/api/sessions/${id}/machines/${encodeURIComponent(machineId)}/availability`, b),
+  sensitivity: (id: string, machineId?: string) =>
+    request<SensitivityReport>("GET", `/api/sessions/${id}/sensitivity${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`),
 };

@@ -1,0 +1,149 @@
+/* End-to-end offline-to-online test (Playwright, real browser, real API).
+ *
+ * Prerequisites: the API on :8000 (uvicorn) and the production build served by
+ * `npx vite preview --port 4173` (which proxies /api to :8000). Then:
+ *
+ *   node e2e/offline-flow.cjs [http://localhost:4173]
+ *
+ * Path: load scenario -> service worker caches the app -> disconnect -> reload
+ * offline -> submit a road report -> reload offline (report survives) -> reconnect
+ * -> automatic sync -> forced retry creates no duplicate -> operator resolves the
+ * report -> recommendations recalculate -> approve -> complete -> verify the
+ * restored route on the map. Exits non-zero on the first failed check.
+ */
+const { chromium } = require("playwright");
+
+const BASE = process.argv[2] || "http://localhost:4173";
+const API = process.env.API_BASE || BASE; // same origin through the preview proxy
+let step = 0;
+function check(cond, msg) {
+  step += 1;
+  if (!cond) throw new Error(`check ${step} failed: ${msg}`);
+  console.log(`  ok ${step} - ${msg}`);
+}
+
+async function serverObservations(sid) {
+  const r = await fetch(`${API}/api/sessions/${sid}/observations`);
+  return (await r.json()).observations;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    // 1. Load online; let the service worker install and take control.
+    await page.goto(`${BASE}/?scenario=kupwara-1m`);
+    await page.getByText("Next recommended clearance").waitFor();
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload();
+    await page.getByText("Next recommended clearance").waitFor();
+    const controlled = await page.evaluate(() => Boolean(navigator.serviceWorker.controller));
+    check(controlled, "service worker controls the page after the first visit");
+    const sid = await page.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
+    check(/^[0-9a-f]{16}$/.test(sid), `operation ${sid} remembered on this device`);
+    const startCount = (await serverObservations(sid)).length;
+
+    // 2. Lose connectivity and reload: the shell comes from the cache, the last state from IndexedDB.
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByTestId("offline-banner").waitFor();
+    check(await page.getByTestId("net-status").innerText() === "● Offline", "offline indicator shown");
+    check(await page.getByRole("region", { name: "Operational road map" }).isVisible(), "map renders offline from the saved copy");
+    check(await page.getByRole("button", { name: /^Approve/ }).count() === 0, "approval is not offered offline");
+
+    // 3. Submit a field report offline.
+    await page.getByRole("button", { name: /^Field report/ }).click();
+    await page.getByLabel("Road segment").selectOption("KUP-013");
+    await page.getByLabel("Passable", { exact: true }).check();
+    await page.getByLabel("Machine can pass").selectOption("yes");
+    await page.getByLabel(/^Note/).fill("track cleared by villagers");
+    await page.getByRole("button", { name: "Save report" }).click();
+    await page.getByText("It will be sent when the connection returns").waitFor();
+    check((await page.getByTestId("pending-count").innerText()) === "1 pending", "report saved locally as pending");
+
+    // 4. Reload while still offline: the queued report survives.
+    await page.reload();
+    await page.getByTestId("offline-banner").waitFor();
+    await page.getByRole("button", { name: /Field report \(1 pending\)/ }).waitFor();
+    check(true, "pending report survives an offline reload");
+    check((await serverObservations(sid)).length === startCount, "nothing reached the server while offline");
+
+    // 5. Reconnect: the queue syncs automatically and the live operation reloads.
+    await context.setOffline(false);
+    await page.getByRole("button", { name: /^Field report$/ }).waitFor({ timeout: 20000 });
+    await page.getByTestId("offline-banner").waitFor({ state: "detached", timeout: 20000 });
+    const afterSync = await serverObservations(sid);
+    check(afterSync.length === startCount + 1, "exactly one observation stored after sync");
+    const obsId = afterSync[0].id;
+    check(afterSync[0].segment_id === "KUP-013" && afterSync[0].condition === "passable", "stored observation matches the report");
+
+    // 6. Force a retry of the already-synced record: idempotent, no duplicate.
+    const retry = await page.evaluate(async (id) => {
+      const db = await new Promise((res, rej) => { const o = indexedDB.open("snowcare"); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); });
+      const rec = await new Promise((res) => { const g = db.transaction("observations").objectStore("observations").get(id); g.onsuccess = () => res(g.result); });
+      const payload = { ...rec };
+      for (const k of ["session_id", "sync_state", "attempts", "last_error", "synced_at"]) delete payload[k];
+      const r = await fetch(`/api/sessions/${rec.session_id}/observations`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ observations: [payload, payload] }) });
+      return (await r.json()).results.map((x) => x.status);
+    }, obsId);
+    check(retry.join(",") === "duplicate,duplicate", "re-sending the same record is reported as duplicate");
+    check((await serverObservations(sid)).length === startCount + 1, "still exactly one observation after retries");
+
+    // 7. The report contradicts the plan: flagged for review on the map.
+    const flag = page.getByRole("button", { name: "Segment KUP-013, field reports need review" });
+    await flag.waitFor();
+    check(true, "map flags KUP-013 for operator review");
+    await flag.click();
+    await page.getByTestId("segment-condition").getByText("NEEDS REVIEW").waitFor();
+    check(true, "inspector shows the condition needs review");
+
+    // 8. Operator resolves the condition; recommendations recalculate.
+    await page.getByRole("button", { name: "Set condition (operator)…" }).click();
+    await page.getByLabel("Reason (audit trail)").fill("Field report confirmed by panchayat radio");
+    await page.getByRole("button", { name: "Confirm condition" }).click();
+    await page.getByText("KUP-013 set to open. Recommendations recalculated.").waitFor();
+    check(true, "operator decision recorded and plan recalculated");
+    const statusAfter = await (await fetch(`${API}/api/sessions/${sid}`)).json();
+    check(statusAfter.segment_status["KUP-013"] === "open", "KUP-013 is open in the plan");
+    check(statusAfter.resolutions["KUP-013"].observation_ids.includes(obsId), "resolution cites the synced observation");
+
+    // 9. Approve and complete until the Budnamal route opens.
+    const restored = new Set();
+    for (let i = 0; i < 4 && !(restored.has("P-01") && restored.has("P-04")); i++) {
+      const approveBtn = page.getByRole("button", { name: /^Approve KUP-/ });
+      await approveBtn.waitFor();
+      const seg = (await approveBtn.innerText()).replace("Approve ", "");
+      await approveBtn.click();
+      await page.getByText(`Approved ${seg}`).waitFor();
+      await page.getByRole("button", { name: "Mark complete" }).click();
+      await page.getByText(/^Road cleared\./).waitFor();
+      const s = await (await fetch(`${API}/api/sessions/${sid}`)).json();
+      for (const a of s.access) if (a.accessible && !a.initially_accessible) restored.add(a.requirement_id);
+      console.log(`     cleared ${seg}; restored so far: ${[...restored].join(", ") || "none"}`);
+    }
+    check(restored.has("P-01") && restored.has("P-04"), "Budnamal (P-01) and upper hamlet (P-04) regain facility access");
+
+    // 10. The restored route is shown on the map and runs over the field-confirmed track.
+    const s = await (await fetch(`${API}/api/sessions/${sid}`)).json();
+    const p04 = s.access.find((a) => a.requirement_id === "P-04");
+    check(p04.route_segment_ids.includes("KUP-013"), "P-04's route uses the field-confirmed KUP-013");
+    await page.getByRole("tab", { name: /Patient access/ }).click();
+    await page.getByRole("row", { name: /P-04/ }).getByRole("button", { name: "Show route" }).click();
+    await page.getByRole("dialog", { name: "Route for P-04" }).waitFor();
+    const routeText = await page.getByRole("dialog", { name: "Route for P-04" }).innerText();
+    check(p04.route_segment_ids.every((id) => routeText.includes(id)), "route panel lists every segment of the computed route");
+
+    check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
+    console.log("OFFLINE FLOW: PASS");
+  } catch (e) {
+    console.error(String(e));
+    await page.screenshot({ path: "e2e-failure.png" }).catch(() => undefined);
+    console.log("OFFLINE FLOW: FAIL");
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})();

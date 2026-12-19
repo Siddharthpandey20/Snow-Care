@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { ageMin, backoffMs, BATCH, counts, createObservation, freshnessOf, MemoryQueueStore, reporterId, syncPending, toPayload, uuid } from "./offline";
+import type { ObservationPayload, SyncResult } from "./types";
+
+const input = { segment_id: "KUP-011", condition: "blocked" as const, snow_depth_range: "30-60" as const, machine_passable: "no" as const, note: " drift " };
+
+/** A fake server with the API's idempotency rules. */
+function fakeServer() {
+  const stored = new Map<string, string>();
+  let calls = 0;
+  let down = false;
+  const send = async (_sid: string, payloads: ObservationPayload[]): Promise<SyncResult[]> => {
+    calls += 1;
+    if (down) throw { status: 0, message: "offline" };
+    return payloads.map((p) => {
+      const body = JSON.stringify(p);
+      if (p.segment_id === "KUP-999") return { id: p.id, status: "rejected", code: "unknown_segment", message: "segment KUP-999 is not in this scenario" };
+      const prev = stored.get(p.id);
+      if (prev === undefined) {
+        stored.set(p.id, body);
+        return { id: p.id, status: "created" };
+      }
+      return prev === body ? { id: p.id, status: "duplicate" } : { id: p.id, status: "rejected", code: "id_conflict" };
+    });
+  };
+  return { send, stored, setDown: (v: boolean) => (down = v), calls: () => calls };
+}
+
+describe("observation records", () => {
+  it("generates RFC 4122 v4 ids and a stable non-personal reporter code", async () => {
+    expect(uuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    const store = new MemoryQueueStore();
+    const a = await reporterId(store);
+    expect(a).toMatch(/^FW-[A-Z2-9]{4}$/);
+    expect(await reporterId(store)).toBe(a);
+  });
+
+  it("creates a pending record and strips local fields from the payload", () => {
+    const r = createObservation(input, "FW-TEST", "s1", new Date("2026-12-20T05:00:00Z"));
+    expect(r.sync_state).toBe("pending");
+    expect(r.note).toBe("drift");
+    expect(r.observed_at).toBe("2026-12-20T05:00:00.000Z");
+    const p = toPayload(r);
+    expect(Object.keys(p).sort()).toEqual(
+      ["created_at", "id", "machine_passable", "note", "observed_at", "reporter_id", "segment_id", "snow_depth_range", "source_type", "condition"].sort(),
+    );
+  });
+});
+
+describe("offline queue sync", () => {
+  it("keeps records pending while offline, then syncs them once without duplicates", async () => {
+    const store = new MemoryQueueStore();
+    const server = fakeServer();
+    server.setDown(true);
+    await store.put(createObservation(input, "FW-TEST", "s1"));
+    await store.put(createObservation({ ...input, segment_id: "KUP-013" }, "FW-TEST", "s1"));
+
+    const offline = await syncPending(store, server.send, "s1");
+    expect(offline.networkError).toBe(true);
+    expect(counts(await store.all())).toEqual({ pending: 2, failed: 0, synced: 0 });
+    expect((await store.all())[0].attempts).toBe(1);
+
+    server.setDown(false);
+    const online = await syncPending(store, server.send, "s1");
+    expect(online).toMatchObject({ synced: 2, failed: 0, networkError: false, sessions: ["s1"] });
+    expect(counts(await store.all())).toEqual({ pending: 0, failed: 0, synced: 2 });
+    expect(server.stored.size).toBe(2);
+
+    // Running sync again sends nothing.
+    const before = server.calls();
+    await syncPending(store, server.send, "s1");
+    expect(server.calls()).toBe(before);
+  });
+
+  it("treats a lost response as safe to retry (server reports duplicate)", async () => {
+    const store = new MemoryQueueStore();
+    const server = fakeServer();
+    const r = createObservation(input, "FW-TEST", "s1");
+    await store.put(r);
+    await server.send("s1", [toPayload(r)]); // uploaded, but the device never saw the reply
+    const out = await syncPending(store, server.send, "s1");
+    expect(out.synced).toBe(1);
+    expect(server.stored.size).toBe(1);
+  });
+
+  it("marks only refused records failed and never deletes them", async () => {
+    const store = new MemoryQueueStore();
+    const server = fakeServer();
+    await store.put(createObservation(input, "FW-TEST", "s1"));
+    await store.put(createObservation({ ...input, segment_id: "KUP-999" }, "FW-TEST", "s1"));
+    await syncPending(store, server.send, "s1");
+    const all = await store.all();
+    expect(all).toHaveLength(2);
+    const bad = all.find((x) => x.segment_id === "KUP-999")!;
+    expect(bad.sync_state).toBe("failed");
+    expect(bad.last_error).toContain("KUP-999");
+  });
+
+  it("attaches session-less records to the current operation and leaves them if there is none", async () => {
+    const store = new MemoryQueueStore();
+    const server = fakeServer();
+    await store.put(createObservation(input, "FW-TEST", null));
+    expect((await syncPending(store, server.send, null)).attempted).toBe(0);
+    expect(counts(await store.all()).pending).toBe(1);
+    await syncPending(store, server.send, "s9");
+    const [r] = await store.all();
+    expect(r.session_id).toBe("s9");
+    expect(r.sync_state).toBe("synced");
+  });
+
+  it("marks records failed when their operation no longer exists (404)", async () => {
+    const store = new MemoryQueueStore();
+    await store.put(createObservation(input, "FW-TEST", "gone"));
+    const out = await syncPending(store, async () => { throw { status: 404, message: "unknown session gone" }; }, "s1");
+    expect(out.failed).toBe(1);
+    expect((await store.all())[0].sync_state).toBe("failed");
+  });
+
+  it("uploads in bounded batches", async () => {
+    const store = new MemoryQueueStore();
+    const sizes: number[] = [];
+    for (let i = 0; i < BATCH + 7; i++) await store.put(createObservation(input, "FW-TEST", "s1", new Date(Date.UTC(2026, 11, 20, 5, 0, i))));
+    await syncPending(store, async (_s, p) => { sizes.push(p.length); return p.map((x) => ({ id: x.id, status: "created" as const })); }, "s1");
+    expect(sizes).toEqual([BATCH, 7]);
+  });
+});
+
+describe("timing helpers", () => {
+  it("backs off exponentially with a cap", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 10].map(backoffMs)).toEqual([2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000]);
+  });
+  it("classifies freshness by configurable thresholds", () => {
+    const now = new Date("2026-12-20T06:00:00Z");
+    expect(ageMin("2026-12-20T05:00:00Z", now)).toBe(60);
+    expect(ageMin("2026-12-20T07:00:00Z", now)).toBe(0);
+    expect(freshnessOf(60, 120, 360)).toBe("fresh");
+    expect(freshnessOf(200, 120, 360)).toBe("aging");
+    expect(freshnessOf(400, 120, 360)).toBe("stale");
+    expect(freshnessOf(400, 30, 500)).toBe("aging");
+  });
+});

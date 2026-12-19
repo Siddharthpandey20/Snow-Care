@@ -2,7 +2,9 @@
 
 export type RoadClass = "NH" | "SH" | "MDR" | "ODR" | "VR";
 export type Urgency = "critical" | "high" | "moderate";
-export type RuntimeStatus = "open" | "blocked" | "in_progress" | "cleared";
+export type RuntimeStatus = "open" | "blocked" | "in_progress" | "cleared" | "unknown";
+export type AttributeSource = "verified" | "operator" | "reconstructed" | "synthetic" | "unknown";
+export type GeometryStatus = "verified" | "reconstructed" | "synthetic";
 
 export interface RoadNode {
   id: string;
@@ -21,9 +23,11 @@ export interface RoadSegment {
   road_class: RoadClass;
   width_m: number;
   snow_depth_m: number | null;
-  status: "open" | "blocked" | "cleared";
+  status: "open" | "blocked" | "cleared" | "unknown";
   length_m: number | null;
   geometry_source: string;
+  geometry_status?: GeometryStatus;
+  attribute_sources?: Partial<Record<"road_class" | "width_m" | "snow_depth_m" | "status", AttributeSource>>;
 }
 
 export interface Facility {
@@ -68,6 +72,8 @@ export interface Parameters {
   late_access_value: number;
   road_class_priority: RoadClass[];
   score_tie_tolerance: number;
+  observation_fresh_min: number;
+  observation_stale_min: number;
 }
 
 export interface Scenario {
@@ -146,6 +152,10 @@ export interface Beneficiary {
   value: number;
   rate_per_hour: number;
   only_restoring_option: boolean;
+  origin_node: string;
+  facility_node: string;
+  route_segment_ids: string[];
+  patient_travel_min: number;
 }
 
 export interface Estimate {
@@ -184,6 +194,10 @@ export interface ClearanceAction {
   override_reason: string | null;
   recommended_candidate_id: string | null;
   actual_total_min: number | null;
+  reason_codes?: string[];
+  not_selected?: string | null;
+  review_segments?: string[];
+  input_confidence?: { segment_id: string; confidence: Confidence; category: string; explanation: string }[];
 }
 
 export interface Metrics {
@@ -228,7 +242,103 @@ export interface SessionView {
   rejected: Record<string, string[]>;
   metrics: Metrics;
   history: HistoryEvent[];
+  conditions?: Record<string, SegmentCondition>;
+  observation_overview?: { total: number; observed_segments: number; stale: number; conflicting: number; needs_review: number; unknown: number };
+  resolutions?: Record<string, Resolution>;
+  latest_update?: string;
   simulated: true;
+}
+
+export type Confidence = "high" | "medium" | "low" | "none";
+export type RoadCondition = "blocked" | "partially_passable" | "passable" | "unknown";
+export type DepthRange = "0-15" | "15-30" | "30-60" | "60-100" | "100+";
+export type MachinePassable = "yes" | "no" | "unknown";
+
+export interface ObservationBrief {
+  id: string;
+  condition: RoadCondition;
+  implied: string;
+  observed_at: string;
+  age_min: number;
+  freshness: "fresh" | "aging" | "stale";
+  reporter_id: string;
+  snow_depth_range: DepthRange | null;
+  machine_passable: MachinePassable;
+  note: string | null;
+}
+
+export interface Resolution {
+  segment_id: string;
+  status: string;
+  snow_depth_m: number | null;
+  reason: string;
+  observation_ids: string[];
+  resolved_at: string;
+}
+
+export interface SegmentCondition {
+  segment_id: string;
+  planning_status: string;
+  observations: number;
+  latest: ObservationBrief | null;
+  conflicting: ObservationBrief[];
+  conflict: boolean;
+  contradicts_plan: boolean;
+  needs_review: boolean;
+  stale: boolean;
+  confidence: Confidence;
+  category: string;
+  explanation: string;
+  resolved: Resolution | null;
+}
+
+/** An observation as submitted by a device (the API's ObservationIn). */
+export interface ObservationPayload {
+  id: string;
+  segment_id: string;
+  condition: RoadCondition;
+  snow_depth_range: DepthRange | null;
+  machine_passable: MachinePassable;
+  note: string | null;
+  reporter_id: string;
+  observed_at: string;
+  created_at: string;
+  source_type: "field_device";
+}
+
+export type SyncState = "pending" | "synced" | "failed";
+
+/** The local record kept in IndexedDB until (and after) it syncs. */
+export interface LocalObservation extends ObservationPayload {
+  session_id: string | null;
+  sync_state: SyncState;
+  attempts: number;
+  last_error: string | null;
+  synced_at: string | null;
+}
+
+export interface SyncResult {
+  id: string | null;
+  status: "created" | "duplicate" | "rejected";
+  code?: string;
+  message?: string;
+}
+
+export interface SensitivityReport {
+  machine_id: string;
+  spread: number;
+  configurations: { name: string; factors: Record<string, number>; top_segment_id: string | null; top_score: number | null; top3: string[] }[];
+  executed: number;
+  base_top_segment_id: string | null;
+  rank1_counts: Record<string, number>;
+  base_top_first_in: number;
+  preferred_action_changes: boolean;
+  largest_effect: string | null;
+  effects: { parameter: string; label: string; configurations: number; top_changed: number }[];
+  label: "robust" | "sensitive" | "insufficient_data";
+  label_reason: string;
+  statement: string;
+  note: string;
 }
 
 export interface Recommendations {
@@ -236,7 +346,10 @@ export interface Recommendations {
   clock_min?: number;
   recommendation: ClearanceAction | null;
   alternatives: ClearanceAction[];
-  infeasible: { segment_id: string; reason: string }[];
+  infeasible: { segment_id: string; reason: string; code?: string | null }[];
+  medical_benefit_available?: boolean;
+  data_gaps?: { segment_id: string; requirement_ids: string[]; reason: string }[];
+  reason_text?: Record<string, string>;
   message: string | null;
   state_version: number;
 }
@@ -268,7 +381,7 @@ export interface Comparison {
 }
 
 export interface SessionEdits {
-  segment_overrides?: { segment_id: string; status?: "open" | "blocked"; snow_depth_m?: number }[];
+  segment_overrides?: { segment_id: string; status?: "open" | "blocked" | "unknown"; snow_depth_m?: number }[];
   machine_overrides?: { machine_id: string; available?: boolean; capacity_m3_per_h?: number; operating_time_min?: number }[];
   requirement_overrides?: { requirement_id: string; deadline_min?: number; active?: boolean }[];
   added_requirements?: Omit<Requirement, "synthetic" | "active" | "notes">[];
@@ -276,6 +389,7 @@ export interface SessionEdits {
 
 export type Selection =
   | { type: "segment"; id: string }
+  | { type: "route"; requirementId: string; segments: string[]; origin: string; facility: string; bottleneck: string[] }
   | { type: "node"; id: string }
   | { type: "machine"; id: string }
   | null;

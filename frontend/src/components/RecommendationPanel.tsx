@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { duration, km, simTime, URGENCY_STYLE } from "../lib/format";
-import type { ClearanceAction, Recommendations, SessionView } from "../lib/types";
+import { CATEGORY_LABEL, duration, km, simTime, URGENCY_STYLE } from "../lib/format";
+import type { Beneficiary, ClearanceAction, Recommendations, SensitivityReport, SessionView } from "../lib/types";
 
 interface Props {
   session: SessionView;
@@ -13,7 +13,33 @@ interface Props {
   onOverride: (machineId: string, segmentId: string, reason: string) => void;
   onComplete: (actionId: string, actualMin?: number) => void;
   onFocusSegment: (id: string) => void;
+  onShowRoute: (b: Beneficiary, candidate: ClearanceAction) => void;
+  sensitivity: SensitivityReport | null;
+  onSensitivity: () => void;
+  readOnly: boolean;
 }
+
+const POSITIVE = new Set(["RESTORES_ROUTE", "BEFORE_DEADLINE", "HIGHEST_BENEFIT", "ADVANCES_RESTORATION", "LOWEST_COST"]);
+
+function ReasonChips({ codes, text }: { codes?: string[]; text?: Record<string, string> }) {
+  if (!codes?.length) return null;
+  return (
+    <ul className="mt-2 flex flex-wrap gap-1" aria-label="Reason codes">
+      {codes.map((c) => (
+        <li key={c} title={c} data-code={c}
+          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${POSITIVE.has(c) ? "bg-emerald-500/15 text-emerald-200" : "bg-slate-700/80 text-slate-300"}`}>
+          {text?.[c] ?? c}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const LABEL_STYLE: Record<string, string> = {
+  robust: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40",
+  sensitive: "bg-amber-500/15 text-amber-200 ring-1 ring-amber-500/40",
+  insufficient_data: "bg-slate-700 text-slate-200 ring-1 ring-slate-500",
+};
 
 export default function RecommendationPanel(p: Props) {
   const { session, recs } = p;
@@ -35,6 +61,13 @@ export default function RecommendationPanel(p: Props) {
   }, [recs?.state_version, recs?.machine_id, recs?.alternatives]);
 
   const available = session.machines.filter((m) => m.available);
+  const review = rec?.review_segments ?? [];
+  const WARN = new Set(["stale", "conflicting", "contradicted", "unknown", "reported_unknown"]);
+  const inputs = rec?.input_confidence ?? [];
+  const warnInputs = inputs.filter((x) => WARN.has(x.category));
+  const byCategory = Object.entries(inputs.reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.category]: (acc[x.category] ?? 0) + 1 }), {}));
+  const top3 = rec ? [rec, ...(recs?.alternatives ?? []).slice(0, 2)] : [];
+  const sens = p.sensitivity && rec && p.sensitivity.base_top_segment_id === rec.segment_id && p.sensitivity.machine_id === rec.machine_id ? p.sensitivity : null;
 
   return (
     <section aria-labelledby="rec-h" className="flex flex-col gap-3">
@@ -60,6 +93,21 @@ export default function RecommendationPanel(p: Props) {
       {!rec && (
         <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-4 text-sm text-slate-300">
           {recs?.message ?? "Loading recommendation…"}
+        </div>
+      )}
+
+      {recs?.medical_benefit_available === false && rec && (
+        <div role="note" className="rounded-lg border border-slate-600 bg-slate-800/70 p-3 text-sm text-slate-200" data-testid="no-benefit">
+          <b>No medical-access benefit available.</b> {recs.message}
+        </div>
+      )}
+      {(recs?.data_gaps?.length ?? 0) > 0 && (
+        <div role="note" className="rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/10 p-2 text-xs text-fuchsia-100">
+          Unknown road condition on a possible route for unmet needs:{" "}
+          {recs!.data_gaps!.map((g) => (
+            <button key={g.segment_id} onClick={() => p.onFocusSegment(g.segment_id)} className="mr-1 font-mono underline">{g.segment_id}</button>
+          ))}
+          (treated as impassable until assessed).
         </div>
       )}
 
@@ -102,6 +150,8 @@ export default function RecommendationPanel(p: Props) {
             {rec.estimate.capacity_m3_per_h.toLocaleString()} m³/h · est. done {simTime(rec.finish_time_min)} · <i>simulated estimate</i>
           </p>
 
+          <ReasonChips codes={rec.reason_codes} text={recs?.reason_text} />
+
           <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Medical-access impact</h3>
           {rec.beneficiaries.length === 0 ? (
             <p className="mt-1 text-sm text-slate-400">No active medical requirement gains access from this clearance.</p>
@@ -109,6 +159,7 @@ export default function RecommendationPanel(p: Props) {
             <ul className="mt-1 space-y-1">
               {rec.beneficiaries.map((b) => (
                 <li key={b.requirement_id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded bg-slate-800/60 px-2 py-1 text-xs">
+                  <button onClick={() => p.onShowRoute(b, rec)} className="rounded border border-emerald-500/40 px-1 text-[10px] text-emerald-300 hover:bg-emerald-500/10" aria-label={`Show route for ${b.requirement_id}`}>route</button>
                   <span className="font-mono font-semibold">{b.requirement_id}</span>
                   <span className={`rounded px-1.5 py-px text-[10px] font-semibold uppercase ${URGENCY_STYLE[b.urgency]}`}>{b.urgency}</span>
                   <span className="text-slate-300">→ {facName(b.facility_id)}</span>
@@ -120,7 +171,7 @@ export default function RecommendationPanel(p: Props) {
                     )}
                   </span>
                   <span className="w-full text-slate-400">
-                    est. arrival {simTime(b.est_arrival_min)} · deadline {simTime(b.deadline_min)}{" "}
+                    patient travel {duration(b.patient_travel_min)} · est. arrival {simTime(b.est_arrival_min)} · deadline {simTime(b.deadline_min)}{" "}
                     {b.meets_deadline ? <b className="text-emerald-300">✓ before deadline</b> : <b className="text-red-300">✗ after deadline</b>}
                     {b.only_restoring_option && <span className="ml-1 text-yellow-300">· only feasible restoring option</span>}
                   </span>
@@ -132,17 +183,41 @@ export default function RecommendationPanel(p: Props) {
           <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Why</h3>
           <p className="mt-1 text-sm leading-snug text-slate-200">{rec.explanation}</p>
 
+          {inputs.length > 0 && (
+            <details className={`mt-2 rounded border px-2 py-1 text-[11px] ${warnInputs.length ? "border-amber-500/50 bg-amber-500/5 text-amber-100" : "border-slate-700 bg-slate-950/50 text-slate-300"}`} data-testid="input-confidence">
+              <summary className="cursor-pointer">
+                Inputs: {inputs.length} roads relied on · {byCategory.map(([k, n]) => `${n} ${(CATEGORY_LABEL[k] ?? k).toLowerCase()}`).join(" · ")}
+                {warnInputs.length > 0 && ` · ${warnInputs.length} need attention`}
+              </summary>
+              <ul className="mt-1 space-y-0.5">
+                {inputs.map((x) => (
+                  <li key={x.segment_id} className={WARN.has(x.category) ? "text-amber-200" : ""}>
+                    <button className="font-mono text-sky-300" onClick={() => p.onFocusSegment(x.segment_id)}>{x.segment_id}</button> {x.confidence} · {x.explanation}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {review.length > 0 && (
+            <div role="alert" className="mt-3 rounded border border-amber-400/60 bg-amber-500/10 p-2 text-xs text-amber-100" data-testid="review-required">
+              <b>Operator review needed before approval.</b> Field reports on{" "}
+              {review.map((id) => <button key={id} onClick={() => p.onFocusSegment(id)} className="mr-1 font-mono underline">{id}</button>)}
+              conflict with each other or with the plan. Open the road and set its condition, or override with a reason.
+            </div>
+          )}
+
           <div className="mt-4 flex flex-wrap gap-2">
             <button
-              disabled={p.busy}
+              disabled={p.busy || p.readOnly || review.length > 0}
               onClick={() => p.onApprove(rec)}
               className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-400 disabled:opacity-50"
             >
               Approve {rec.segment_id}
             </button>
-            <button disabled={p.busy} onClick={() => setMode(mode === "reject" ? "none" : "reject")}
+            <button disabled={p.busy || p.readOnly} onClick={() => setMode(mode === "reject" ? "none" : "reject")}
               className="rounded-md border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800 disabled:opacity-50">Reject…</button>
-            <button disabled={p.busy || !recs?.alternatives.length} onClick={() => setMode(mode === "override" ? "none" : "override")}
+            <button disabled={p.busy || p.readOnly || !recs?.alternatives.length} onClick={() => setMode(mode === "override" ? "none" : "override")}
               className="rounded-md border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800 disabled:opacity-50">Override…</button>
           </div>
 
@@ -185,18 +260,88 @@ export default function RecommendationPanel(p: Props) {
         </article>
       )}
 
+      {rec && (
+        <section aria-labelledby="sens-h" className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h3 id="sens-h" className="text-xs font-semibold uppercase tracking-wide text-slate-400">Robustness to assumptions</h3>
+            <button onClick={p.onSensitivity} disabled={p.busy || p.readOnly} className="rounded border border-slate-600 px-2 py-0.5 text-xs hover:bg-slate-800 disabled:opacity-50">
+              {sens ? "Re-run" : "Test assumptions"}
+            </button>
+          </div>
+          {!sens && <p className="mt-1 text-xs text-slate-500">Re-runs the planner with snow depth, machine capacity, travel speed and setup time varied ±25%.</p>}
+          {sens && (
+            <div className="mt-2 space-y-1.5 text-xs" data-testid="sensitivity">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${LABEL_STYLE[sens.label]}`}>{sens.label.replace("_", " ")}</span>
+                <span className="text-slate-200">{sens.statement}</span>
+              </div>
+              <p className="text-slate-400">{sens.label_reason}</p>
+              <ul className="grid grid-cols-2 gap-x-3 text-[11px] text-slate-400">
+                {sens.effects.map((e) => (
+                  <li key={e.parameter} className={e.parameter === sens.largest_effect ? "text-amber-200" : ""}>
+                    {e.label}: changes top in {e.top_changed}/{e.configurations}
+                  </li>
+                ))}
+              </ul>
+              <details className="text-[11px]">
+                <summary className="cursor-pointer text-slate-400">All {sens.executed} executed configurations</summary>
+                <table className="mt-1 w-full">
+                  <tbody>
+                    {sens.configurations.map((c) => (
+                      <tr key={c.name} className="border-t border-slate-800">
+                        <td className="py-0.5 text-slate-400">{c.name}</td>
+                        <td className={`font-mono ${c.top_segment_id === sens.base_top_segment_id ? "text-slate-200" : "text-amber-200"}`}>{c.top_segment_id ?? "—"}</td>
+                        <td className="font-mono text-slate-500">{c.top3.join(" › ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+              <p className="text-[10px] text-slate-500">{sens.note}</p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {top3.length > 1 && (
+        <section aria-labelledby="top3-h" className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm" data-testid="top3">
+          <h3 id="top3-h" className="text-xs font-semibold uppercase tracking-wide text-slate-400">Top {top3.length} candidates compared</h3>
+          <ol className="mt-2 space-y-2">
+            {top3.map((c) => {
+              const helps = c.beneficiaries.map((b) => b.requirement_id);
+              return (
+                <li key={c.segment_id} className={`rounded border p-2 text-xs ${c.rank === 1 ? "border-yellow-400/40" : "border-slate-800"}`} data-rank={c.rank}>
+                  <div className="flex flex-wrap items-center gap-x-2">
+                    <span className="font-mono text-slate-500">#{c.rank}</span>
+                    <button className="font-mono font-semibold text-sky-300 hover:underline" onClick={() => p.onFocusSegment(c.segment_id)}>{c.segment_id}</button>
+                    <span className="text-slate-400">{segName(c.segment_id)} · {segClass(c.segment_id)}</span>
+                    <span className="ml-auto font-mono text-slate-300">score {c.score.toFixed(2)}</span>
+                  </div>
+                  <div className="mt-0.5 text-slate-400">
+                    Reachable from {nodeName(c.start_node)} ({km(c.estimate.travel_distance_m)}) · travel {duration(c.estimate.travel_min)} · clearing {duration(c.estimate.clear_min)} · total {duration(c.estimate.total_min)}
+                  </div>
+                  <div className="text-slate-400">Affects: {helps.length ? helps.join(", ") : "no active medical requirement"}</div>
+                  <ReasonChips codes={c.reason_codes} text={recs?.reason_text} />
+                  {c.not_selected && <p className="mt-1 text-slate-300">{c.not_selected}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
       {inProgress.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Approved · in progress</h2>
           {inProgress.map((a) => (
-            <InProgressCard key={a.id} action={a} busy={p.busy} segName={segName(a.segment_id)} onComplete={p.onComplete} />
+            <InProgressCard key={a.id} action={a} busy={p.busy} readOnly={p.readOnly} segName={segName(a.segment_id)} onComplete={p.onComplete} />
           ))}
         </div>
       )}
 
       {recs && recs.alternatives.length > 0 && (
         <details className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm">
-          <summary className="cursor-pointer text-slate-300">Alternative feasible actions ({recs.alternatives.length})</summary>
+          <summary className="cursor-pointer text-slate-300">All feasible alternatives ({recs.alternatives.length})</summary>
           <table className="mt-2 w-full text-xs">
             <thead className="text-left text-slate-500">
               <tr><th className="py-1">#</th><th>Segment</th><th>Total</th><th>Score</th><th>Helps</th></tr>
@@ -220,7 +365,7 @@ export default function RecommendationPanel(p: Props) {
           <summary className="cursor-pointer text-slate-300">Not feasible now ({recs.infeasible.length})</summary>
           <ul className="mt-2 space-y-1 text-xs text-slate-400">
             {recs.infeasible.map((i) => (
-              <li key={i.segment_id}><span className="font-mono text-slate-300">{i.segment_id}</span> — {i.reason}</li>
+              <li key={i.segment_id}><span className="font-mono text-slate-300">{i.segment_id}</span> — {i.code && recs.reason_text?.[i.code] ? `${recs.reason_text[i.code]}: ` : ""}{i.reason}</li>
             ))}
           </ul>
         </details>
@@ -229,7 +374,7 @@ export default function RecommendationPanel(p: Props) {
   );
 }
 
-function InProgressCard({ action, busy, segName, onComplete }: { action: ClearanceAction; busy: boolean; segName: string; onComplete: Props["onComplete"] }) {
+function InProgressCard({ action, busy, readOnly, segName, onComplete }: { action: ClearanceAction; busy: boolean; readOnly: boolean; segName: string; onComplete: Props["onComplete"] }) {
   const [actual, setActual] = useState("");
   return (
     <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
@@ -249,7 +394,7 @@ function InProgressCard({ action, busy, segName, onComplete }: { action: Clearan
             placeholder={String(Math.round(action.estimate.total_min))}
             className="mt-0.5 block w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" />
         </label>
-        <button disabled={busy} className="rounded-md bg-amber-400 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-300 disabled:opacity-50">
+        <button disabled={busy || readOnly} className="rounded-md bg-amber-400 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-300 disabled:opacity-50">
           Mark complete
         </button>
       </form>

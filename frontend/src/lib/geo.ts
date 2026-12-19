@@ -1,4 +1,4 @@
-import type { ClearanceAction, RuntimeStatus, Scenario, SessionView } from "./types";
+import type { ClearanceAction, RuntimeStatus, Scenario, Selection, SessionView } from "./types";
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, unknown>>;
 type FC = GeoJSON.FeatureCollection<GeoJSON.Geometry, Record<string, unknown>>;
@@ -96,6 +96,23 @@ export function routeGeoJSON(scenario: Scenario, action: ClearanceAction | null)
         type: "Feature",
         geometry: { type: "LineString", coordinates: s.geometry },
         properties: { id: s.id },
+      })),
+  );
+}
+
+/** The selected patient route, with the bottleneck segment(s) flagged. */
+export function patientRouteGeoJSON(scenario: Scenario, selection: Selection): FC {
+  if (!selection || selection.type !== "route") return fc([]);
+  const segs = new Map(scenario.segments.map((s) => [s.id, s]));
+  const bottleneck = new Set(selection.bottleneck);
+  return fc(
+    selection.segments
+      .map((id) => segs.get(id))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s))
+      .map((s) => ({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: s.geometry },
+        properties: { id: s.id, bottleneck: bottleneck.has(s.id) },
       })),
   );
 }

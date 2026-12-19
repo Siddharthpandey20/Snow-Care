@@ -2,7 +2,7 @@ import maplibregl, { type GeoJSONSource, type StyleSpecification } from "maplibr
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COLORS } from "../lib/format";
-import { bounds, routeGeoJSON, segmentsGeoJSON } from "../lib/geo";
+import { bounds, patientRouteGeoJSON, routeGeoJSON, segmentsGeoJSON } from "../lib/geo";
 import type { ClearanceAction, Selection, SessionView } from "../lib/types";
 
 interface Props {
@@ -83,8 +83,14 @@ export default function MapView({ session, recommendation, selection, onSelect }
 
   const scenario = session.scenario;
   const recId = recommendation?.segment_id ?? null;
+  const review = useMemo(
+    () => new Set(Object.values(session.conditions ?? {}).filter((c) => c.needs_review).map((c) => c.segment_id)),
+    [session.conditions],
+  );
   const segData = useMemo(() => segmentsGeoJSON(scenario, session.segment_status, recId), [scenario, session.segment_status, recId]);
   const routeData = useMemo(() => routeGeoJSON(scenario, recommendation), [scenario, recommendation]);
+  const patientData = useMemo(() => patientRouteGeoJSON(scenario, selection), [scenario, selection]);
+  const routeEnds = selection?.type === "route" ? new Set([selection.origin, selection.facility]) : new Set<string>();
 
   // ---- create map once
   useEffect(() => {
@@ -105,11 +111,14 @@ export default function MapView({ session, recommendation, selection, onSelect }
     map.on("load", () => {
       map.addSource("segments", { type: "geojson", data: EMPTY });
       map.addSource("route", { type: "geojson", data: EMPTY });
+      map.addSource("patient", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "seg-casing", type: "line", source: "segments", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": "#020617", "line-width": ["match", ["get", "road_class"], "SH", 9, "NH", 10, "MDR", 8, 7] } });
       map.addLayer({ id: "seg-recommended", type: "line", source: "segments", filter: ["==", ["get", "recommended"], true],
         layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": COLORS.recommended, "line-width": 16, "line-opacity": 0.45, "line-blur": 2 } });
+      map.addLayer({ id: "patient-route", type: "line", source: "patient", layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": ["case", ["get", "bottleneck"], COLORS.recommended, COLORS.patientRoute], "line-width": 14, "line-opacity": 0.55 } });
       const width = ["match", ["get", "road_class"], "NH", 6, "SH", 5.5, "MDR", 4.5, "ODR", 4, 3.5] as unknown as number;
       map.addLayer({ id: "seg-open", type: "line", source: "segments", filter: ["==", ["get", "status"], "open"],
         layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLORS.open, "line-width": width } });
@@ -119,6 +128,8 @@ export default function MapView({ session, recommendation, selection, onSelect }
         layout: { "line-join": "round" }, paint: { "line-color": COLORS.blocked, "line-width": width, "line-dasharray": [1.2, 0.9] } });
       map.addLayer({ id: "seg-progress", type: "line", source: "segments", filter: ["==", ["get", "status"], "in_progress"],
         layout: { "line-join": "round" }, paint: { "line-color": COLORS.in_progress, "line-width": width, "line-dasharray": [3, 1] } });
+      map.addLayer({ id: "seg-unknown", type: "line", source: "segments", filter: ["==", ["get", "status"], "unknown"],
+        layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLORS.unknown, "line-width": width, "line-dasharray": [0.1, 1.6] } });
       map.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": COLORS.route, "line-width": 3, "line-dasharray": [0.4, 1.6], "line-offset": 6 } });
       map.addLayer({ id: "seg-hit", type: "line", source: "segments", paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 } });
@@ -149,7 +160,8 @@ export default function MapView({ session, recommendation, selection, onSelect }
     if (!map || !ready) return;
     (map.getSource("segments") as GeoJSONSource).setData(segData);
     (map.getSource("route") as GeoJSONSource).setData(routeData);
-  }, [ready, segData, routeData]);
+    (map.getSource("patient") as GeoJSONSource).setData(patientData);
+  }, [ready, segData, routeData, patientData]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -179,14 +191,15 @@ export default function MapView({ session, recommendation, selection, onSelect }
     const facilityAt = new Map(scenario.facilities.map((f) => [f.node_id, f.name]));
     for (const n of scenario.nodes) {
       if (n.kind === "junction" || n.kind === "endpoint") continue;
-      const selected = selection?.type === "node" && selection.id === n.id;
+      const selected = (selection?.type === "node" && selection.id === n.id) || routeEnds.has(n.id);
       const label = facilityAt.get(n.id) ?? (n.kind === "depot" ? "" : n.name.replace(" (illustrative placement)", "*"));
       add(nodeMarker(n.kind, unmet.get(n.id) ?? 0, label || n.name, selected, !label), [n.lon, n.lat], { type: "node", id: n.id });
     }
     // Tags on blocked / in-progress segments, so operators can match the map to the panel.
     for (const s of scenario.segments) {
       const st = session.segment_status[s.id];
-      if (st === "open") continue;
+      const flagged = review.has(s.id);
+      if ((st === "open" || st === "cleared") && !flagged) continue;
       const mid = s.geometry[Math.floor(s.geometry.length / 2)];
       const el = document.createElement("button");
       el.type = "button";
@@ -195,10 +208,13 @@ export default function MapView({ session, recommendation, selection, onSelect }
       const tone =
         rec ? "bg-yellow-300 text-slate-950 border-yellow-100" :
         st === "blocked" ? "bg-slate-950/90 text-red-300 border-red-500/60" :
+        flagged ? "bg-amber-400 text-amber-950 border-amber-100" :
         st === "in_progress" ? "bg-slate-950/90 text-amber-300 border-amber-500/60" :
+        st === "unknown" ? "bg-slate-950/90 text-slate-100 border-slate-300 border-dotted" :
         "bg-slate-950/90 text-cyan-300 border-cyan-500/50";
       el.className = `rounded border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
-      el.textContent = s.id.replace("KUP-", "");
+      el.textContent = s.id.replace("KUP-", "") + (flagged ? " !" : st === "unknown" ? " ?" : "");
+      if (flagged) el.setAttribute("aria-label", `Segment ${s.id}, field reports need review`);
       add(el, mid as [number, number], { type: "segment", id: s.id });
     }
     const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));
@@ -210,7 +226,8 @@ export default function MapView({ session, recommendation, selection, onSelect }
       add(machineMarker(m.machine_id, m.action_id !== null, m.available, selected), [n.lon + off[0], n.lat + off[1]],
         { type: "machine", id: m.machine_id });
     });
-  }, [ready, scenario, session.access, session.machines, session.segment_status, selection, recId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, scenario, session.access, session.machines, session.segment_status, selection, recId, review]);
 
   return (
     <div className="relative h-full w-full">
@@ -227,6 +244,9 @@ export default function MapView({ session, recommendation, selection, onSelect }
           <LegendLine color={COLORS.open} label="Open" />
           <LegendLine color={COLORS.recommended} label="Recommended next" thick />
           <LegendLine color={COLORS.route} dash label="Machine route" />
+          <LegendLine color={COLORS.unknown} dash label="Condition unknown (?)" />
+          <LegendLine color={COLORS.patientRoute} label="Patient route (selected)" thick />
+          <div className="mt-1 flex items-center gap-2"><span className="rounded bg-amber-400 px-1 font-mono text-[9px] font-bold text-amber-950">01 !</span> Field reports need review</div>
           <div className="mt-1 flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full bg-red-500 ring-2 ring-slate-900" /> Village with unmet need</div>
           <div className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full bg-slate-100 ring-2 ring-slate-900" /> Village</div>
           <div className="flex items-center gap-2"><span className="inline-flex h-3 w-3 items-center justify-center rounded-sm bg-emerald-400 text-[9px] font-black text-emerald-950">+</span> Medical facility</div>
@@ -238,7 +258,7 @@ export default function MapView({ session, recommendation, selection, onSelect }
         </label>
       </div>
       <div className="pointer-events-none absolute bottom-7 right-2 rounded bg-slate-950/85 px-2 py-1 text-[10px] text-slate-400">
-        Schematic road geometry · not surveyed · *illustrative placement
+        Road lines reconstructed or synthetic · not surveyed · *illustrative placement
       </div>
     </div>
   );

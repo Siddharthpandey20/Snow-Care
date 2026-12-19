@@ -1,0 +1,1092 @@
+{
+ "type": "FeatureCollection",
+ "properties": {
+  "scenario_id": "kupwara-1m",
+  "geometry_status": "schematic",
+  "source": "Schematic network authored for SnowCare. Intended source: PMGSY GeoSadak open data (geosadak-pmgsy.nic.in/opendata) or OpenStreetMap; neither could be retrieved from the build environment on 2026-12-19/20 (see docs/DATA.md).",
+  "licence": "Scenario data: CC0 (authored for this project). Basemap: © OpenStreetMap contributors (ODbL).",
+  "crs": "EPSG:4326 (WGS84 lon/lat)"
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "id": "KUP-001",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.264,
+      34.5205
+     ],
+     [
+      74.262795,
+      34.521202
+     ],
+     [
+      74.261635,
+      34.521966
+     ],
+     [
+      74.260517,
+      34.522788
+     ],
+     [
+      74.259403,
+      34.523615
+     ],
+     [
+      74.258267,
+      34.524413
+     ],
+     [
+      74.257135,
+      34.525216
+     ],
+     [
+      74.256045,
+      34.526077
+     ],
+     [
+      74.255,
+      34.527
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-001",
+    "name": "Depot access",
+    "road_class": "SH",
+    "width_m": 6.0,
+    "snow_depth_m": null,
+    "status": "open",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-002",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.255,
+      34.527
+     ],
+     [
+      74.254005,
+      34.527684
+     ],
+     [
+      74.253078,
+      34.528439
+     ],
+     [
+      74.252213,
+      34.529264
+     ],
+     [
+      74.251354,
+      34.530092
+     ],
+     [
+      74.250463,
+      34.530889
+     ],
+     [
+      74.249578,
+      34.531689
+     ],
+     [
+      74.248755,
+      34.532559
+     ],
+     [
+      74.248,
+      34.5335
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-002",
+    "name": "SDH road",
+    "road_class": "ODR",
+    "width_m": 4.0,
+    "snow_depth_m": null,
+    "status": "open",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-003",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.255,
+      34.527
+     ],
+     [
+      74.256318,
+      34.528649
+     ],
+     [
+      74.257808,
+      34.530075
+     ],
+     [
+      74.259461,
+      34.531288
+     ],
+     [
+      74.261125,
+      34.532487
+     ],
+     [
+      74.262711,
+      34.533788
+     ],
+     [
+      74.264308,
+      34.535075
+     ],
+     [
+      74.266068,
+      34.536149
+     ],
+     [
+      74.268,
+      34.537
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-003",
+    "name": "Town ward link",
+    "road_class": "VR",
+    "width_m": 3.5,
+    "snow_depth_m": null,
+    "status": "open",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-004",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.255,
+      34.527
+     ],
+     [
+      74.251382,
+      34.528237
+     ],
+     [
+      74.24797,
+      34.529831
+     ],
+     [
+      74.244753,
+      34.531764
+     ],
+     [
+      74.24155,
+      34.53372
+     ],
+     [
+      74.238253,
+      34.535514
+     ],
+     [
+      74.23497,
+      34.537331
+     ],
+     [
+      74.231882,
+      34.539487
+     ],
+     [
+      74.229,
+      34.542
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-004",
+    "name": "Main valley road, section 1",
+    "road_class": "SH",
+    "width_m": 6.0,
+    "snow_depth_m": 0.35,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-005",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.229,
+      34.542
+     ],
+     [
+      74.225844,
+      34.544437
+     ],
+     [
+      74.222495,
+      34.54649
+     ],
+     [
+      74.218964,
+      34.548178
+     ],
+     [
+      74.21542,
+      34.54984
+     ],
+     [
+      74.211964,
+      34.551678
+     ],
+     [
+      74.208495,
+      34.55349
+     ],
+     [
+      74.204844,
+      34.554937
+     ],
+     [
+      74.201,
+      34.556
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-005",
+    "name": "Main valley road, section 2",
+    "road_class": "SH",
+    "width_m": 6.0,
+    "snow_depth_m": 0.35,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-006",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.201,
+      34.556
+     ],
+     [
+      74.196884,
+      34.55711
+     ],
+     [
+      74.193043,
+      34.558718
+     ],
+     [
+      74.189462,
+      34.560799
+     ],
+     [
+      74.1859,
+      34.562913
+     ],
+     [
+      74.182212,
+      34.564799
+     ],
+     [
+      74.178543,
+      34.566718
+     ],
+     [
+      74.175134,
+      34.56911
+     ],
+     [
+      74.172,
+      34.572
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-006",
+    "name": "Main valley road, section 3",
+    "road_class": "SH",
+    "width_m": 6.0,
+    "snow_depth_m": 0.4,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-007",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.201,
+      34.556
+     ],
+     [
+      74.200485,
+      34.556595
+     ],
+     [
+      74.200083,
+      34.557242
+     ],
+     [
+      74.199789,
+      34.557938
+     ],
+     [
+      74.199502,
+      34.558638
+     ],
+     [
+      74.199164,
+      34.559313
+     ],
+     [
+      74.198833,
+      34.559992
+     ],
+     [
+      74.19861,
+      34.56072
+     ],
+     [
+      74.1985,
+      34.5615
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-007",
+    "name": "PHC approach",
+    "road_class": "ODR",
+    "width_m": 4.0,
+    "snow_depth_m": null,
+    "status": "open",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-008",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.196,
+      34.5525
+     ],
+     [
+      74.196539,
+      34.55306
+     ],
+     [
+      74.197126,
+      34.553552
+     ],
+     [
+      74.197759,
+      34.553978
+     ],
+     [
+      74.198395,
+      34.5544
+     ],
+     [
+      74.199009,
+      34.554853
+     ],
+     [
+      74.199626,
+      34.555302
+     ],
+     [
+      74.200289,
+      34.555685
+     ],
+     [
+      74.201,
+      34.556
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-008",
+    "name": "D2 depot access",
+    "road_class": "ODR",
+    "width_m": 4.0,
+    "snow_depth_m": null,
+    "status": "open",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-009",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.172,
+      34.572
+     ],
+     [
+      74.171165,
+      34.572297
+     ],
+     [
+      74.170413,
+      34.572708
+     ],
+     [
+      74.169739,
+      34.573227
+     ],
+     [
+      74.16907,
+      34.573752
+     ],
+     [
+      74.168364,
+      34.574227
+     ],
+     [
+      74.167663,
+      34.574708
+     ],
+     [
+      74.16704,
+      34.575297
+     ],
+     [
+      74.1665,
+      34.576
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-009",
+    "name": "CHC approach",
+    "road_class": "ODR",
+    "width_m": 4.0,
+    "snow_depth_m": null,
+    "status": "open",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-010",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.172,
+      34.572
+     ],
+     [
+      74.17261,
+      34.574081
+     ],
+     [
+      74.173508,
+      34.575977
+     ],
+     [
+      74.174679,
+      34.577697
+     ],
+     [
+      74.17587,
+      34.579405
+     ],
+     [
+      74.176929,
+      34.581197
+     ],
+     [
+      74.178008,
+      34.582977
+     ],
+     [
+      74.17936,
+      34.584581
+     ],
+     [
+      74.181,
+      34.586
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-010",
+    "name": "Valley village T link",
+    "road_class": "VR",
+    "width_m": 3.5,
+    "snow_depth_m": null,
+    "status": "open",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-011",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.229,
+      34.542
+     ],
+     [
+      74.230251,
+      34.543941
+     ],
+     [
+      74.231152,
+      34.545985
+     ],
+     [
+      74.23172,
+      34.548127
+     ],
+     [
+      74.232265,
+      34.550275
+     ],
+     [
+      74.23297,
+      34.552377
+     ],
+     [
+      74.233652,
+      34.554485
+     ],
+     [
+      74.234001,
+      34.556691
+     ],
+     [
+      74.234,
+      34.559
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-011",
+    "name": "Chowkibal–Budnamal road, lower",
+    "road_class": "VR",
+    "width_m": 3.5,
+    "snow_depth_m": 0.4,
+    "status": "blocked",
+    "geometry_status": "reconstructed",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "reconstructed"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-012",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.234,
+      34.559
+     ],
+     [
+      74.234141,
+      34.561844
+     ],
+     [
+      74.234763,
+      34.564495
+     ],
+     [
+      74.235841,
+      34.566964
+     ],
+     [
+      74.23695,
+      34.56942
+     ],
+     [
+      74.237841,
+      34.571964
+     ],
+     [
+      74.238763,
+      34.574495
+     ],
+     [
+      74.240141,
+      34.576844
+     ],
+     [
+      74.242,
+      34.579
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-012",
+    "name": "Chowkibal–Budnamal road, upper",
+    "road_class": "VR",
+    "width_m": 3.5,
+    "snow_depth_m": 0.5,
+    "status": "blocked",
+    "geometry_status": "reconstructed",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "reconstructed"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-013",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.242,
+      34.579
+     ],
+     [
+      74.244011,
+      34.580447
+     ],
+     [
+      74.245596,
+      34.582168
+     ],
+     [
+      74.246777,
+      34.58415
+     ],
+     [
+      74.24793,
+      34.58615
+     ],
+     [
+      74.249277,
+      34.588025
+     ],
+     [
+      74.250596,
+      34.589918
+     ],
+     [
+      74.251511,
+      34.592072
+     ],
+     [
+      74.252,
+      34.5945
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-013",
+    "name": "Upper hamlet track",
+    "road_class": "VR",
+    "width_m": 3.0,
+    "snow_depth_m": 0.6,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-014",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.201,
+      34.556
+     ],
+     [
+      74.199055,
+      34.553667
+     ],
+     [
+      74.196869,
+      34.55166
+     ],
+     [
+      74.194455,
+      34.549963
+     ],
+     [
+      74.192025,
+      34.548288
+     ],
+     [
+      74.189705,
+      34.546463
+     ],
+     [
+      74.187369,
+      34.54466
+     ],
+     [
+      74.184805,
+      34.543167
+     ],
+     [
+      74.182,
+      34.542
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-014",
+    "name": "V2 district road",
+    "road_class": "MDR",
+    "width_m": 4.5,
+    "snow_depth_m": 0.4,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-015",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.182,
+      34.542
+     ],
+     [
+      74.182039,
+      34.54618
+     ],
+     [
+      74.181356,
+      34.550119
+     ],
+     [
+      74.179989,
+      34.55383
+     ],
+     [
+      74.178575,
+      34.557525
+     ],
+     [
+      74.177489,
+      34.56133
+     ],
+     [
+      74.176356,
+      34.565119
+     ],
+     [
+      74.174539,
+      34.56868
+     ],
+     [
+      74.172,
+      34.572
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-015",
+    "name": "V2 – J3 village link",
+    "road_class": "VR",
+    "width_m": 3.5,
+    "snow_depth_m": 0.45,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-016",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.172,
+      34.572
+     ],
+     [
+      74.168146,
+      34.572631
+     ],
+     [
+      74.164561,
+      34.573818
+     ],
+     [
+      74.161229,
+      34.575533
+     ],
+     [
+      74.157915,
+      34.577285
+     ],
+     [
+      74.154479,
+      34.578783
+     ],
+     [
+      74.151061,
+      34.580318
+     ],
+     [
+      74.147896,
+      34.582381
+     ],
+     [
+      74.145,
+      34.585
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-016",
+    "name": "V3 road",
+    "road_class": "ODR",
+    "width_m": 4.0,
+    "snow_depth_m": 0.5,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-017",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.255,
+      34.527
+     ],
+     [
+      74.259335,
+      34.527924
+     ],
+     [
+      74.263413,
+      34.52938
+     ],
+     [
+      74.267246,
+      34.531341
+     ],
+     [
+      74.271062,
+      34.533338
+     ],
+     [
+      74.274996,
+      34.535091
+     ],
+     [
+      74.278913,
+      34.53688
+     ],
+     [
+      74.282585,
+      34.539174
+     ],
+     [
+      74.286,
+      34.542
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-017",
+    "name": "Eastern district road",
+    "road_class": "MDR",
+    "width_m": 4.5,
+    "snow_depth_m": 0.35,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "KUP-018",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      74.286,
+      34.542
+     ],
+     [
+      74.28727,
+      34.544812
+     ],
+     [
+      74.288948,
+      34.54724
+     ],
+     [
+      74.291014,
+      34.549303
+     ],
+     [
+      74.293108,
+      34.55134
+     ],
+     [
+      74.295014,
+      34.553553
+     ],
+     [
+      74.296948,
+      34.55574
+     ],
+     [
+      74.29927,
+      34.557562
+     ],
+     [
+      74.302,
+      34.559
+     ]
+    ]
+   },
+   "properties": {
+    "id": "KUP-018",
+    "name": "V4 village road",
+    "road_class": "VR",
+    "width_m": 3.5,
+    "snow_depth_m": 0.45,
+    "status": "blocked",
+    "geometry_status": "synthetic",
+    "attribute_sources": {
+     "road_class": "synthetic",
+     "width_m": "synthetic",
+     "snow_depth_m": "synthetic",
+     "status": "synthetic"
+    }
+   }
+  }
+ ]
+}

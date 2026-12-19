@@ -277,15 +277,55 @@ def build() -> dict[str, dict]:
     }
 
 
+WEB_DATA = ROOT / "frontend" / "public" / "data"
+OFFLINE_SCENARIO = "kupwara-1m"  # bundled with the web app so it opens offline
+
+
+def roads_geojson(data: dict) -> dict:
+    """Road network as GeoJSON with per-segment provenance, for the offline web bundle."""
+    return {
+        "type": "FeatureCollection",
+        "properties": {
+            "scenario_id": data["id"],
+            "geometry_status": data["meta"]["provenance"]["geometry_status"],
+            "source": data["meta"]["provenance"]["road_data_source"],
+            "licence": data["meta"]["provenance"]["licence"],
+            "crs": "EPSG:4326 (WGS84 lon/lat)",
+        },
+        "features": [
+            {
+                "type": "Feature",
+                "id": s["id"],
+                "geometry": {"type": "LineString", "coordinates": s["geometry"]},
+                "properties": {
+                    k: s[k] for k in ("id", "name", "road_class", "width_m", "snow_depth_m", "status",
+                                      "geometry_status", "attribute_sources")
+                },
+            }
+            for s in data["segments"]
+        ],
+    }
+
+
+def outputs() -> dict:
+    files = {}
+    built = build()
+    for sid, data in built.items():
+        files[OUT / f"{sid}.json"] = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+    primary = built[OFFLINE_SCENARIO]
+    files[WEB_DATA / f"{OFFLINE_SCENARIO}.json"] = json.dumps(primary, ensure_ascii=False, separators=(",", ":")) + "\n"
+    files[WEB_DATA / f"{OFFLINE_SCENARIO}.roads.geojson"] = json.dumps(roads_geojson(primary), ensure_ascii=False, indent=1) + "\n"
+    return files
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    WEB_DATA.mkdir(parents=True, exist_ok=True)
     stale = []
-    for sid, data in build().items():
-        path = OUT / f"{sid}.json"
-        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+    for path, text in outputs().items():
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 stale.append(path.name)
