@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+frontend/dist/
+build/
+.aws-sam/
+infra/packaged.yaml
+infra/outputs.json
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

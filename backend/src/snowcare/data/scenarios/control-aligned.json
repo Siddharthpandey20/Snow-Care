@@ -1,0 +1,1152 @@
+{
+ "id": "control-aligned",
+ "meta": {
+  "title": "Control – medical routes follow the highway",
+  "summary": "Control scenario: every unmet medical requirement lies on the state-highway corridor, so the road-class baseline and the medical-access-aware planner are expected to agree. Included to show the comparison is not engineered to always favour SnowCare.",
+  "historical_anchor": null,
+  "provenance": {
+   "road_data_source": "Schematic network authored for SnowCare. Intended source: PMGSY GeoSadak open data (geosadak-pmgsy.nic.in/opendata); not retrievable from the build environment.",
+   "geometry_status": "schematic",
+   "licence": "Scenario data: CC0 (authored for this project). Basemap: © OpenStreetMap contributors (ODbL).",
+   "retrieval_date": null,
+   "transformations": [
+    "Node positions hand-placed in the Kupwara district area (approximate, not surveyed)",
+    "Segment polylines generated from node positions with a deterministic curvature offset",
+    "Segment length computed geodesically from the polyline",
+    "Road classes, clearance widths and snow depths are scenario assumptions"
+   ],
+   "medical_data": "Synthetic medical-access requirements. No real patients, names or records.",
+   "disclaimer": "Historical reconstruction with assumptions. Road geometry is schematic and not verified against PMGSY or OpenStreetMap. This scenario does not replay the actual 2022 clearance sequence, and its outcomes are not predictions."
+  }
+ },
+ "nodes": [
+  {
+   "id": "D1",
+   "name": "Kupwara machine depot",
+   "kind": "depot",
+   "lon": 74.264,
+   "lat": 34.5205
+  },
+  {
+   "id": "J0",
+   "name": "Kupwara town junction",
+   "kind": "junction",
+   "lon": 74.255,
+   "lat": 34.527
+  },
+  {
+   "id": "KT",
+   "name": "Kupwara town ward",
+   "kind": "village",
+   "lon": 74.26,
+   "lat": 34.532
+  },
+  {
+   "id": "H-DH",
+   "name": "District Hospital access",
+   "kind": "facility_access",
+   "lon": 74.248,
+   "lat": 34.5335
+  },
+  {
+   "id": "J1",
+   "name": "Junction J1",
+   "kind": "junction",
+   "lon": 74.229,
+   "lat": 34.542
+  },
+  {
+   "id": "J2",
+   "name": "Junction J2",
+   "kind": "junction",
+   "lon": 74.201,
+   "lat": 34.556
+  },
+  {
+   "id": "D2",
+   "name": "Upper valley depot",
+   "kind": "depot",
+   "lon": 74.196,
+   "lat": 34.5525
+  },
+  {
+   "id": "H-PHC",
+   "name": "Primary Health Centre access",
+   "kind": "facility_access",
+   "lon": 74.1985,
+   "lat": 34.5615
+  },
+  {
+   "id": "J3",
+   "name": "Junction J3",
+   "kind": "junction",
+   "lon": 74.172,
+   "lat": 34.572
+  },
+  {
+   "id": "H-SDH",
+   "name": "Sub-District Hospital access",
+   "kind": "facility_access",
+   "lon": 74.1665,
+   "lat": 34.576
+  },
+  {
+   "id": "VT",
+   "name": "Valley village T",
+   "kind": "village",
+   "lon": 74.176,
+   "lat": 34.5795
+  },
+  {
+   "id": "X1",
+   "name": "Junction X1",
+   "kind": "junction",
+   "lon": 74.234,
+   "lat": 34.559
+  },
+  {
+   "id": "BUD",
+   "name": "Budnamal (illustrative placement)",
+   "kind": "village",
+   "lon": 74.242,
+   "lat": 34.579
+  },
+  {
+   "id": "U1",
+   "name": "Upper hamlet U1",
+   "kind": "village",
+   "lon": 74.252,
+   "lat": 34.5945
+  },
+  {
+   "id": "V2",
+   "name": "Village V2",
+   "kind": "village",
+   "lon": 74.182,
+   "lat": 34.542
+  },
+  {
+   "id": "V3",
+   "name": "Village V3",
+   "kind": "village",
+   "lon": 74.145,
+   "lat": 34.585
+  },
+  {
+   "id": "J4",
+   "name": "Junction J4",
+   "kind": "junction",
+   "lon": 74.286,
+   "lat": 34.542
+  },
+  {
+   "id": "V4",
+   "name": "Village V4",
+   "kind": "village",
+   "lon": 74.302,
+   "lat": 34.559
+  }
+ ],
+ "segments": [
+  {
+   "id": "KUP-001",
+   "name": "Depot access",
+   "from_node": "D1",
+   "to_node": "J0",
+   "geometry": [
+    [
+     74.264,
+     34.5205
+    ],
+    [
+     74.262795,
+     34.521202
+    ],
+    [
+     74.261635,
+     34.521966
+    ],
+    [
+     74.260517,
+     34.522788
+    ],
+    [
+     74.259403,
+     34.523615
+    ],
+    [
+     74.258267,
+     34.524413
+    ],
+    [
+     74.257135,
+     34.525216
+    ],
+    [
+     74.256045,
+     34.526077
+    ],
+    [
+     74.255,
+     34.527
+    ]
+   ],
+   "road_class": "SH",
+   "width_m": 6.0,
+   "snow_depth_m": null,
+   "status": "open",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-002",
+   "name": "Hospital road",
+   "from_node": "J0",
+   "to_node": "H-DH",
+   "geometry": [
+    [
+     74.255,
+     34.527
+    ],
+    [
+     74.254005,
+     34.527684
+    ],
+    [
+     74.253078,
+     34.528439
+    ],
+    [
+     74.252213,
+     34.529264
+    ],
+    [
+     74.251354,
+     34.530092
+    ],
+    [
+     74.250463,
+     34.530889
+    ],
+    [
+     74.249578,
+     34.531689
+    ],
+    [
+     74.248755,
+     34.532559
+    ],
+    [
+     74.248,
+     34.5335
+    ]
+   ],
+   "road_class": "ODR",
+   "width_m": 4.0,
+   "snow_depth_m": null,
+   "status": "open",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-003",
+   "name": "Town ward link",
+   "from_node": "J0",
+   "to_node": "KT",
+   "geometry": [
+    [
+     74.255,
+     34.527
+    ],
+    [
+     74.255472,
+     34.527778
+    ],
+    [
+     74.256029,
+     34.528471
+    ],
+    [
+     74.256668,
+     34.529082
+    ],
+    [
+     74.257312,
+     34.529688
+    ],
+    [
+     74.257918,
+     34.530332
+    ],
+    [
+     74.258529,
+     34.530971
+    ],
+    [
+     74.259222,
+     34.531528
+    ],
+    [
+     74.26,
+     34.532
+    ]
+   ],
+   "road_class": "VR",
+   "width_m": 3.5,
+   "snow_depth_m": null,
+   "status": "open",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-004",
+   "name": "Valley highway, section 1",
+   "from_node": "J0",
+   "to_node": "J1",
+   "geometry": [
+    [
+     74.255,
+     34.527
+    ],
+    [
+     74.251382,
+     34.528237
+    ],
+    [
+     74.24797,
+     34.529831
+    ],
+    [
+     74.244753,
+     34.531764
+    ],
+    [
+     74.24155,
+     34.53372
+    ],
+    [
+     74.238253,
+     34.535514
+    ],
+    [
+     74.23497,
+     34.537331
+    ],
+    [
+     74.231882,
+     34.539487
+    ],
+    [
+     74.229,
+     34.542
+    ]
+   ],
+   "road_class": "SH",
+   "width_m": 6.0,
+   "snow_depth_m": 0.35,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-005",
+   "name": "Valley highway, section 2",
+   "from_node": "J1",
+   "to_node": "J2",
+   "geometry": [
+    [
+     74.229,
+     34.542
+    ],
+    [
+     74.225844,
+     34.544437
+    ],
+    [
+     74.222495,
+     34.54649
+    ],
+    [
+     74.218964,
+     34.548178
+    ],
+    [
+     74.21542,
+     34.54984
+    ],
+    [
+     74.211964,
+     34.551678
+    ],
+    [
+     74.208495,
+     34.55349
+    ],
+    [
+     74.204844,
+     34.554937
+    ],
+    [
+     74.201,
+     34.556
+    ]
+   ],
+   "road_class": "SH",
+   "width_m": 6.0,
+   "snow_depth_m": 0.35,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-006",
+   "name": "Valley highway, section 3",
+   "from_node": "J2",
+   "to_node": "J3",
+   "geometry": [
+    [
+     74.201,
+     34.556
+    ],
+    [
+     74.196884,
+     34.55711
+    ],
+    [
+     74.193043,
+     34.558718
+    ],
+    [
+     74.189462,
+     34.560799
+    ],
+    [
+     74.1859,
+     34.562913
+    ],
+    [
+     74.182212,
+     34.564799
+    ],
+    [
+     74.178543,
+     34.566718
+    ],
+    [
+     74.175134,
+     34.56911
+    ],
+    [
+     74.172,
+     34.572
+    ]
+   ],
+   "road_class": "SH",
+   "width_m": 6.0,
+   "snow_depth_m": 0.4,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-007",
+   "name": "PHC approach",
+   "from_node": "J2",
+   "to_node": "H-PHC",
+   "geometry": [
+    [
+     74.201,
+     34.556
+    ],
+    [
+     74.200485,
+     34.556595
+    ],
+    [
+     74.200083,
+     34.557242
+    ],
+    [
+     74.199789,
+     34.557938
+    ],
+    [
+     74.199502,
+     34.558638
+    ],
+    [
+     74.199164,
+     34.559313
+    ],
+    [
+     74.198833,
+     34.559992
+    ],
+    [
+     74.19861,
+     34.56072
+    ],
+    [
+     74.1985,
+     34.5615
+    ]
+   ],
+   "road_class": "ODR",
+   "width_m": 4.0,
+   "snow_depth_m": null,
+   "status": "open",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-008",
+   "name": "D2 depot access",
+   "from_node": "D2",
+   "to_node": "J2",
+   "geometry": [
+    [
+     74.196,
+     34.5525
+    ],
+    [
+     74.196539,
+     34.55306
+    ],
+    [
+     74.197126,
+     34.553552
+    ],
+    [
+     74.197759,
+     34.553978
+    ],
+    [
+     74.198395,
+     34.5544
+    ],
+    [
+     74.199009,
+     34.554853
+    ],
+    [
+     74.199626,
+     34.555302
+    ],
+    [
+     74.200289,
+     34.555685
+    ],
+    [
+     74.201,
+     34.556
+    ]
+   ],
+   "road_class": "ODR",
+   "width_m": 4.0,
+   "snow_depth_m": null,
+   "status": "open",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-009",
+   "name": "SDH approach",
+   "from_node": "J3",
+   "to_node": "H-SDH",
+   "geometry": [
+    [
+     74.172,
+     34.572
+    ],
+    [
+     74.171165,
+     34.572297
+    ],
+    [
+     74.170413,
+     34.572708
+    ],
+    [
+     74.169739,
+     34.573227
+    ],
+    [
+     74.16907,
+     34.573752
+    ],
+    [
+     74.168364,
+     34.574227
+    ],
+    [
+     74.167663,
+     34.574708
+    ],
+    [
+     74.16704,
+     34.575297
+    ],
+    [
+     74.1665,
+     34.576
+    ]
+   ],
+   "road_class": "ODR",
+   "width_m": 4.0,
+   "snow_depth_m": null,
+   "status": "open",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-010",
+   "name": "Valley village T link",
+   "from_node": "J3",
+   "to_node": "VT",
+   "geometry": [
+    [
+     74.172,
+     34.572
+    ],
+    [
+     74.172224,
+     34.573085
+    ],
+    [
+     74.172602,
+     34.574087
+    ],
+    [
+     74.173127,
+     34.575011
+    ],
+    [
+     74.173663,
+     34.57593
+    ],
+    [
+     74.174127,
+     34.576886
+    ],
+    [
+     74.174602,
+     34.577837
+    ],
+    [
+     74.175224,
+     34.57871
+    ],
+    [
+     74.176,
+     34.5795
+    ]
+   ],
+   "road_class": "VR",
+   "width_m": 3.5,
+   "snow_depth_m": null,
+   "status": "open",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-011",
+   "name": "Budnamal road, lower",
+   "from_node": "J1",
+   "to_node": "X1",
+   "geometry": [
+    [
+     74.229,
+     34.542
+    ],
+    [
+     74.230251,
+     34.543941
+    ],
+    [
+     74.231152,
+     34.545985
+    ],
+    [
+     74.23172,
+     34.548127
+    ],
+    [
+     74.232265,
+     34.550275
+    ],
+    [
+     74.23297,
+     34.552377
+    ],
+    [
+     74.233652,
+     34.554485
+    ],
+    [
+     74.234001,
+     34.556691
+    ],
+    [
+     74.234,
+     34.559
+    ]
+   ],
+   "road_class": "VR",
+   "width_m": 3.5,
+   "snow_depth_m": 0.4,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-012",
+   "name": "Budnamal road, upper",
+   "from_node": "X1",
+   "to_node": "BUD",
+   "geometry": [
+    [
+     74.234,
+     34.559
+    ],
+    [
+     74.234141,
+     34.561844
+    ],
+    [
+     74.234763,
+     34.564495
+    ],
+    [
+     74.235841,
+     34.566964
+    ],
+    [
+     74.23695,
+     34.56942
+    ],
+    [
+     74.237841,
+     34.571964
+    ],
+    [
+     74.238763,
+     34.574495
+    ],
+    [
+     74.240141,
+     34.576844
+    ],
+    [
+     74.242,
+     34.579
+    ]
+   ],
+   "road_class": "VR",
+   "width_m": 3.5,
+   "snow_depth_m": 0.5,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-013",
+   "name": "Upper hamlet track",
+   "from_node": "BUD",
+   "to_node": "U1",
+   "geometry": [
+    [
+     74.242,
+     34.579
+    ],
+    [
+     74.244011,
+     34.580447
+    ],
+    [
+     74.245596,
+     34.582168
+    ],
+    [
+     74.246777,
+     34.58415
+    ],
+    [
+     74.24793,
+     34.58615
+    ],
+    [
+     74.249277,
+     34.588025
+    ],
+    [
+     74.250596,
+     34.589918
+    ],
+    [
+     74.251511,
+     34.592072
+    ],
+    [
+     74.252,
+     34.5945
+    ]
+   ],
+   "road_class": "VR",
+   "width_m": 3.0,
+   "snow_depth_m": 0.6,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-014",
+   "name": "V2 district road",
+   "from_node": "J2",
+   "to_node": "V2",
+   "geometry": [
+    [
+     74.201,
+     34.556
+    ],
+    [
+     74.199055,
+     34.553667
+    ],
+    [
+     74.196869,
+     34.55166
+    ],
+    [
+     74.194455,
+     34.549963
+    ],
+    [
+     74.192025,
+     34.548288
+    ],
+    [
+     74.189705,
+     34.546463
+    ],
+    [
+     74.187369,
+     34.54466
+    ],
+    [
+     74.184805,
+     34.543167
+    ],
+    [
+     74.182,
+     34.542
+    ]
+   ],
+   "road_class": "MDR",
+   "width_m": 4.5,
+   "snow_depth_m": 0.4,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-015",
+   "name": "V2 – J3 village link",
+   "from_node": "V2",
+   "to_node": "J3",
+   "geometry": [
+    [
+     74.182,
+     34.542
+    ],
+    [
+     74.182039,
+     34.54618
+    ],
+    [
+     74.181356,
+     34.550119
+    ],
+    [
+     74.179989,
+     34.55383
+    ],
+    [
+     74.178575,
+     34.557525
+    ],
+    [
+     74.177489,
+     34.56133
+    ],
+    [
+     74.176356,
+     34.565119
+    ],
+    [
+     74.174539,
+     34.56868
+    ],
+    [
+     74.172,
+     34.572
+    ]
+   ],
+   "road_class": "VR",
+   "width_m": 3.5,
+   "snow_depth_m": 0.45,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-016",
+   "name": "V3 road",
+   "from_node": "J3",
+   "to_node": "V3",
+   "geometry": [
+    [
+     74.172,
+     34.572
+    ],
+    [
+     74.168146,
+     34.572631
+    ],
+    [
+     74.164561,
+     34.573818
+    ],
+    [
+     74.161229,
+     34.575533
+    ],
+    [
+     74.157915,
+     34.577285
+    ],
+    [
+     74.154479,
+     34.578783
+    ],
+    [
+     74.151061,
+     34.580318
+    ],
+    [
+     74.147896,
+     34.582381
+    ],
+    [
+     74.145,
+     34.585
+    ]
+   ],
+   "road_class": "ODR",
+   "width_m": 4.0,
+   "snow_depth_m": 0.5,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-017",
+   "name": "Eastern district road",
+   "from_node": "J0",
+   "to_node": "J4",
+   "geometry": [
+    [
+     74.255,
+     34.527
+    ],
+    [
+     74.259335,
+     34.527924
+    ],
+    [
+     74.263413,
+     34.52938
+    ],
+    [
+     74.267246,
+     34.531341
+    ],
+    [
+     74.271062,
+     34.533338
+    ],
+    [
+     74.274996,
+     34.535091
+    ],
+    [
+     74.278913,
+     34.53688
+    ],
+    [
+     74.282585,
+     34.539174
+    ],
+    [
+     74.286,
+     34.542
+    ]
+   ],
+   "road_class": "MDR",
+   "width_m": 4.5,
+   "snow_depth_m": 0.35,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  },
+  {
+   "id": "KUP-018",
+   "name": "V4 village road",
+   "from_node": "J4",
+   "to_node": "V4",
+   "geometry": [
+    [
+     74.286,
+     34.542
+    ],
+    [
+     74.28727,
+     34.544812
+    ],
+    [
+     74.288948,
+     34.54724
+    ],
+    [
+     74.291014,
+     34.549303
+    ],
+    [
+     74.293108,
+     34.55134
+    ],
+    [
+     74.295014,
+     34.553553
+    ],
+    [
+     74.296948,
+     34.55574
+    ],
+    [
+     74.29927,
+     34.557562
+    ],
+    [
+     74.302,
+     34.559
+    ]
+   ],
+   "road_class": "VR",
+   "width_m": 3.5,
+   "snow_depth_m": 0.45,
+   "status": "blocked",
+   "geometry_source": "schematic"
+  }
+ ],
+ "villages": [
+  {
+   "id": "VIL-KT",
+   "name": "Kupwara town ward",
+   "node_id": "KT"
+  },
+  {
+   "id": "VIL-BUD",
+   "name": "Budnamal (illustrative placement)",
+   "node_id": "BUD"
+  },
+  {
+   "id": "VIL-U1",
+   "name": "Upper hamlet U1",
+   "node_id": "U1"
+  },
+  {
+   "id": "VIL-V2",
+   "name": "Village V2",
+   "node_id": "V2"
+  },
+  {
+   "id": "VIL-V3",
+   "name": "Village V3",
+   "node_id": "V3"
+  },
+  {
+   "id": "VIL-V4",
+   "name": "Village V4",
+   "node_id": "V4"
+  },
+  {
+   "id": "VIL-VT",
+   "name": "Valley village T",
+   "node_id": "VT"
+  }
+ ],
+ "facilities": [
+  {
+   "id": "FAC-DH",
+   "name": "District Hospital",
+   "kind": "district_hospital",
+   "node_id": "H-DH"
+  },
+  {
+   "id": "FAC-SDH",
+   "name": "Sub-District Hospital",
+   "kind": "sub_district_hospital",
+   "node_id": "H-SDH"
+  },
+  {
+   "id": "FAC-PHC",
+   "name": "Primary Health Centre",
+   "kind": "primary_health_centre",
+   "node_id": "H-PHC"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "P-01",
+   "origin_node": "VT",
+   "urgency": "critical",
+   "facility_id": "FAC-DH",
+   "deadline_min": 600,
+   "journey_type": "emergency_referral",
+   "notes": "Synthetic: route lies on the state highway",
+   "synthetic": true
+  },
+  {
+   "id": "P-02",
+   "origin_node": "VT",
+   "urgency": "high",
+   "facility_id": "FAC-DH",
+   "deadline_min": 720,
+   "journey_type": "dialysis",
+   "notes": "Synthetic: route lies on the state highway",
+   "synthetic": true
+  },
+  {
+   "id": "P-03",
+   "origin_node": "KT",
+   "urgency": "moderate",
+   "facility_id": "FAC-DH",
+   "deadline_min": 120,
+   "journey_type": "follow_up",
+   "notes": "Synthetic: already accessible at start",
+   "synthetic": true
+  }
+ ],
+ "machines": [
+  {
+   "id": "M-01",
+   "name": "Rotary snow blower 1",
+   "depot_node": "D1",
+   "capacity_m3_per_h": 2400,
+   "travel_speed_kmh": 15,
+   "setup_min": 15,
+   "operating_time_min": 720,
+   "available": true
+  }
+ ],
+ "parameters": {
+  "patient_travel_speed_kmh": 20,
+  "urgency_weights": {
+   "critical": 10,
+   "high": 5,
+   "moderate": 2
+  },
+  "late_access_value": 0.25,
+  "road_class_priority": [
+   "NH",
+   "SH",
+   "MDR",
+   "ODR",
+   "VR"
+  ],
+  "score_tie_tolerance": 1e-06
+ }
+}

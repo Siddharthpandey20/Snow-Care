@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Generate the bundled SnowCare scenarios deterministically.
+
+Usage:  python scripts/build_scenarios.py            (writes backend/src/snowcare/data/scenarios)
+        python scripts/build_scenarios.py --check    (fails if the committed files are stale)
+
+The road geometry is SCHEMATIC. Verified PMGSY GeoSadak / OpenStreetMap
+geometry for the Budnamal area could not be retrieved from the build
+environment (see docs/DATA.md). Node positions are placed in the general
+Kupwara district area so the map is geographically plausible, but no
+segment, junction or village location is claimed to be surveyed. Every
+segment carries ``geometry_source: "schematic"`` and the scenario provenance
+says so. Medical requirements are synthetic.
+
+Re-run scripts/ingest_roads.py on a verified extract to replace the schematic
+network.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "backend" / "src" / "snowcare" / "data" / "scenarios"
+
+PROVENANCE = {
+    "road_data_source": (
+        "Schematic network authored for SnowCare. Intended source: PMGSY GeoSadak open data "
+        "(geosadak-pmgsy.nic.in/opendata); not retrievable from the build environment."
+    ),
+    "geometry_status": "schematic",
+    "licence": "Scenario data: CC0 (authored for this project). Basemap: © OpenStreetMap contributors (ODbL).",
+    "retrieval_date": None,
+    "transformations": [
+        "Node positions hand-placed in the Kupwara district area (approximate, not surveyed)",
+        "Segment polylines generated from node positions with a deterministic curvature offset",
+        "Segment length computed geodesically from the polyline",
+        "Road classes, clearance widths and snow depths are scenario assumptions",
+    ],
+    "medical_data": "Synthetic medical-access requirements. No real patients, names or records.",
+    "disclaimer": (
+        "Historical reconstruction with assumptions. Road geometry is schematic and not verified "
+        "against PMGSY or OpenStreetMap. This scenario does not replay the actual 2022 clearance "
+        "sequence, and its outcomes are not predictions."
+    ),
+}
+
+ANCHOR = (
+    "Motivating case: in January 2022 Greater Kashmir reported that villagers in Budnamal, Kupwara "
+    "carried a pregnant woman on a makeshift cot to reach hospital after prolonged snow-related road "
+    "inaccessibility. This scenario is a reconstruction inspired by that report, not a replay of it."
+)
+
+# id, name, kind, lon, lat
+NODES = [
+    ("D1", "Kupwara machine depot", "depot", 74.2640, 34.5205),
+    ("J0", "Kupwara town junction", "junction", 74.2550, 34.5270),
+    ("KT", "Kupwara town ward", "village", 74.2600, 34.5320),
+    ("H-DH", "District Hospital access", "facility_access", 74.2480, 34.5335),
+    ("J1", "Junction J1", "junction", 74.2290, 34.5420),
+    ("J2", "Junction J2", "junction", 74.2010, 34.5560),
+    ("D2", "Upper valley depot", "depot", 74.1960, 34.5525),
+    ("H-PHC", "Primary Health Centre access", "facility_access", 74.1985, 34.5615),
+    ("J3", "Junction J3", "junction", 74.1720, 34.5720),
+    ("H-SDH", "Sub-District Hospital access", "facility_access", 74.1665, 34.5760),
+    ("VT", "Valley village T", "village", 74.1760, 34.5795),
+    ("X1", "Junction X1", "junction", 74.2340, 34.5590),
+    ("BUD", "Budnamal (illustrative placement)", "village", 74.2420, 34.5790),
+    ("U1", "Upper hamlet U1", "village", 74.2520, 34.5945),
+    ("V2", "Village V2", "village", 74.1820, 34.5420),
+    ("V3", "Village V3", "village", 74.1450, 34.5850),
+    ("J4", "Junction J4", "junction", 74.2860, 34.5420),
+    ("V4", "Village V4", "village", 74.3020, 34.5590),
+]
+
+# id, name, from, to, class, clearance width m, snow depth m (None = open), curvature
+SEGMENTS = [
+    ("KUP-001", "Depot access", "D1", "J0", "SH", 6.0, None, 0.02),
+    ("KUP-002", "Hospital road", "J0", "H-DH", "ODR", 4.0, None, 0.03),
+    ("KUP-003", "Town ward link", "J0", "KT", "VR", 3.5, None, 0.05),
+    ("KUP-004", "Valley highway, section 1", "J0", "J1", "SH", 6.0, 0.35, 0.04),
+    ("KUP-005", "Valley highway, section 2", "J1", "J2", "SH", 6.0, 0.35, -0.04),
+    ("KUP-006", "Valley highway, section 3", "J2", "J3", "SH", 6.0, 0.4, 0.05),
+    ("KUP-007", "PHC approach", "J2", "H-PHC", "ODR", 4.0, None, 0.06),
+    ("KUP-008", "D2 depot access", "D2", "J2", "ODR", 4.0, None, 0.04),
+    ("KUP-009", "SDH approach", "J3", "H-SDH", "ODR", 4.0, None, 0.06),
+    ("KUP-010", "Valley village T link", "J3", "VT", "VR", 3.5, None, 0.06),
+    ("KUP-011", "Budnamal road, lower", "J1", "X1", "VR", 3.5, 0.4, -0.06),
+    ("KUP-012", "Budnamal road, upper", "X1", "BUD", "VR", 3.5, 0.5, 0.07),
+    ("KUP-013", "Upper hamlet track", "BUD", "U1", "VR", 3.0, 0.6, -0.08),
+    ("KUP-014", "V2 district road", "J2", "V2", "MDR", 4.5, 0.4, 0.05),
+    ("KUP-015", "V2 – J3 village link", "V2", "J3", "VR", 3.5, 0.45, -0.07),
+    ("KUP-016", "V3 road", "J3", "V3", "ODR", 4.0, 0.5, 0.06),
+    ("KUP-017", "Eastern district road", "J0", "J4", "MDR", 4.5, 0.35, -0.05),
+    ("KUP-018", "V4 village road", "J4", "V4", "VR", 3.5, 0.45, 0.07),
+]
+
+VILLAGES = [
+    ("VIL-KT", "Kupwara town ward", "KT"),
+    ("VIL-BUD", "Budnamal (illustrative placement)", "BUD"),
+    ("VIL-U1", "Upper hamlet U1", "U1"),
+    ("VIL-V2", "Village V2", "V2"),
+    ("VIL-V3", "Village V3", "V3"),
+    ("VIL-V4", "Village V4", "V4"),
+    ("VIL-VT", "Valley village T", "VT"),
+]
+
+FACILITIES = [
+    ("FAC-DH", "District Hospital", "district_hospital", "H-DH"),
+    ("FAC-SDH", "Sub-District Hospital", "sub_district_hospital", "H-SDH"),
+    ("FAC-PHC", "Primary Health Centre", "primary_health_centre", "H-PHC"),
+]
+
+# id, origin, urgency, facility, deadline min, journey, notes
+REQUIREMENTS_MAIN = [
+    ("P-01", "BUD", "critical", "FAC-DH", 480, "emergency_obstetric", "Synthetic: obstetric referral entered by operator"),
+    ("P-02", "V2", "high", "FAC-DH", 600, "dialysis", "Synthetic: scheduled dialysis, district hospital only"),
+    ("P-03", "V2", "moderate", "FAC-PHC", 540, "follow_up", "Synthetic: follow-up at PHC"),
+    ("P-04", "U1", "critical", "FAC-DH", 420, "emergency_referral", "Synthetic: emergency referral"),
+    ("P-05", "V4", "high", "FAC-DH", 480, "emergency_referral", "Synthetic: referral"),
+    ("P-06", "V3", "moderate", "FAC-SDH", 900, "scheduled_treatment", "Synthetic: scheduled treatment"),
+    ("P-07", "KT", "high", "FAC-DH", 120, "dialysis", "Synthetic: already accessible at start"),
+    ("P-08", "VT", "moderate", "FAC-DH", 720, "follow_up", "Synthetic: follow-up"),
+]
+
+REQUIREMENTS_CONTROL = [
+    ("P-01", "VT", "critical", "FAC-DH", 600, "emergency_referral", "Synthetic: route lies on the state highway"),
+    ("P-02", "VT", "high", "FAC-DH", 720, "dialysis", "Synthetic: route lies on the state highway"),
+    ("P-03", "KT", "moderate", "FAC-DH", 120, "follow_up", "Synthetic: already accessible at start"),
+]
+
+M1 = {
+    "id": "M-01",
+    "name": "Rotary snow blower 1",
+    "depot_node": "D1",
+    "capacity_m3_per_h": 2400,
+    "travel_speed_kmh": 15,
+    "setup_min": 15,
+    "operating_time_min": 720,
+    "available": True,
+}
+M2 = {
+    "id": "M-02",
+    "name": "Loader with snow plough",
+    "depot_node": "D2",
+    "capacity_m3_per_h": 1500,
+    "travel_speed_kmh": 12,
+    "setup_min": 20,
+    "operating_time_min": 720,
+    "available": True,
+}
+
+
+def polyline(a: tuple[float, float], b: tuple[float, float], bend: float, n: int = 8) -> list[list[float]]:
+    """Deterministic gently curved polyline from a to b (schematic road shape)."""
+    (x1, y1), (x2, y2) = a, b
+    dx, dy = x2 - x1, y2 - y1
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        off = bend * math.sin(math.pi * t) + 0.25 * bend * math.sin(3 * math.pi * t)
+        pts.append([round(x1 + dx * t - dy * off, 6), round(y1 + dy * t + dx * off, 6)])
+    return pts
+
+
+def network() -> tuple[list[dict], list[dict]]:
+    pos = {n[0]: (n[3], n[4]) for n in NODES}
+    nodes = [{"id": i, "name": nm, "kind": k, "lon": lon, "lat": lat} for i, nm, k, lon, lat in NODES]
+    segs = []
+    for sid, name, a, b, cls, width, depth, bend in SEGMENTS:
+        segs.append(
+            {
+                "id": sid,
+                "name": name,
+                "from_node": a,
+                "to_node": b,
+                "geometry": polyline(pos[a], pos[b], bend),
+                "road_class": cls,
+                "width_m": width,
+                "snow_depth_m": depth,
+                "status": "open" if depth is None else "blocked",
+                "geometry_source": "schematic",
+            }
+        )
+    return nodes, segs
+
+
+def requirements(rows) -> list[dict]:
+    return [
+        {
+            "id": i,
+            "origin_node": o,
+            "urgency": u,
+            "facility_id": f,
+            "deadline_min": d,
+            "journey_type": j,
+            "notes": note,
+            "synthetic": True,
+        }
+        for i, o, u, f, d, j, note in rows
+    ]
+
+
+def scenario(sid: str, title: str, summary: str, reqs, machines, anchor: str | None) -> dict:
+    nodes, segs = network()
+    return {
+        "id": sid,
+        "meta": {"title": title, "summary": summary, "historical_anchor": anchor, "provenance": PROVENANCE},
+        "nodes": nodes,
+        "segments": segs,
+        "villages": [{"id": i, "name": n, "node_id": nd} for i, n, nd in VILLAGES],
+        "facilities": [{"id": i, "name": n, "kind": k, "node_id": nd} for i, n, k, nd in FACILITIES],
+        "requirements": requirements(reqs),
+        "machines": machines,
+        "parameters": {
+            "patient_travel_speed_kmh": 20,
+            "urgency_weights": {"critical": 10, "high": 5, "moderate": 2},
+            "late_access_value": 0.25,
+            "road_class_priority": ["NH", "SH", "MDR", "ODR", "VR"],
+            "score_tie_tolerance": 1e-6,
+        },
+    }
+
+
+def build() -> dict[str, dict]:
+    return {
+        "kupwara-1m": scenario(
+            "kupwara-1m",
+            "Kupwara winter access – one machine",
+            "Prolonged snowfall has blocked the valley highway and its village links. One rotary snow "
+            "blower at the Kupwara depot has a 12-hour shift. Eight synthetic medical-access requirements "
+            "have operator-entered urgency, facility and deadline.",
+            REQUIREMENTS_MAIN,
+            [M1],
+            ANCHOR,
+        ),
+        "kupwara-2m": scenario(
+            "kupwara-2m",
+            "Kupwara winter access – two machines",
+            "Same network and requirements with a second, slower machine stationed at the upper valley "
+            "depot. Machines never share a segment and each is limited to its own shift.",
+            REQUIREMENTS_MAIN,
+            [M1, M2],
+            ANCHOR,
+        ),
+        "control-aligned": scenario(
+            "control-aligned",
+            "Control – medical routes follow the highway",
+            "Control scenario: every unmet medical requirement lies on the state-highway corridor, so the "
+            "road-class baseline and the medical-access-aware planner are expected to agree. Included to "
+            "show the comparison is not engineered to always favour SnowCare.",
+            REQUIREMENTS_CONTROL,
+            [M1],
+            None,
+        ),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    stale = []
+    for sid, data in build().items():
+        path = OUT / f"{sid}.json"
+        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        if args.check:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                stale.append(path.name)
+        else:
+            path.write_text(text, encoding="utf-8")
+            print(f"wrote {path.relative_to(ROOT)}")
+    if stale:
+        print(f"stale scenario files: {stale}; run scripts/build_scenarios.py", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

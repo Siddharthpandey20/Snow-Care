@@ -1,0 +1,221 @@
+"""Deterministic, event-driven replay of a clearance policy over a scenario.
+
+Machines never teleport: each decision is made from the machine's current
+node using only passable roads, and a machine is busy for the full
+travel + setup + clearing time. Segments being cleared by one machine are
+never offered to another. After every completion the graph, machine
+reachability, medical access and all candidate actions are recomputed.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+from snowcare.domain.engine import complete_action, start_action
+from snowcare.domain.models import Scenario, Urgency
+from snowcare.domain.network import RoadNetwork
+from snowcare.domain.planner import (
+    AccessRecord,
+    ClearanceAction,
+    PlanState,
+    Policy,
+    active_requirements,
+    evaluate_candidates,
+    initial_state,
+)
+
+MAX_STEPS = 10_000
+
+
+class TimelinePoint(BaseModel):
+    time_min: float
+    accessible: int
+    accessible_on_time: int
+    event: str
+
+
+class Metrics(BaseModel):
+    requirements_total: int
+    initially_accessible: int
+    restored_access: int
+    restored_before_deadline: int
+    time_critical_total: int
+    time_critical_before_deadline: int
+    still_unreachable: int
+    weighted_access_restored: float
+    cleared_links: int
+    total_clearance_min: float
+    total_travel_min: float
+    total_operational_min: float
+    machine_utilisation: float = Field(description="Busy time / total shift time across available machines")
+    makespan_min: float
+
+
+class SimulationResult(BaseModel):
+    scenario_id: str
+    policy: Policy
+    actions: list[ClearanceAction]
+    access: list[AccessRecord]
+    timeline: list[TimelinePoint]
+    metrics: Metrics
+    disclaimer: str = (
+        "Scenario simulation using configurable estimation assumptions. "
+        "Not a prediction of real clearance times or outcomes."
+    )
+
+
+def compute_metrics(scenario: Scenario, state: PlanState, actions: list[ClearanceAction]) -> Metrics:
+    reqs = {r.id: r for r in active_requirements(scenario)}
+    recs = [state.access[r] for r in sorted(reqs)]
+    restored = [a for a in recs if a.accessible and not a.initially_accessible]
+    critical = {Urgency.critical, Urgency.high}
+    tc = [a for a in recs if reqs[a.requirement_id].urgency in critical]
+    weights = scenario.parameters.urgency_weights
+    late = scenario.parameters.late_access_value
+    machines = [m for m in scenario.machines if m.available]
+    shift_total = sum(m.operating_time_min for m in machines)
+    busy = sum(state.machines[m.id].busy_min for m in machines)
+    done = [a for a in actions if a.status == "completed"]
+    return Metrics(
+        requirements_total=len(recs),
+        initially_accessible=sum(a.initially_accessible for a in recs),
+        restored_access=len(restored),
+        restored_before_deadline=sum(bool(a.meets_deadline) for a in restored),
+        time_critical_total=len(tc),
+        time_critical_before_deadline=sum(bool(a.meets_deadline) for a in tc),
+        still_unreachable=sum(not a.accessible for a in recs),
+        weighted_access_restored=round(
+            sum(weights[reqs[a.requirement_id].urgency] * (1.0 if a.meets_deadline else late) for a in restored), 3
+        ),
+        cleared_links=len(done),
+        total_clearance_min=round(sum(state.machines[m].work_min for m in state.machines), 2),
+        total_travel_min=round(sum(state.machines[m].travel_min for m in state.machines), 2),
+        total_operational_min=round(busy, 2),
+        machine_utilisation=round(busy / shift_total, 4) if shift_total else 0.0,
+        makespan_min=round(max((a.finish_time_min for a in done), default=0.0), 2),
+    )
+
+
+def _timeline_point(state: PlanState, t: float, event: str) -> TimelinePoint:
+    recs = state.access.values()
+    return TimelinePoint(
+        time_min=round(t, 2),
+        accessible=sum(r.accessible for r in recs),
+        accessible_on_time=sum(bool(r.accessible and r.meets_deadline) for r in recs),
+        event=event,
+    )
+
+
+def simulate(scenario: Scenario, policy: Policy, network: RoadNetwork | None = None) -> SimulationResult:
+    network = network or RoadNetwork(scenario)
+    state = initial_state(scenario, network)
+    actions: list[ClearanceAction] = []
+    timeline = [_timeline_point(state, 0.0, "start")]
+    in_progress: dict[str, ClearanceAction] = {}  # machine_id -> action
+    waiting: set[str] = set()
+    idle = {mid for mid, m in state.machines.items() if m.available}
+
+    for _ in range(MAX_STEPS):
+        deciders = sorted((state.machines[m].clock_min, m) for m in idle - waiting)
+        next_done = min(((a.finish_time_min, mid) for mid, a in in_progress.items()), default=None)
+
+        if next_done is not None and (not deciders or next_done[0] <= deciders[0][0]):
+            mid = next_done[1]
+            action = in_progress.pop(mid)
+            newly = complete_action(scenario, network, state, action)
+            label = f"{action.id} cleared {action.segment_id}" + (f"; access restored: {', '.join(newly)}" if newly else "")
+            timeline.append(_timeline_point(state, action.finish_time_min, label))
+            idle.add(mid)
+            # A completion can open new reachable work for machines that were waiting.
+            for w in waiting:
+                ws = state.machines[w]
+                ws.clock_min = max(ws.clock_min, action.finish_time_min)
+            waiting.clear()
+            continue
+
+        if not deciders:
+            break
+
+        _, mid = deciders[0]
+        excluded = {a.segment_id for a in in_progress.values()}
+        best = evaluate_candidates(scenario, network, state, mid, policy, excluded).best
+        if best is None:
+            waiting.add(mid)
+            continue
+        best.id = f"{policy.value[:2].upper()}-{len(actions) + 1:03d}"
+        start_action(state, best)
+        actions.append(best)
+        in_progress[mid] = best
+        idle.discard(mid)
+    else:  # pragma: no cover - guards against an infinite loop bug
+        raise RuntimeError("simulation did not terminate")
+
+    return SimulationResult(
+        scenario_id=scenario.id,
+        policy=policy,
+        actions=actions,
+        access=[state.access[k] for k in sorted(state.access)],
+        timeline=timeline,
+        metrics=compute_metrics(scenario, state, actions),
+    )
+
+
+class Comparison(BaseModel):
+    scenario_id: str
+    baseline: SimulationResult
+    snowcare: SimulationResult
+    summary: list[dict]
+    verdict: str
+    disclaimer: str = (
+        "Both strategies receive identical inputs: road network, blockages, machines, shift limits, "
+        "clearance-time assumptions and medical requirements. Road class is a transparent proxy for "
+        "conventional fixed-priority ordering, not a model of any agency's actual dispatch process. "
+        "Results are scenario simulations, not evidence of real-world performance."
+    )
+
+
+METRIC_LABELS = [
+    ("restored_access", "Medical requirements with restored facility access", "higher"),
+    ("restored_before_deadline", "Restored before clinician-set deadline", "higher"),
+    ("time_critical_before_deadline", "Time-critical requirements reached before deadline", "higher"),
+    ("still_unreachable", "Medical requirements still unreachable", "lower"),
+    ("weighted_access_restored", "Urgency-weighted access restored", "higher"),
+    ("cleared_links", "Road links cleared", "neutral"),
+    ("total_clearance_min", "Total setup + clearing time (min)", "neutral"),
+    ("total_travel_min", "Total machine travel time (min)", "neutral"),
+    ("machine_utilisation", "Machine utilisation (share of shift)", "neutral"),
+]
+
+
+def build_comparison(baseline: SimulationResult, snowcare: SimulationResult) -> Comparison:
+    b, s = baseline.metrics.model_dump(), snowcare.metrics.model_dump()
+    summary = [
+        {"metric": key, "label": label, "better": better, "baseline": b[key], "snowcare": s[key]}
+        for key, label, better in METRIC_LABELS
+    ]
+    better, worse = [], []
+    for key, label, direction in METRIC_LABELS:
+        if direction == "neutral" or b[key] == s[key]:
+            continue
+        snowcare_better = (s[key] > b[key]) == (direction == "higher")
+        (better if snowcare_better else worse).append(f"{label.lower()} ({b[key]} → {s[key]})")
+    if not better and not worse:
+        verdict = "In this scenario both strategies produce the same medical-access outcome."
+    elif better and not worse:
+        verdict = "In this simulated scenario the medical-access-aware plan does better on " + "; ".join(better) + "."
+    elif worse and not better:
+        verdict = "In this simulated scenario the road-class baseline does better on " + "; ".join(worse) + "."
+    else:
+        verdict = (
+            "Mixed result in this simulated scenario. Medical-access-aware plan better on: "
+            + "; ".join(better)
+            + ". Road-class baseline better on: "
+            + "; ".join(worse)
+            + "."
+        )
+    return Comparison(scenario_id=baseline.scenario_id, baseline=baseline, snowcare=snowcare, summary=summary, verdict=verdict)
+
+
+def compare(scenario: Scenario) -> Comparison:
+    network = RoadNetwork(scenario)
+    return build_comparison(simulate(scenario, Policy.baseline, network), simulate(scenario, Policy.snowcare, network))
