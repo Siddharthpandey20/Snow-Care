@@ -23,6 +23,7 @@ from snowcare.domain.planner import REASON_TEXT, CandidateSet, ClearanceAction
 from snowcare.domain.sensitivity import DEFAULT_SPREAD, SensitivityError, analyse
 from snowcare.domain.session import NotFoundError, Session, SessionEdits, SessionEngine, SessionError, new_session
 from snowcare.domain.simulate import Comparison
+from snowcare.domain.whatif import MAX_OPTIONS, WhatIfError, what_if
 from snowcare.store.base import CREATED, DUPLICATE, MAX_OBSERVATIONS, MemoryStore, SessionStore
 from snowcare.workflow import WorkflowError, run_comparison
 
@@ -459,6 +460,23 @@ def create_app() -> FastAPI:
         try:
             report = analyse(s.scenario, s.state, mid, s.rejected.get(mid, []), spread, review)
         except SensitivityError as exc:
+            raise SessionError(str(exc)) from exc
+        return report.model_dump(mode="json")
+
+    @app.get("/api/sessions/{session_id}/whatif")
+    def whatif(session_id: str, machine_id: str | None = Query(default=None, max_length=64),
+               segments: str | None = Query(default=None, max_length=200)):
+        """Replay the rest of the shift for the recommendation and up to three alternatives."""
+        s, eng = load(session_id)
+        mid = eng.decision_machine(machine_id)
+        if mid is None:
+            raise SessionError("no idle available machine to analyse")
+        ids = [x.strip() for x in segments.split(",") if x.strip()] if segments else None
+        if ids is not None and len(ids) > MAX_OPTIONS:
+            raise SessionError(f"at most {MAX_OPTIONS} options")
+        try:
+            report = what_if(s.scenario, eng.network, s.state, s.actions, mid, ids, set(s.rejected.get(mid, [])))
+        except WhatIfError as exc:
             raise SessionError(str(exc)) from exc
         return report.model_dump(mode="json")
 

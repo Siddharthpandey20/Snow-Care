@@ -165,7 +165,9 @@ def test_beneficiary_route_matches_graph_output():
         for b in c.beneficiaries:
             r = next(x for x in sc.requirements if x.id == b.requirement_id)
             assert b.origin_node == r.origin_node and b.facility_node == sc.facility(r.facility_id).node_id
-            assert c.segment_id in b.route_segment_ids
+            # Either on the patient's route, or a clearance that opens machine access to it.
+            assert (c.segment_id in b.route_segment_ids) != (c.segment_id in b.access_clearances)
+            assert not set(b.access_clearances) & set(b.route_segment_ids)
             if b.restores_now:
                 route = net.shortest_route(b.origin_node, b.facility_node, st.passable() | {c.segment_id})
                 assert route is not None and list(route.segment_ids) == b.route_segment_ids

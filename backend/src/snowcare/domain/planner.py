@@ -112,6 +112,8 @@ class Beneficiary(BaseModel):
     deadline_min: float
     restores_now: bool
     remaining_clearances: list[str]
+    # Blocked segments the machine must clear only to *reach* the patient's road (not on the patient's route).
+    access_clearances: list[str] = Field(default_factory=list)
     est_access_time_min: float
     est_arrival_min: float
     meets_deadline: bool
@@ -155,6 +157,8 @@ class InfeasibleCandidate(BaseModel):
     segment_id: str
     reason: str
     code: ReasonCode | None = None
+    # For UNREACHABLE: the blocked segments on this machine's cheapest way to the segment.
+    prerequisites: list[str] = Field(default_factory=list)
 
 
 class DataGap(BaseModel):
@@ -295,7 +299,14 @@ def refresh_access(
 class _Context:
     """Per-decision cache shared by every candidate of one machine."""
 
-    def __init__(self, scenario: Scenario, network: RoadNetwork, state: PlanState, machine_id: str):
+    def __init__(
+        self,
+        scenario: Scenario,
+        network: RoadNetwork,
+        state: PlanState,
+        machine_id: str,
+        excluded: Collection[str] = (),
+    ):
         self.scenario = scenario
         self.network = network
         self.state = state
@@ -303,36 +314,126 @@ class _Context:
         self.spec = next(m for m in scenario.machines if m.id == machine_id)
         self.mstate = state.machines[machine_id]
         self.passable = state.passable()
+        self.excluded = set(excluded)
+        self.reach = network.routes_from(self.mstate.node, self.passable)
+        self._machine_routes: dict[str, Route] | None = None
         # Access already secured or being secured (in-progress work by any machine)
         # is not credited again: patients are never double counted.
         self.benefit_passable = self.passable | state.in_progress()
         served = requirement_routes(scenario, network, self.benefit_passable)
         self.unserved = [r for r in active_requirements(scenario) if served[r.id] is None]
         self.plans = {r.id: self._restoration_plan(r) for r in self.unserved}
+        self.peer_restore = self._peer_restore_times(machine_id)
+
+    def _peer_restore_times(self, machine_id: str) -> dict[str, tuple[float, str]]:
+        """Earliest time another free machine could restore each unserved requirement with ONE clearance.
+
+        Used so that one machine's long multi-step plan does not claim a patient whom a better-placed
+        free machine can restore directly. Only machines that are available and not already assigned
+        are considered.
+        """
+        out: dict[str, tuple[float, str]] = {}
+        if not self.unserved:
+            return out
+        blocked = [k for k, v in self.state.status.items() if v == RuntimeStatus.blocked and k not in self.excluded]
+        for spec in self.scenario.machines:
+            ms = self.state.machines.get(spec.id)
+            if spec.id == machine_id or ms is None or not ms.available or ms.action_id is not None:
+                continue
+            reach = self.network.routes_from(ms.node, self.passable)
+            for sid in blocked:
+                seg = self.network.segments[sid]
+                dists = [reach[n].distance_m for n in (seg.from_node, seg.to_node) if n in reach]
+                if not dists:
+                    continue
+                finish = ms.clock_min + estimate_clearance(seg, spec, min(dists)).total_min
+                if finish > spec.operating_time_min + EPS:
+                    continue
+                after = self.benefit_passable | {sid}
+                for req in self.unserved:
+                    if self.network.shortest_route(req.origin_node, _facility_node(self.scenario, req), after) is None:
+                        continue
+                    if req.id not in out or finish < out[req.id][0]:
+                        out[req.id] = (finish, spec.id)
+        return out
 
     def segment_work_min(self, seg_id: str) -> float:
         seg = self.network.segments[seg_id]
         est = estimate_clearance(seg, self.spec, 0.0)
         return est.setup_min + est.clear_min
 
-    def _restoration_plan(self, req: MedicalAccessRequirement) -> tuple[Route, list[str]] | None:
-        """Cheapest set of clearances (by this machine's work time) that opens a route."""
+    def _blocked_cost(self, seg) -> float:
+        est = estimate_clearance(seg, self.spec, 0.0)
+        return est.setup_min + est.clear_min + travel_minutes(seg.effective_length_m, self.spec.travel_speed_kmh)
+
+    def machine_routes(self) -> dict[str, Route]:
+        """This machine's cheapest way (travel + any clearing on the way, in minutes) to every node.
+
+        Operator-rejected, in-progress and unknown segments are not usable.
+        """
+        if self._machine_routes is None:
+            status = self.state.status
+
+            def cost(seg) -> float | None:
+                st = status[seg.id]
+                if st.value in PASSABLE:
+                    return travel_minutes(seg.effective_length_m, self.spec.travel_speed_kmh)
+                if st == RuntimeStatus.blocked and seg.id not in self.excluded:
+                    return self._blocked_cost(seg)
+                return None
+
+            self._machine_routes = self.network.cheapest_routes_from(self.mstate.node, cost)
+        return self._machine_routes
+
+    def _restoration_plan(self, req: MedicalAccessRequirement) -> tuple[Route, list[str], Route | None] | None:
+        """Cheapest set of clearances (by this machine's work time) that opens a route.
+
+        Returns (patient route, blocked segments in clearing order, machine access route or None).
+        If none of the patient route's blocked segments can be reached by the machine over passable
+        roads, the blocked segments on the machine's cheapest way to that route are prepended: they
+        open *machine* access, not the patient's route, and are reported as access clearances.
+        Segments the operator rejected at this decision are avoided.
+        """
         status = self.state.status
 
         def cost(seg) -> float | None:
             st = status[seg.id]
             if st.value in PASSABLE or st == RuntimeStatus.in_progress:
                 return seg.effective_length_m * 1e-4  # tie-break towards shorter routes
-            if st == RuntimeStatus.blocked:
-                est = estimate_clearance(seg, self.spec, 0.0)
-                return est.setup_min + est.clear_min + travel_minutes(seg.effective_length_m, self.spec.travel_speed_kmh)
+            if st == RuntimeStatus.blocked and seg.id not in self.excluded:
+                return self._blocked_cost(seg)
             return None
 
         route = self.network.cheapest_route(req.origin_node, _facility_node(self.scenario, req), cost)
         if route is None:
             return None
         blocked = [s for s in route.segment_ids if status[s] == RuntimeStatus.blocked]
-        return route, blocked
+        if not blocked or any(self._reachable(s) for s in blocked):
+            return route, blocked, None
+        # Machine cannot reach the patient's road yet: find the cheapest way in.
+        mroutes = self.machine_routes()
+        best: tuple[float, Route] | None = None
+        for sid in blocked:
+            seg = self.network.segments[sid]
+            for n in (seg.from_node, seg.to_node):
+                r = mroutes.get(n)
+                if r is None:
+                    continue
+                c = sum(
+                    self._blocked_cost(self.network.segments[k]) if status[k] == RuntimeStatus.blocked
+                    else travel_minutes(self.network.segments[k].effective_length_m, self.spec.travel_speed_kmh)
+                    for k in r.segment_ids
+                )
+                if best is None or c < best[0]:
+                    best = (c, r)
+        if best is None:
+            return None
+        access = [k for k in best[1].segment_ids if status[k] == RuntimeStatus.blocked and k not in blocked]
+        return route, access + blocked, best[1]
+
+    def _reachable(self, seg_id: str) -> bool:
+        seg = self.network.segments[seg_id]
+        return seg.from_node in self.reach or seg.to_node in self.reach
 
 
 def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiary]:
@@ -351,22 +452,28 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
             patient_travel = travel_minutes(route.distance_m, params.patient_travel_speed_kmh)
             restores_now = True
             route_ids = list(route.segment_ids)
+            access_ids = []
         else:
             plan = ctx.plans.get(req.id)
             if plan is None or seg_id not in plan[1]:
                 continue
-            plan_route, blocked = plan
+            plan_route, blocked, access_route = plan
             remaining = [s for s in blocked if s != seg_id]
-            other_len = sum(ctx.network.segments[s].effective_length_m for s in plan_route.segment_ids if s != seg_id)
+            travelled = list(plan_route.segment_ids) + (list(access_route.segment_ids) if access_route else [])
+            other_len = sum(ctx.network.segments[s].effective_length_m for s in set(travelled) if s != seg_id)
             extra = sum(ctx.segment_work_min(s) for s in remaining) + travel_minutes(
                 other_len, ctx.spec.travel_speed_kmh
             )
             t_access = finish + extra
             if t_access > shift_end + EPS:
                 continue  # this machine cannot finish the restoration within its shift
+            peer = ctx.peer_restore.get(req.id)
+            if peer is not None and peer[0] < t_access - EPS:
+                continue  # another free machine can restore this patient sooner with a single clearance
             patient_travel = travel_minutes(plan_route.distance_m, params.patient_travel_speed_kmh)
             restores_now = False
             route_ids = list(plan_route.segment_ids)
+            access_ids = [s for s in blocked if s not in plan_route.segment_ids]
         arrival = t_access + patient_travel
         meets = arrival <= req.deadline_min + EPS
         value = weight * (1.0 if meets else params.late_access_value)
@@ -379,6 +486,7 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
                 deadline_min=req.deadline_min,
                 restores_now=restores_now,
                 remaining_clearances=remaining,
+                access_clearances=access_ids,
                 est_access_time_min=round(t_access, 2),
                 est_arrival_min=round(arrival, 2),
                 meets_deadline=meets,
@@ -403,7 +511,7 @@ def evaluate_candidates(
 ) -> CandidateSet:
     if machine_id not in state.machines:
         raise KeyError(f"unknown machine {machine_id}")
-    ctx = _Context(scenario, network, state, machine_id)
+    ctx = _Context(scenario, network, state, machine_id, excluded)
     m, spec = ctx.mstate, ctx.spec
     feasible: list[ClearanceAction] = []
     infeasible: list[InfeasibleCandidate] = []
@@ -421,7 +529,7 @@ def evaluate_candidates(
             ],
         )
 
-    reach = network.routes_from(m.node, ctx.passable)
+    reach = ctx.reach
     for seg_id in blocked:
         if seg_id in excluded:
             infeasible.append(
@@ -431,13 +539,7 @@ def evaluate_candidates(
         seg = network.segments[seg_id]
         options = [(reach[n].distance_m, i, n) for i, n in enumerate((seg.from_node, seg.to_node)) if n in reach]
         if not options:
-            infeasible.append(
-                InfeasibleCandidate(
-                    segment_id=seg_id,
-                    reason="unreachable: no passable route from the machine to either end of the segment",
-                    code=ReasonCode.UNREACHABLE,
-                )
-            )
+            infeasible.append(_unreachable(ctx, seg_id))
             continue
         _, idx, approach = min(options)
         end = seg.to_node if idx == 0 else seg.from_node
@@ -525,6 +627,29 @@ def evaluate_candidates(
         infeasible=infeasible,
         medical_benefit_available=policy == Policy.snowcare and any(c.score > EPS for c in feasible),
         data_gaps=data_gaps(scenario, network, state, ctx.unserved),
+    )
+
+
+def _unreachable(ctx: _Context, seg_id: str) -> InfeasibleCandidate:
+    """Explain why a blocked segment cannot be reached: which clearances would open the way."""
+    seg = ctx.network.segments[seg_id]
+    routes = [ctx.machine_routes().get(n) for n in (seg.from_node, seg.to_node)]
+    routes = [r for r in routes if r is not None]
+    status = ctx.state.status
+    if not routes:
+        return InfeasibleCandidate(
+            segment_id=seg_id,
+            reason="unreachable: no route from the machine even if blocked roads were cleared "
+            "(cut off by unknown, in-progress or rejected roads, or a disconnected network)",
+            code=ReasonCode.UNREACHABLE,
+        )
+    best = min(routes, key=lambda r: (len([k for k in r.segment_ids if status[k] == RuntimeStatus.blocked]), r.distance_m))
+    pre = [k for k in best.segment_ids if status[k] == RuntimeStatus.blocked and k != seg_id]
+    return InfeasibleCandidate(
+        segment_id=seg_id,
+        reason=f"unreachable: {ctx.spec.id} must first clear {', '.join(pre)} to get there",
+        code=ReasonCode.UNREACHABLE,
+        prerequisites=pre,
     )
 
 
@@ -658,12 +783,17 @@ def explain(c: ClearanceAction, network: RoadNetwork, scenario: Scenario) -> str
         if sole:
             txt += f"; it is the only feasible single clearance that restores {', '.join(sole)}"
         parts.append(txt)
-    if later:
+    gate = [b for b in later if b.access_clearances]
+    route_steps = [b for b in later if not b.access_clearances]
+    if route_steps:
         ids = ", ".join(
             f"{b.requirement_id} (+{len(b.remaining_clearances)} more clearance{'s' if len(b.remaining_clearances) != 1 else ''})"
-            for b in later
+            for b in route_steps
         )
         parts.append(f"is the first step of the cheapest restoration route for {ids}")
+    if gate:
+        ids = ", ".join(f"{b.requirement_id} (then {', '.join(b.remaining_clearances)})" for b in gate)
+        parts.append(f"opens machine access towards the blocked route of {ids}")
     lead = f"Selected {label} because it " if c.rank == 1 else f"Alternative #{c.rank}: {label} "
     return lead + " and ".join(parts) + f". {cost} Score {c.score:.2f} weighted access per operating hour."
 

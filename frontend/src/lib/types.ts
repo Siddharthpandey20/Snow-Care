@@ -146,6 +146,7 @@ export interface Beneficiary {
   deadline_min: number;
   restores_now: boolean;
   remaining_clearances: string[];
+  access_clearances?: string[];
   est_access_time_min: number;
   est_arrival_min: number;
   meets_deadline: boolean;
@@ -341,12 +342,33 @@ export interface SensitivityReport {
   note: string;
 }
 
+export interface WhatIfOption {
+  segment_id: string;
+  recommended: boolean;
+  first_finish_min: number;
+  sequence: { machine_id: string; segment_id: string; start_min: number; finish_min: number }[];
+  metrics: { restored_access: number; time_critical_before_deadline: number; weighted_access_restored: number; still_unreachable: number; restored_before_deadline: number };
+  outcomes: { requirement_id: string; urgency: string; accessible: boolean; access_time_min: number | null; meets_deadline: boolean | null }[];
+  changes: { requirement_id: string; urgency: string; change: string; text: string }[];
+}
+
+export interface WhatIfReport {
+  machine_id: string;
+  clock_min: number;
+  recommended_segment_id: string;
+  options: WhatIfOption[];
+  best_over_shift: string;
+  greedy_differs: boolean;
+  statement: string;
+  method: string;
+}
+
 export interface Recommendations {
   machine_id: string | null;
   clock_min?: number;
   recommendation: ClearanceAction | null;
   alternatives: ClearanceAction[];
-  infeasible: { segment_id: string; reason: string; code?: string | null }[];
+  infeasible: { segment_id: string; reason: string; code?: string | null; prerequisites?: string[] }[];
   medical_benefit_available?: boolean;
   data_gaps?: { segment_id: string; requirement_ids: string[]; reason: string }[];
   reason_text?: Record<string, string>;

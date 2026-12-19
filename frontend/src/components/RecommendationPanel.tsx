@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CATEGORY_LABEL, duration, km, simTime, URGENCY_STYLE } from "../lib/format";
-import type { Beneficiary, ClearanceAction, Recommendations, SensitivityReport, SessionView } from "../lib/types";
+import type { Beneficiary, ClearanceAction, Recommendations, SensitivityReport, SessionView, WhatIfReport } from "../lib/types";
 
 interface Props {
   session: SessionView;
@@ -16,6 +16,8 @@ interface Props {
   onShowRoute: (b: Beneficiary, candidate: ClearanceAction) => void;
   sensitivity: SensitivityReport | null;
   onSensitivity: () => void;
+  whatIf: WhatIfReport | null;
+  onWhatIf: () => void;
   readOnly: boolean;
 }
 
@@ -67,6 +69,7 @@ export default function RecommendationPanel(p: Props) {
   const warnInputs = inputs.filter((x) => WARN.has(x.category));
   const byCategory = Object.entries(inputs.reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.category]: (acc[x.category] ?? 0) + 1 }), {}));
   const top3 = rec ? [rec, ...(recs?.alternatives ?? []).slice(0, 2)] : [];
+  const wi = p.whatIf && rec && p.whatIf.recommended_segment_id === rec.segment_id && p.whatIf.machine_id === rec.machine_id ? p.whatIf : null;
   const sens = p.sensitivity && rec && p.sensitivity.base_top_segment_id === rec.segment_id && p.sensitivity.machine_id === rec.machine_id ? p.sensitivity : null;
 
   return (
@@ -166,6 +169,8 @@ export default function RecommendationPanel(p: Props) {
                   <span className="ml-auto">
                     {b.restores_now ? (
                       <span className="text-emerald-300">route restored</span>
+                    ) : b.access_clearances && b.access_clearances.includes(rec.segment_id) ? (
+                      <span className="text-slate-400" title="Not on the patient's route: it opens the machine's way to it">machine access, then {b.remaining_clearances.join(", ")}</span>
                     ) : (
                       <span className="text-slate-400">step 1, +{b.remaining_clearances.length} more ({b.remaining_clearances.join(", ")})</span>
                     )}
@@ -298,6 +303,60 @@ export default function RecommendationPanel(p: Props) {
                 </table>
               </details>
               <p className="text-[10px] text-slate-500">{sens.note}</p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {rec && (
+        <section aria-labelledby="wi-h" className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h3 id="wi-h" className="text-xs font-semibold uppercase tracking-wide text-slate-400">Consequences over the shift</h3>
+            <button onClick={p.onWhatIf} disabled={p.busy || p.readOnly} className="rounded border border-slate-600 px-2 py-0.5 text-xs hover:bg-slate-800 disabled:opacity-50">
+              {wi ? "Re-run" : "Compare choices"}
+            </button>
+          </div>
+          {!wi && <p className="mt-1 text-xs text-slate-500">What happens to each patient if you start with an alternative instead, or reject the recommendation? Replays the rest of the shift (simulated).</p>}
+          {wi && (
+            <div className="mt-2 space-y-2 text-xs" data-testid="whatif">
+              <p className={wi.greedy_differs ? "rounded border border-amber-400/40 bg-amber-500/10 p-2 text-amber-100" : "text-slate-200"}>{wi.statement}</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <caption className="sr-only">Outcome over the rest of the shift for each first choice</caption>
+                  <thead className="text-[10px] uppercase text-slate-500">
+                    <tr><th className="py-1 font-medium">Start with</th><th className="font-medium">Restored</th><th className="font-medium">Time-critical on time</th><th className="font-medium">Weighted access</th></tr>
+                  </thead>
+                  <tbody>
+                    {wi.options.map((o) => (
+                      <tr key={o.segment_id} className={`border-t border-slate-800 ${o.segment_id === wi.best_over_shift ? "text-emerald-200" : "text-slate-300"}`}>
+                        <td className="py-1 font-mono">
+                          <button className="hover:underline" onClick={() => p.onFocusSegment(o.segment_id)}>{o.segment_id}</button>
+                          {o.recommended && <span className="ml-1 font-sans text-[10px] text-yellow-300">recommended</span>}
+                        </td>
+                        <td>{o.metrics.restored_access}</td>
+                        <td>{o.metrics.time_critical_before_deadline}</td>
+                        <td>{o.metrics.weighted_access_restored}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {wi.options.filter((o) => !o.recommended).map((o) => (
+                <div key={o.segment_id} className="rounded border border-slate-800 p-2">
+                  <div className="font-semibold text-slate-300">If you start with <span className="font-mono">{o.segment_id}</span>:</div>
+                  {o.changes.length === 0 ? (
+                    <p className="text-slate-400">no patient's access changes against the recommendation.</p>
+                  ) : (
+                    <ul className="mt-0.5 space-y-0.5">
+                      {o.changes.map((c) => (
+                        <li key={c.requirement_id} className={["loses_access", "now_late", "later"].includes(c.change) ? "text-red-300" : "text-emerald-300"}>{c.text}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mt-0.5 text-[10px] text-slate-500">Then: {o.sequence.slice(1).map((a) => `${a.machine_id} ${a.segment_id}`).join(" › ") || "no further work fits the shift"}</p>
+                </div>
+              ))}
+              <p className="text-[10px] text-slate-500">{wi.method}</p>
             </div>
           )}
         </section>

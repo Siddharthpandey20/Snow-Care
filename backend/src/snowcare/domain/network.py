@@ -125,6 +125,11 @@ class RoadNetwork:
             return None
         return self._route(path, cost)
 
+    def cheapest_routes_from(self, source: str, cost: EdgeCost) -> dict[str, Route]:
+        """Routes minimising an arbitrary per-segment cost from ``source`` to every reachable node."""
+        _, paths = nx.single_source_dijkstra(self.graph, source, weight=self._weight(cost))
+        return {node: self._route(path, cost) for node, path in paths.items()}
+
     # ------------------------------------------------------------------ quality
     def report(self) -> NetworkReport:
         comps = list(nx.connected_components(self.graph))

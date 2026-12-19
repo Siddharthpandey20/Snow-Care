@@ -111,9 +111,34 @@ def simulate(scenario: Scenario, policy: Policy, network: RoadNetwork | None = N
     state = initial_state(scenario, network)
     actions: list[ClearanceAction] = []
     timeline = [_timeline_point(state, 0.0, "start")]
-    in_progress: dict[str, ClearanceAction] = {}  # machine_id -> action
+    run_policy(scenario, network, state, policy, actions, timeline, {})
+    return SimulationResult(
+        scenario_id=scenario.id,
+        policy=policy,
+        actions=actions,
+        access=[state.access[k] for k in sorted(state.access)],
+        timeline=timeline,
+        metrics=compute_metrics(scenario, state, actions),
+    )
+
+
+def run_policy(
+    scenario: Scenario,
+    network: RoadNetwork,
+    state: PlanState,
+    policy: Policy,
+    actions: list[ClearanceAction],
+    timeline: list[TimelinePoint],
+    in_progress: dict[str, ClearanceAction],
+    id_prefix: str | None = None,
+) -> None:
+    """Advance ``state`` event by event until no machine can do more. Mutates its arguments.
+
+    ``in_progress`` maps machine_id to an action already started (e.g. from a live session).
+    """
+    prefix = id_prefix or policy.value[:2].upper()
     waiting: set[str] = set()
-    idle = {mid for mid, m in state.machines.items() if m.available}
+    idle = {mid for mid, m in state.machines.items() if m.available and mid not in in_progress}
 
     for _ in range(MAX_STEPS):
         deciders = sorted((state.machines[m].clock_min, m) for m in idle - waiting)
@@ -125,7 +150,8 @@ def simulate(scenario: Scenario, policy: Policy, network: RoadNetwork | None = N
             newly = complete_action(scenario, network, state, action)
             label = f"{action.id} cleared {action.segment_id}" + (f"; access restored: {', '.join(newly)}" if newly else "")
             timeline.append(_timeline_point(state, action.finish_time_min, label))
-            idle.add(mid)
+            if state.machines[mid].available:
+                idle.add(mid)
             # A completion can open new reachable work for machines that were waiting.
             for w in waiting:
                 ws = state.machines[w]
@@ -142,22 +168,13 @@ def simulate(scenario: Scenario, policy: Policy, network: RoadNetwork | None = N
         if best is None:
             waiting.add(mid)
             continue
-        best.id = f"{policy.value[:2].upper()}-{len(actions) + 1:03d}"
+        best.id = f"{prefix}-{len(actions) + 1:03d}"
         start_action(state, best)
         actions.append(best)
         in_progress[mid] = best
         idle.discard(mid)
     else:  # pragma: no cover - guards against an infinite loop bug
         raise RuntimeError("simulation did not terminate")
-
-    return SimulationResult(
-        scenario_id=scenario.id,
-        policy=policy,
-        actions=actions,
-        access=[state.access[k] for k in sorted(state.access)],
-        timeline=timeline,
-        metrics=compute_metrics(scenario, state, actions),
-    )
 
 
 class Comparison(BaseModel):

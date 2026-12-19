@@ -9,7 +9,7 @@ import SetupDialog from "./components/SetupDialog";
 import { api, ApiError } from "./lib/api";
 import { ageText } from "./lib/format";
 import { loadSnapshot, saveSnapshot, useFieldQueue, useOnline } from "./lib/useFieldQueue";
-import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, ScenarioSummary, Selection, SensitivityReport, SessionEdits, SessionView } from "./lib/types";
+import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, ScenarioSummary, Selection, SensitivityReport, SessionEdits, SessionView, WhatIfReport } from "./lib/types";
 
 type Tab = "access" | "history" | "comparison" | "assumptions";
 type Toast = { kind: "ok" | "error"; text: string } | null;
@@ -59,6 +59,7 @@ export default function App() {
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [runner, setRunner] = useState<string | null>(null);
   const [sensitivity, setSensitivity] = useState<SensitivityReport | null>(null);
+  const [whatIf, setWhatIf] = useState<WhatIfReport | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [tab, setTab] = useState<Tab>("access");
   const [busy, setBusy] = useState(false);
@@ -99,7 +100,7 @@ export default function App() {
   const resetView = () => {
     setComparison(null);
     setRunner(null);
-    setSensitivity(null);
+    setSensitivity(null); setWhatIf(null);
     setSelection(null);
     setMachineId(null);
   };
@@ -189,7 +190,7 @@ export default function App() {
     try {
       const r = await fn();
       setSession(r.session);
-      setSensitivity(null);
+      setSensitivity(null); setWhatIf(null);
       await refreshRecs(r.session, machineId);
       setToast({ kind: "ok", text: okText(r) });
     } catch (e) {
@@ -244,6 +245,18 @@ export default function App() {
     setBusy(true);
     try {
       setSensitivity(await api.sensitivity(session.id, recs.machine_id));
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runWhatIf = async () => {
+    if (!session || !recs?.machine_id) return;
+    setBusy(true);
+    try {
+      setWhatIf(await api.whatif(session.id, recs.machine_id));
     } catch (e) {
       fail(e);
     } finally {
@@ -380,7 +393,7 @@ export default function App() {
                 recs={recs}
                 busy={busy}
                 machineId={machineId}
-                onPickMachine={(id) => { setMachineId(id); setSensitivity(null); void refreshRecs(session, id).catch(fail); }}
+                onPickMachine={(id) => { setMachineId(id); setSensitivity(null); setWhatIf(null); void refreshRecs(session, id).catch(fail); }}
                 onApprove={approve}
                 onReject={reject}
                 onOverride={override}
@@ -389,6 +402,8 @@ export default function App() {
                 onShowRoute={showRoute}
                 sensitivity={sensitivity}
                 onSensitivity={runSensitivity}
+                whatIf={whatIf}
+                onWhatIf={runWhatIf}
                 readOnly={offline}
               />
             )}
