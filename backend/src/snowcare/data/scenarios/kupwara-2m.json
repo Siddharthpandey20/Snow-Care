@@ -3,7 +3,7 @@
  "meta": {
   "title": "Kupwara winter access – two machines",
   "summary": "Same network and requirements with a second, slower machine stationed at the upper valley depot. Machines never share a segment and each is limited to its own shift.",
-  "historical_anchor": "Motivating case: Greater Kashmir (Tarique Raheem, 8 January 2022) reported that with the Chowkibal-Budnamal road blocked for a fifth day by heavy snowfall, villagers of Budnamal, Kupwara carried a woman in labour on a makeshift cot through about 3 feet of snow to Baby Top, from where she was taken on horseback to Sub-District Hospital Kralpora. Place names below follow that report; their positions and the road geometry are schematic. This scenario is a reconstruction inspired by the report, not a replay of the actual events or clearance sequence.",
+  "historical_anchor": "Motivating case: Greater Kashmir (Tarique Raheem, 8 January 2022) reported that with the Chowkibal-Budnamal road blocked for a fifth day by heavy snowfall, villagers of Budnamal, Kupwara carried a woman in labour on a makeshift cot through about 3 feet of snow to Baby Top, from where she was taken on horseback to Sub-District Hospital Kralpora. Place names below follow that report; their positions and the road geometry are schematic. Kupwara Times (20 November 2020) describes Budnumbal as 21 km from Chowkibal on a single-track PMGSY road via Manchatter and Manzpathar, with no mobile network and about six months of winter isolation. The schematic Chowkibal-Budnamal segments are about 4.3 km long, so this scenario understates that road's clearance effort; the scenario 'budnamal-reported-length' uses the reported 21 km. This scenario is a reconstruction inspired by the report, not a replay of the actual events or clearance sequence.",
   "provenance": {
    "road_data_source": "Schematic network authored for SnowCare. Intended source: PMGSY GeoSadak open data (geosadak-pmgsy.nic.in/opendata) or OpenStreetMap; neither could be retrieved from the build environment on 2026-12-19/20 (see docs/DATA.md).",
    "geometry_status": "schematic",
@@ -201,7 +201,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -257,7 +258,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -313,7 +315,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -369,7 +372,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -425,7 +429,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -481,7 +486,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -537,7 +543,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -593,7 +600,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -649,7 +657,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -705,7 +714,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -758,10 +768,11 @@
    "geometry_source": "schematic",
    "geometry_status": "reconstructed",
    "attribute_sources": {
-    "road_class": "synthetic",
-    "width_m": "synthetic",
+    "road_class": "reconstructed",
+    "width_m": "reconstructed",
     "snow_depth_m": "synthetic",
-    "status": "reconstructed"
+    "status": "reconstructed",
+    "length_m": "synthetic"
    }
   },
   {
@@ -814,10 +825,11 @@
    "geometry_source": "schematic",
    "geometry_status": "reconstructed",
    "attribute_sources": {
-    "road_class": "synthetic",
-    "width_m": "synthetic",
+    "road_class": "reconstructed",
+    "width_m": "reconstructed",
     "snow_depth_m": "synthetic",
-    "status": "reconstructed"
+    "status": "reconstructed",
+    "length_m": "synthetic"
    }
   },
   {
@@ -873,7 +885,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -929,7 +942,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -985,7 +999,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -1041,7 +1056,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -1097,7 +1113,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   },
   {
@@ -1153,7 +1170,8 @@
     "road_class": "synthetic",
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
-    "status": "synthetic"
+    "status": "synthetic",
+    "length_m": "synthetic"
    }
   }
  ],

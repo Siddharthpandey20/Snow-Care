@@ -13,6 +13,7 @@ SnowCare's own code is MIT-licensed (see `LICENSE`). It depends on the following
 | [Vite](https://vitejs.dev) and @vitejs/plugin-react | Build tooling | MIT |
 | [TypeScript](https://www.typescriptlang.org) | Language | Apache-2.0 |
 | [Vitest](https://vitest.dev) | Tests | MIT |
+| [Playwright](https://playwright.dev), @types/node (development only) | Offline browser test, Node typings for the build config | Apache-2.0 / MIT |
 
 ## Backend
 
@@ -31,7 +32,8 @@ SnowCare's own code is MIT-licensed (see `LICENSE`). It depends on the following
 |---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) raster tiles | Optional basemap in the browser | © OpenStreetMap contributors, ODbL; tiles used under the OSM tile usage policy |
 | Greater Kashmir, 8 January 2022 (Tarique Raheem) | Motivating news report; place names only | Cited, not reproduced |
-| Bundled scenarios | Schematic road network and synthetic medical requirements authored for this project | CC0 |
+| Kupwara Times, 20 November 2020 | Context: reported road length (~21 km), single-track PMGSY road | Cited, not reproduced |
+| Bundled scenarios | Reconstructed/synthetic road network and synthetic medical requirements authored for this project | CC0 |
 
 ## AI tools
 

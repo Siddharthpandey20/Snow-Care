@@ -62,7 +62,7 @@ class AttributeSource(str, Enum):
     unknown = "unknown"
 
 
-SEGMENT_ATTRIBUTES = ("road_class", "width_m", "snow_depth_m", "status")
+SEGMENT_ATTRIBUTES = ("road_class", "width_m", "snow_depth_m", "status", "length_m")
 
 
 class Urgency(str, Enum):

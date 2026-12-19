@@ -123,3 +123,18 @@ def test_inactive_requirements_are_ignored(chain):
     res = simulate(sc, Policy.snowcare)
     assert res.metrics.requirements_total == 0
     assert all(a.fallback for a in res.actions)
+
+
+def test_reported_length_scenario_uses_documented_road_length():
+    from snowcare import scenarios as sc_mod
+
+    sc = sc_mod.get("budnamal-reported-length")
+    segs = {s.id: s for s in sc.segments}
+    for sid in ("KUP-011", "KUP-012"):
+        assert segs[sid].length_m == 10500.0
+        assert segs[sid].attribute_sources["length_m"].value == "reconstructed"
+        assert segs[sid].geometry_status.value == "reconstructed"
+    short = sc_mod.get("kupwara-2m")
+    s2 = {s.id: s for s in short.segments}
+    assert s2["KUP-011"].length_m is None and s2["KUP-011"].effective_length_m < 3000
+    assert all(m.operating_time_min == 1440 for m in sc.machines)

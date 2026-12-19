@@ -27,7 +27,7 @@ export interface RoadSegment {
   length_m: number | null;
   geometry_source: string;
   geometry_status?: GeometryStatus;
-  attribute_sources?: Partial<Record<"road_class" | "width_m" | "snow_depth_m" | "status", AttributeSource>>;
+  attribute_sources?: Partial<Record<"road_class" | "width_m" | "snow_depth_m" | "status" | "length_m", AttributeSource>>;
 }
 
 export interface Facility {

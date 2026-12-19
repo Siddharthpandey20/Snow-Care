@@ -55,7 +55,11 @@ ANCHOR = (
     "Chowkibal-Budnamal road blocked for a fifth day by heavy snowfall, villagers of Budnamal, Kupwara "
     "carried a woman in labour on a makeshift cot through about 3 feet of snow to Baby Top, from where "
     "she was taken on horseback to Sub-District Hospital Kralpora. Place names below follow that report; "
-    "their positions and the road geometry are schematic. This scenario is a reconstruction inspired by "
+    "their positions and the road geometry are schematic. Kupwara Times (20 November 2020) describes "
+    "Budnumbal as 21 km from Chowkibal on a single-track PMGSY road via Manchatter and Manzpathar, with no "
+    "mobile network and about six months of winter isolation. The schematic Chowkibal-Budnamal segments are "
+    "about 4.3 km long, so this scenario understates that road's clearance effort; the scenario "
+    "'budnamal-reported-length' uses the reported 21 km. This scenario is a reconstruction inspired by "
     "the report, not a replay of the actual events or clearance sequence."
 )
 
@@ -174,6 +178,8 @@ def polyline(a: tuple[float, float], b: tuple[float, float], bend: float, n: int
 # Segments that stand for a road documented to exist (the Chowkibal-Budnamal road named in the
 # Greater Kashmir report). Their line is still drawn by hand, so they are "reconstructed", not "verified".
 RECONSTRUCTED = {"KUP-011", "KUP-012"}
+# Reported distance Chowkibal-Budnumbal (Kupwara Times, 2020), split across the two segments.
+REPORTED_LENGTH_M = {"KUP-011": 10500.0, "KUP-012": 10500.0}
 
 
 def network() -> tuple[list[dict], list[dict]]:
@@ -195,11 +201,13 @@ def network() -> tuple[list[dict], list[dict]]:
                 "geometry_source": "schematic",
                 "geometry_status": "reconstructed" if sid in RECONSTRUCTED else "synthetic",
                 "attribute_sources": {
-                    "road_class": "synthetic",
-                    "width_m": "synthetic",
+                    # Documented as a single-track PMGSY (rural) road: village-road class, narrow width.
+                    "road_class": "reconstructed" if sid in RECONSTRUCTED else "synthetic",
+                    "width_m": "reconstructed" if sid in RECONSTRUCTED else "synthetic",
                     "snow_depth_m": "synthetic",
                     # The report documents this road as snow-blocked; the other statuses are scenario assumptions.
                     "status": "reconstructed" if sid in RECONSTRUCTED else "synthetic",
+                    "length_m": "synthetic",
                 },
             }
         )
@@ -222,8 +230,13 @@ def requirements(rows) -> list[dict]:
     ]
 
 
-def scenario(sid: str, title: str, summary: str, reqs, machines, anchor: str | None) -> dict:
+def scenario(sid: str, title: str, summary: str, reqs, machines, anchor: str | None, reported_length: bool = False) -> dict:
     nodes, segs = network()
+    if reported_length:
+        for s in segs:
+            if s["id"] in REPORTED_LENGTH_M:
+                s["length_m"] = REPORTED_LENGTH_M[s["id"]]
+                s["attribute_sources"]["length_m"] = "reconstructed"
     return {
         "id": sid,
         "meta": {"title": title, "summary": summary, "historical_anchor": anchor, "provenance": PROVENANCE},
@@ -263,6 +276,17 @@ def build() -> dict[str, dict]:
             REQUIREMENTS_MAIN,
             [M1, M2],
             ANCHOR,
+        ),
+        "budnamal-reported-length": scenario(
+            "budnamal-reported-length",
+            "Budnamal road at its reported length – two machines, 24 h",
+            "The two-machine scenario with the Chowkibal-Budnamal road set to its reported length of about 21 km "
+            "(Kupwara Times, 2020) instead of the compressed schematic line, and both machines working a 24-hour "
+            "horizon. Shows how a long single-track road changes what can be restored, and when.",
+            REQUIREMENTS_MAIN,
+            [{**M1, "operating_time_min": 1440}, {**M2, "operating_time_min": 1440}],
+            ANCHOR,
+            reported_length=True,
         ),
         "control-aligned": scenario(
             "control-aligned",

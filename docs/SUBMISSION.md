@@ -14,22 +14,26 @@ During prolonged snowfall in Kashmir's border districts, village roads stay clos
 
 SnowCare is a decision-support dashboard for a district control room. The operator sees blocked roads, villages with unmet medical needs, and machines on a map. SnowCare recommends the next road segment to clear, along with the machine, its route over passable roads, travel, setup and clearing estimates, the patients whose route to their **clinician-assigned** facility it restores, and the effect on each deadline. Every recommendation comes with a plain-language explanation built only from computed numbers.
 
-The operator approves, rejects or overrides each recommendation with a reason, then marks the work complete. SnowCare updates the network, moves the machine and re-ranks everything. A comparison replays a conventional road-class baseline and the SnowCare planner under identical resources and reports the result honestly, including mixed and identical results.
+The operator approves, rejects or overrides each recommendation with a reason, then marks the work complete. SnowCare updates the network, moves the machine and re-ranks everything. Field workers can file road-condition reports from a phone even with no signal: the app is an installable PWA, reports queue on the device and sync idempotently when connectivity returns. Conflicting or contradicting reports block approval until an operator decides, with a reason. Each recommendation shows reason codes, why the alternatives lost, the patient route it opens (with its bottleneck), how confident its inputs are, and whether its rank survives changes to the assumptions.
+
+A comparison replays a conventional road-class baseline and the SnowCare planner under identical resources and reports the result honestly, including mixed and identical results.
 
 ## How it works
 
 - A NetworkX road graph. Machines must reach a segment over passable roads and finish within their shift.
 - A transparent clearance model: V = L×W×D, T = V/C, plus travel and setup, all with units and all configurable.
 - A deterministic greedy planner. It scores each candidate by urgency-weighted, deadline-aware access restored per operating hour. It credits a patient only when a complete route to their assigned facility opens, never counts a patient twice, and uses cheapest-restoration-route lookahead for villages that need several clearances.
-- Testing: 79 backend tests (domain, API, DynamoDB/S3/Step Functions via moto, data ingest), frontend tests, and a standard-library smoke test.
+- Uncertainty: per-input provenance and confidence, and a deterministic sensitivity analysis over 11 fixed configurations.
+- Stress scenarios: machine breakdown, conflicting reports, stale information and no feasible medical benefit (`docs/STRESS.md`).
+- Testing: 116 backend tests (domain, API, observations, sensitivity, stress, DynamoDB/S3/Step Functions via moto, data ingest), 14 frontend tests, a full offline-to-online browser test, and a smoke test.
 
 ## AWS
 
-CloudFront + S3 serve the web app and proxy `/api`. API Gateway HTTP API + Lambda run the FastAPI app. An **AWS Step Functions Express** workflow runs both strategies as parallel Lambda tasks on the same input and then compares them. **DynamoDB** stores session state and an immutable audit trail, written in conditional transactions so duplicate approvals are impossible. **S3** holds scenario assets. Everything is one SAM template with least-privilege roles, deployed with one script.
+CloudFront + S3 serve the web app and proxy `/api`. API Gateway HTTP API + Lambda run the FastAPI app. An **AWS Step Functions Express** workflow runs both strategies as parallel Lambda tasks on the same input and then compares them. **DynamoDB** stores session state, field observations (append-only, idempotent conditional writes) and an immutable audit trail, written in conditional transactions so duplicate approvals are impossible. **S3** holds scenario assets. Everything is one SAM template with least-privilege roles, deployed with one script.
 
 ## Honesty and limits
 
-- Road geometry is schematic: the PMGSY GeoSadak and OSM sources were unreachable from the build environment. An ingest tool is included for verified extracts.
+- Road geometry is reconstructed or synthetic, never verified: PMGSY GeoSadak, OSM, the NIC road MapServer, the J&K State GIS portal and Survey of India were all unreachable from the build environment. Each segment shows its provenance per attribute. The schematic Budnamal road is about 4.3 km against a reported 21 km; a separate scenario uses the reported length. An ingest tool is included for verified extracts.
 - Medical data is synthetic.
 - Clearance times are estimates.
 - The planner is greedy, not optimal.

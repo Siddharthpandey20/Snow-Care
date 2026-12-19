@@ -9,7 +9,11 @@ This file records what road data was sought, what could be obtained, and what th
 - **Status:** Verified by fetching the article on 2026-12-20, after the host was allowed in the build environment. The first attempt on 2026-12-19 had been blocked by the environment's network policy.
 - **Use:** Motivation only. SnowCare does not claim to know the 2022 road geometry, blockage locations or clearance sequence, and it never claims to replay them.
 
+**Context, Kupwara Times (20 November 2020):** "Budnumbal: the unornamented crown of Kupwara", https://www.kupwaratimes.com/budnumbal-the-unornamented-crown-of-kupwara/ (fetched 2026-12-20). The article describes Budnumbal as about **21 km from Chowkibal**, reached by a single-track PMGSY road via Manchatter and Manzpathar, with no mobile network and roughly six months of winter isolation. SnowCare uses this for context and for one length attribute only (see below). It is a news feature, not survey data.
+
 ## Road-data sources attempted (2026-12-19 and 2026-12-20)
+
+Each source got a bounded attempt (about 30–45 minutes in total for the second round).
 
 | # | Source | Result |
 |---|---|---|
@@ -17,25 +21,41 @@ This file records what road data was sought, what could be obtained, and what th
 | 2 | DataMeet PMGSY, https://github.com/datameet/pmgsy | **Not available.** GitHub reported that the repository was not found or not accessible. |
 | 3 | OpenStreetMap (Overpass API), bbox 34.50,74.10,34.66,74.32 | **Not retrievable.** First refused by the network policy; after the host was allowed, the server reset the connection twice. |
 | 4 | OpenStreetMap raster tiles | Blocked in the build environment only. Tiles load normally in a user's browser and serve only as a basemap. |
+| 5 | NIC road-network MapServer (webgis1.nic.in, layer service 14) | **Not retrievable.** After the host was allowed, the TLS connection was reset mid-handshake on every attempt, including the services root. |
+| 6 | J&K State GIS portal (stategisportal.nic.in) | **Not retrievable.** No response after the host was allowed. |
+| 7 | Survey of India online maps (onlinemaps.surveyofindia.gov.in) | **Not retrievable.** No response. Survey of India data also needs registration and licence review before any reuse. |
+
+**Outcome (brief's outcome 2): no sufficiently reliable road data was available.** The reconstructed scenario stays. No geometry was invented to look surveyed, and SnowCare never depends on an external GIS server at runtime. The effort went into showing provenance per attribute instead.
 
 So none of the following could be performed on real data: locating the latest J&K extract, checking that Budnamal and its connecting roads are present, and validating geometry, connectivity, CRS and attributes. No unrelated road geometry was substituted silently.
 
 ## What the bundled scenarios use
 
-`backend/src/snowcare/data/scenarios/*.json`, generated deterministically by `scripts/build_scenarios.py`:
+`backend/src/snowcare/data/scenarios/*.json`, generated deterministically by `scripts/build_scenarios.py`. Four scenarios: `kupwara-1m`, `kupwara-2m`, `budnamal-reported-length` and `control-aligned`.
+
+Every segment carries a `geometry_status` and an `attribute_sources` map, and the UI shows both (inspect card, Assumptions & data → *Provenance by segment*, map footer):
+
+| Label | Meaning | Where it applies |
+|---|---|---|
+| `verified` | Checked against an authoritative source | **Nothing** in the bundled data |
+| `reconstructed` | Follows a published description, but not surveyed | KUP-011 and KUP-012 (Chowkibal–Budnamal): road class (village road), single-track width and closure status follow the two news reports; the 10.5 km lengths in `budnamal-reported-length` follow the reported 21 km |
+| `synthetic` | Authored scenario assumption | All other geometry and attributes, all snow depths, machines and requirements |
+| `operator` | Set by an operator in this session (edit or condition resolution, with a reason) | Runtime only |
+| `observed` | From a field report | Shown on the condition panel, never written into the scenario automatically |
 
 | Property | Value |
 |---|---|
-| Geometry status | **schematic**: every segment carries `geometry_source: "schematic"` |
-| Node positions | Hand-placed in the general Kupwara district area so the map is geographically plausible. **Not surveyed.** Place names (Budnamal, Chowkibal, Baby Top, Kralpora) follow the news report, but their positions are illustrative, not their real locations. |
-| Segment shape | A deterministic gentle curve between node positions. Lengths are computed geodesically from it. |
-| Road classes, clearance widths, snow depths | Scenario assumptions |
+| Node positions | Hand-placed in the general Kupwara district area. **Not surveyed.** Place names (Budnamal, Chowkibal, Baby Top, Kralpora) follow the news reports; their positions are illustrative. |
+| Segment shape | A deterministic gentle curve between node positions. Unless `length_m` is set, length is computed geodesically from that line. |
+| Known distortion | The schematic Chowkibal–Budnamal segments total about 4.3 km against the reported 21 km, so the default scenarios understate that road's clearance effort. `budnamal-reported-length` corrects the length (two machines, 24 h horizon) so the effect can be seen. |
 | Facilities | Sub-District Hospital Kralpora (named in the report), a generic community health centre and a generic PHC, all at schematic positions |
 | Medical requirements | **Synthetic.** No names or identifiers. Urgency, facility and deadline are operator inputs. |
+| Bundled offline copy | `frontend/public/data/kupwara-1m.json` and `kupwara-1m.roads.geojson` (EPSG:4326, provenance in the file) are precached by the service worker, so the map works with no network. |
 | Licence | Scenario data CC0. Basemap © OpenStreetMap contributors (ODbL). |
-| Retrieval date | n/a (authored) |
 
-The UI labels the geometry as schematic on the map, in the Assumptions & data tab and in each scenario's provenance block.
+### What the reported length changes (simulated)
+
+`budnamal-reported-length`, baseline vs SnowCare: restored access 5 vs 7, still unreachable 2 vs 0, time-critical on-time access 2 vs 3, but restored before deadline 4 vs 3 (the baseline is better there). The verdict is **mixed**. In an ad-hoc check (not bundled) with one machine and the 21 km road, SnowCare could not restore the Budnamal requirement (P-01) within a 12 h or 24 h shift. The model is only as good as these assumptions.
 
 ## Using verified data later
 
@@ -55,4 +75,4 @@ The UI labels the geometry as schematic on the map, in the Assumptions & data ta
    - writes every transformation into the provenance
 3. Inspect `data-report.md`. If several components remain, check the snapping tolerance and any missing links before using the network.
 4. Add villages, facilities, depots, machines and synthetic requirements, set blockages, and place the result in `data/scenarios/`. You can also upload it to the S3 assets bucket under `scenarios/`, where it is validated and served without a redeploy.
-5. Set `geometry_status` honestly: `verified` only if the geometry was checked against the source; otherwise `partially_verified`.
+5. Set `geometry_status` honestly per segment: `verified` only if the geometry was checked against the source, otherwise `reconstructed` or `synthetic`, and fill `attribute_sources` the same way.

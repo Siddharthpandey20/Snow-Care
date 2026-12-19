@@ -251,7 +251,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
     const L = segmentLength(s);
     const st = session.segment_status[s.id];
     const cond = session.conditions?.[s.id];
-    const src = (k: "road_class" | "width_m" | "snow_depth_m" | "status") => SOURCE_LABEL[s.attribute_sources?.[k] ?? "synthetic"];
+    const src = (k: "road_class" | "width_m" | "snow_depth_m" | "status" | "length_m") => SOURCE_LABEL[s.attribute_sources?.[k] ?? "synthetic"];
     const openIds = [...new Set([...(cond?.conflicting ?? []).map((o) => o.id), ...(cond?.latest ? [cond.latest.id] : [])])];
     title = `${s.id} · ${s.name ?? ""}`;
     body = (
@@ -261,7 +261,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
           <dt className="text-slate-400">Road class</dt><dd>{s.road_class}</dd><dd className="text-[10px] text-slate-500">{src("road_class")}</dd>
           <dt className="text-slate-400">Clearance width</dt><dd>{s.width_m} m</dd><dd className="text-[10px] text-slate-500">{src("width_m")}</dd>
           <dt className="text-slate-400">Snow depth</dt><dd>{s.snow_depth_m ?? 0} m</dd><dd className="text-[10px] text-slate-500">{src("snow_depth_m")}</dd>
-          <dt className="text-slate-400">Length</dt><dd>{km(L)}</dd><dd className="text-[10px] text-slate-500">from geometry</dd>
+          <dt className="text-slate-400">Length</dt><dd>{km(L)}</dd><dd className="text-[10px] text-slate-500">{s.length_m ? src("length_m") : "from line (synthetic)"}</dd>
           <dt className="text-slate-400">Volume</dt><dd>{s.snow_depth_m ? `${Math.round(L * s.width_m * s.snow_depth_m).toLocaleString()} m³` : "—"}</dd><dd />
           <dt className="text-slate-400">Geometry</dt><dd className="col-span-2">
             <span className={`rounded px-1 text-[10px] font-semibold ${s.geometry_status === "verified" ? "bg-emerald-500/15 text-emerald-300" : s.geometry_status === "reconstructed" ? "bg-sky-500/15 text-sky-200" : "bg-slate-700 text-slate-200"}`}>

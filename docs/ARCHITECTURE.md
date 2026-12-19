@@ -19,7 +19,10 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | `domain/planner.py` | Candidate feasibility, per-patient benefit, restoration plans, both ranking policies, explanations. |
 | `domain/engine.py` | State transitions shared by the simulation and the session: start and complete. |
 | `domain/simulate.py` | Event-driven replay, metrics, comparison and verdict. |
-| `domain/session.py` | Human-approval state machine: approve, override, reject and complete, with a version check and audit events. |
+| `domain/session.py` | Human-approval state machine: approve, override, reject and complete, with a version check and audit events. Also operator condition resolution and machine breakdown/return. |
+| `domain/observations.py` | Field observations: validation, freshness, per-segment confidence, conflict and contradiction detection. Pure functions; evidence never changes the plan by itself. |
+| `domain/sensitivity.py` | Deterministic sensitivity analysis over 11 fixed input configurations. |
+| `stress.py` | Stress scenarios D–G, run through the real API (`docs/STRESS.md` is generated from it). |
 
 ## Key decisions
 
@@ -42,6 +45,12 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 
 **Deploys need only the AWS CLI.** `scripts/build_lambda.sh` installs `manylinux2014_x86_64` / CPython 3.12 wheels with `pip --platform`. `aws cloudformation package/deploy` then handles the SAM transform. The owner needs no Docker or SAM CLI, and a deploy from macOS or Windows still produces a Linux-compatible package. The package was verified to import and serve requests under CPython 3.12.
 
+**Field observations are evidence, not commands.** Reports are append-only. The client-generated UUID is the idempotency key; a retry with the same content returns `duplicate`, the same id with different content returns `id_conflict`, and nothing is overwritten (DynamoDB conditional put on `attribute_not_exists(sk)`). Freshness is wall-clock (fresh < 2 h, stale > 6 h, both configurable). When non-stale reports disagree with each other or with the planning state, the segment is flagged for review: approving any plan whose segment or routes touch it returns `409 review_required` until an operator sets the condition with a reason, citing the reports. Stale reports never become current facts. `unknown` passability is never routed over and never treated as open.
+
+**Offline-first field reporting.** A dependency-free service worker (generated at build time with an exact precache list) serves the app shell, the bundled scenario and its GeoJSON. Navigation is network-first with a cached fallback; API writes are network-only. Reports are queued in IndexedDB and synced in batches of up to 50 with capped exponential backoff; per-record refusals stay visible as failed, never deleted. The last session snapshot is cached so the map and plan stay readable offline (decisions are disabled offline). `frontend/e2e/offline-flow.cjs` tests the whole path offline → reload → online → sync → retry → review → resolve → approve.
+
+**Uncertainty is shown, not hidden.** Each candidate lists the confidence of the inputs on its paths by category (observed fresh/aging, stale, unobserved scenario assumption, operator-resolved, conflicting). Sensitivity re-ranks under 11 fixed configurations (each of snow depth, capacity, travel speed and setup time at ±25 %, plus all-pessimistic and all-optimistic) and reports how often the top candidate stays first and which input moves the ranking most. Labels are rule-based (robust / sensitive / insufficient data), not calibrated probabilities.
+
 **No AI in the decision path.** Bedrock or any LLM would add nothing verifiable to a safety-relevant ranking. All explanation text is a template filled from computed numbers.
 
 ## API
@@ -63,6 +72,11 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | POST | `/api/sessions/{sid}/simulate` | Comparison from the session's starting conditions |
 | GET | `/api/sessions/{sid}/comparison` | Stored comparison |
 | GET | `/api/sessions/{sid}/history` | Audit events and actions |
+| POST | `/api/sessions/{sid}/observations` | Batch of ≤ 50 field reports; per-record `created` / `duplicate` / `id_conflict` / refusal |
+| GET | `/api/sessions/{sid}/observations` | Stored reports |
+| POST | `/api/sessions/{sid}/segments/{seg}/resolve` | Operator sets condition (open / blocked / unknown) with reason and cited reports |
+| POST | `/api/sessions/{sid}/machines/{mid}/availability` | Breakdown or return to service (aborts in-progress work, no partial credit) |
+| GET | `/api/sessions/{sid}/sensitivity?machine_id=&spread=` | Sensitivity report |
 
 Errors are always `{"error": {"code", "message", "details"}}` with status 404, 409, 422 or 502.
 
@@ -73,6 +87,7 @@ Errors are always `{"error": {"code", "message", "details"}}` with status 404, 4
 | `SESSION#<id>` | `STATE` | gzip session JSON, `version`, `expires_at` |
 | `SESSION#<id>` | `EVENT#000001…` | One immutable item per decision |
 | `SESSION#<id>` | `COMPARISON` | gzip comparison |
+| `SESSION#<id>` | `OBS#<uuid>` | One field report (append-only, conditional put, payload hash for idempotency) |
 | `SCENARIO#<id>` | `COMPARISON` | Base-scenario comparison |
 
 ## What I took from previous winners (principles, not code)

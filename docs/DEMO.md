@@ -1,20 +1,21 @@
 # Demo video script (≤ 3:00)
 
-Record at 1440×900 or larger, with the deployed CloudFront URL. Rehearse once: total spoken text is about 380 words.
+Record at 1440×900 or larger, using the deployed CloudFront URL. Use the `kupwara-1m` scenario and press **Reset** first. About 420 spoken words; rehearse once.
 
 | Time | Screen | Say (approximately) |
 |---|---|---|
-| 0:00–0:20 | Title card, then the dashboard | "In January 2022, villagers in Kupwara carried a pregnant woman on a cot to reach hospital because snow had closed the road for days. Snow-clearing machines are scarce. Which road should they clear next? SnowCare helps a district control room answer that, with a human approving every step." |
-| 0:20–0:45 | Point at the situation strip and the map legend | "Red dashed roads are blocked. Red dots are villages with someone who needs to reach a specific facility by a clinician-set deadline. Urgency and facility are entered by an authorised operator; SnowCare never infers them. Everything here is simulated, and the road geometry is schematic, as labelled." |
-| 0:45–1:15 | Recommendation card: times, medical impact, Why | "The first recommendation is the main valley road, section one. The machine has to drive there over passable roads; it can't teleport. It shows travel, setup and clearing time from a transparent volume-over-capacity model. On its own, this clearance restores nobody, so SnowCare says honestly that it's step one of the cheapest route for four patients." |
-| 1:15–1:45 | Click **Approve** → **Mark complete** → new recommendation | "I approve, and when the crew reports the road open, I mark it complete. SnowCare moves the machine, recomputes reachability and medical access, and re-ranks. Now the Budnamal village road comes first: it's on the only route that gets the critical obstetric case to the district hospital before her deadline." |
-| 1:45–2:05 | Open **Override…**, show the reason field. Optionally open the history tab. | "Operators stay in charge. I can reject with a reason or override to a different road. Every decision is versioned and written to an audit trail, so a double-click can't approve twice." |
-| 2:05–2:35 | Baseline comparison tab → **Run** | "Now compare with a conventional road-class priority under identical machines, shifts and assumptions. This runs on AWS Step Functions: both strategies run in parallel on the same input. With one machine the result is mixed: SnowCare reaches more time-critical patients on time, but the baseline reopens more roads overall. A control scenario shows identical results, so the comparison isn't rigged." |
-| 2:35–2:55 | AWS console: Step Functions execution graph, then DynamoDB items | "It's all serverless: CloudFront and S3 for the app, API Gateway and Lambda for the API, Step Functions for the comparison, and DynamoDB for session state and the audit trail, all in one SAM template." |
-| 2:55–3:00 | Back to the app | "SnowCare: clear the road that restores critical medical access first." |
+| 0:00–0:15 | Title card, then the dashboard | "In January 2022, with the Chowkibal–Budnamal road in Kupwara shut by snow, villagers carried a woman in labour on a cot to reach hospital. Machines are scarce. Which road should be cleared next? SnowCare helps a control room decide, and a human approves every step." |
+| 0:15–0:35 | Overview strip, map legend, map footer | "Red dashed roads are blocked. Red dots are villages where someone has to reach a clinician-assigned facility by a deadline, entered by an operator. The scenario is simulated and the road lines are reconstructed or synthetic, as labelled. Field reports are kept separate from the simulation." |
+| 0:35–1:05 | Recommendation card: reason chips, top 3, **Show route** | "The top recommendation is KUP-004. The reason codes say why, and the comparison shows why the next two lost. It's step one of the cheapest route for several patients. Show route highlights a patient's path and its bottleneck. Input confidence says these are mostly scenario assumptions, not observations." |
+| 1:05–1:20 | **Test assumptions** | "Is that robust? SnowCare re-ranks under 11 fixed changes to snow depth, machine capacity, speed and setup time. KUP-004 ranks first in 8 of 11; snow depth matters most. So the choice is sensitive, and it says so." |
+| 1:20–1:55 | Phone (or narrow window): airplane mode on, **Field report** on KUP-013 → *passable*, then reconnect | "Field staff often have no signal. The app is installable and works offline. I report KUP-013 passable. It's queued on the phone, with no photo, GPS or account needed. Back online, it syncs once; a retry can't duplicate it." |
+| 1:55–2:15 | Desktop: KUP-013 flagged **Needs review**; approve blocked; **Set condition (operator)…** with a reason | "The scenario said KUP-013 was blocked; the field says passable. SnowCare doesn't silently pick one. Any plan that depends on it is blocked until I set the condition, with a reason that cites the report. Now approval works." |
+| 2:15–2:30 | **Approve** → **Mark complete** → re-rank | "I approve and mark it complete. SnowCare moves the machine, recomputes access and re-ranks. Every decision is versioned and audited." |
+| 2:30–2:45 | Baseline comparison tab → **Run** | "Against a road-class order under identical machines and assumptions, run in parallel on Step Functions, the result is mixed: more time-critical patients on time, fewer roads overall. A control scenario comes out identical." |
+| 2:45–3:00 | AWS console: Step Functions graph, DynamoDB items including an `OBS#` report | "CloudFront and S3, API Gateway and Lambda, Step Functions, and DynamoDB for state, field reports and the audit trail, in one SAM template. SnowCare: clear the road that restores critical medical access first." |
 
 Before you record:
-- [ ] The article facts were verified on 2026-12-20 (see `docs/DATA.md`). Say "inspired by" rather than "replaying"; the geometry is schematic.
-- [ ] Use the `kupwara-1m` scenario and press **Reset** first.
-- [ ] Run the comparison once beforehand so the Step Functions execution exists to show.
-- [ ] Say "simulated" at least once on screen. The amber badge stays visible throughout.
+- [ ] Say "inspired by", not "replaying"; the geometry is not surveyed.
+- [ ] Open the app once online on the phone (so the service worker installs) before turning on airplane mode. The offline path is covered by `frontend/e2e/offline-flow.cjs`; rerun it if anything changed.
+- [ ] Run the comparison once beforehand so a Step Functions execution exists to show.
+- [ ] If time is short, cut the sensitivity segment (1:05–1:20) first.
