@@ -127,7 +127,7 @@ export default section(
     "land.finalTitle": "Try it on the bundled scenarios",
     "land.finalBody": "Approve, reject or override a recommendation, report a road from a phone with the network switched off, and compare strategies. Nothing you do leaves the simulation.",
     "land.footer1": "SnowCare · built for WeMakeDevs × AWS Winter Hacks 2026",
-    "land.footer2": "Basemap © OpenStreetMap contributors. Mapped road lines: OpenStreetMap contributors and TomTom via Overture Maps (ODbL). All operational data shown is simulated.",
+    "land.footer2": "Basemap © OpenStreetMap contributors. Mapped road lines: OpenStreetMap contributors and TomTom via Overture Maps (ODbL). Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. All operational data shown is simulated.",
     "land.source": "Source code and documentation",
   },
   {
@@ -256,7 +256,7 @@ export default section(
     "land.finalTitle": "साथ आए परिदृश्यों पर आज़माएँ",
     "land.finalBody": "किसी सिफ़ारिश को स्वीकार, अस्वीकार या ओवरराइड करें, नेटवर्क बंद करके फ़ोन से सड़क की रिपोर्ट करें, और रणनीतियों की तुलना करें। आपका कोई भी कदम सिमुलेशन से बाहर नहीं जाता।",
     "land.footer1": "SnowCare · WeMakeDevs × AWS Winter Hacks 2026 के लिए बनाया गया",
-    "land.footer2": "आधार मानचित्र © OpenStreetMap योगदानकर्ता। मानचित्रित सड़क रेखाएँ: Overture Maps के माध्यम से OpenStreetMap योगदानकर्ता और TomTom (ODbL)। दिखाया गया सारा संचालन डेटा सिम्युलेटेड है।",
+    "land.footer2": "आधार मानचित्र © OpenStreetMap योगदानकर्ता। मानचित्रित सड़क रेखाएँ: Overture Maps के माध्यम से OpenStreetMap योगदानकर्ता और TomTom (ODbL)। भू-भाग Copernicus WorldDEM-30 से बनाया गया: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved। दिखाया गया सारा संचालन डेटा सिम्युलेटेड है।",
     "land.source": "स्रोत कोड और दस्तावेज़",
   },
 );

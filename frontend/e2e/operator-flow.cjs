@@ -158,6 +158,22 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     const k5 = s2.scenario.segments.find((x) => x.id === "KUP-005");
     check(k5.snow_density_kg_m3 === 375 && k5.attribute_sources.snow_density_kg_m3 === "operator", "operator-set snow type is stored with its source");
 
+    // Mapped network: the inspect card shows terrain from the elevation model, labelled as context only.
+    await page.goto(`${BASE}/#/console?scenario=kupwara-mapped`);
+    const tagBtn = page.getByRole("button", { name: /segment KM-\d+/ }).first();
+    await tagBtn.waitFor({ timeout: 20000 });
+    await tagBtn.click({ force: true });
+    const terrain = page.getByTestId("terrain");
+    await terrain.waitFor({ timeout: 5000 });
+    const ttext = await terrain.innerText();
+    check(/\d+→\d+ m/.test(ttext) && /not in the clearance-time estimate/.test(ttext) && /Copernicus DEM/.test(ttext),
+      "mapped road shows its elevation profile, source and that grade is not used in the estimate");
+    check(/Length[\s\S]{0,40}Mapped/.test(await page.locator("table").filter({ hasText: "Clearance width" }).first().innerText()),
+      "mapped road length is labelled as mapped, not synthetic");
+    await page.keyboard.press("Escape");
+    await terrain.waitFor({ state: "detached", timeout: 3000 }).catch(() => undefined);
+    check(await page.getByTestId("terrain").count() === 0, "Escape closes the inspect card");
+
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("OPERATOR FLOW: PASS");
   } catch (e) {

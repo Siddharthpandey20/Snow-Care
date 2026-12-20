@@ -357,6 +357,8 @@ def mapped_scenario() -> tuple[dict, dict]:
     from mapped_network import load_snapshot
 
     snap = load_snapshot()
+    dem_path = ROOT / "data" / "sources" / "copdem-kupwara.json"
+    dem = json.loads(dem_path.read_text()) if dem_path.exists() else None
     loc = {r["name"]: r for r in snap["localities"]}
     hp = {r["name"]: r for r in snap["health_places"]}
     anchors: dict[str, tuple[float, float]] = {}
@@ -380,11 +382,22 @@ def mapped_scenario() -> tuple[dict, dict]:
         kind, label = kind_of.get(n["id"], ("junction", f"Junction {n['id']}"))
         nodes.append({"id": n["id"], "name": label, "kind": kind, "lon": n["lon"], "lat": n["lat"]})
 
+    from fetch_dem import geometry_key
+
     segs = []
     for i, d in enumerate(links, start=1):
         is_open, depth, width = MAPPED_ASSUMPTIONS[d["cls"]]
+        sid = f"KM-{i:03d}"
+        terrain = None
+        if dem is not None:
+            t = dem["links"].get(sid)
+            if t is None or t["geometry_key"] != geometry_key(d["geom"]):
+                raise SystemExit(f"{sid}: terrain in {dem_path.name} is for another road line; re-run scripts/fetch_dem.py")
+            terrain = {k: t[k] for k in ("elev_from_m", "elev_to_m", "elev_min_m", "elev_max_m", "climb_m", "descent_m",
+                                         "max_grade_pct", "profile_m")}
+            terrain["source"] = "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
         segs.append({
-            "id": f"KM-{i:03d}",
+            "id": sid,
             "name": (d["name"] or f"Unnamed {d['cls']} road")[:120],
             "from_node": d["u"],
             "to_node": d["v"],
@@ -402,6 +415,7 @@ def mapped_scenario() -> tuple[dict, dict]:
                 "snow_depth_m": "synthetic",
                 "status": "synthetic",
             },
+            **({"terrain": terrain} if terrain else {}),
         })
 
     def vname(name: str) -> str:
@@ -412,7 +426,8 @@ def mapped_scenario() -> tuple[dict, dict]:
                             f"data, retrieved {snap['retrieved']} (data/sources/overture-kupwara.json).",
         "geometry_status": "mapped",
         "licence": "Roads and localities: ODbL-1.0 (© OpenStreetMap contributors; TomTom; Overture Maps Foundation). "
-                   "Facility positions: CDLA-Permissive-2.0 (Overture places). Scenario assumptions: CC0.",
+                   "Facility positions: CDLA-Permissive-2.0 (Overture places). "
+                   + (f"{dem['attribution']} " if dem else "") + "Scenario assumptions: CC0.",
         "retrieval_date": snap["retrieved"],
         "transformations": [
             f"Kept drivable classes inside {list(BOX_MAPPED)}; split at Overture connectors",
@@ -424,6 +439,7 @@ def mapped_scenario() -> tuple[dict, dict]:
             + ", ".join(f"{k} {v} m" for k, v in sorted(report["anchor_snap_m"].items())),
             "Road class proxy: trunk→NH, primary→SH, secondary→MDR, tertiary→ODR, unclassified/track→VR",
             "Road condition, snow depth and clearance width are scenario assumptions by class; the trunk corridor is assumed open",
+            *([f"Terrain per road from {dem['source']} ({dem['method']})"] if dem else []),
         ],
         "medical_data": "Synthetic medical-access requirements at mapped village locations. No real patients, names or records.",
         "disclaimer": (

@@ -42,6 +42,16 @@ So none of the following could be done with authoritative data: locating the lat
 | What it is not | Not a road-authority dataset (PMGSY GeoSadak / PWD). It is not field-checked, village roads may be missing or misclassified, and nothing in it describes width, snow or winter closure. Budnamal could not be located reliably in the snapshot, so the Budnamal-story scenarios (`kupwara-1m`, `kupwara-2m`, `budnamal-reported-length`) stay schematic, and a national-scale layer is not presented as village-road geometry. |
 | Scenario assumptions | The trunk (NH) corridor is assumed open and every other road snow-blocked. Two machines start from assumed depots at Kralpora and Kupwara for a 12 h shift. Eleven synthetic requirements sit at mapped villages, assigned to the mapped Sub-District Hospital Kralpora and District Hospital Kupwara. |
 
+## Terrain on the mapped roads: Copernicus DEM GLO-30 (2026-12-20)
+
+| | |
+|---|---|
+| Source | Copernicus DEM GLO-30 Public (2021 release) on the AWS Open Data registry (`s3://copernicus-dem-30m`), the one 1°×1° tile `Copernicus_DSM_COG_10_N34_00_E074_00_DEM` (40 MB Cloud Optimized GeoTIFF, read anonymously over HTTPS). |
+| Licence | Checked against the licence that ships with the tile (`INFO/eula_F.pdf`, "Licence for the use of the Copernicus WorldDEM-30", instance COP-DEM-GLO-30-F, full, free and open), read on 2026-12-20. It allows free reproduction, distribution and adaptation (Art. 4–5), and it requires the notice for adapted data (Art. 6 b), the no-liability sentence (Art. 6 c) and no implied endorsement (Art. 6 d). The notice is in the scenario provenance, so it appears in the Assumptions panel, the printed report and every export. It is also in the landing-page footer and in [`CREDITS.md`](../CREDITS.md), and the map footer credits it in short. |
+| What was taken | `scripts/fetch_dem.py` samples every road link of `kupwara-mapped` every 30 m (bilinear). It applies a 90 m running median and measures the steepest grade over 150 m. It stores, per link, the elevation at both ends, the minimum and maximum, total climb and descent, the steepest grade and a 16-point profile in `data/sources/copdem-kupwara.json`. A hash of each road line is stored too: `build_scenarios.py` refuses to attach terrain to a line that has changed. Result: 256 links, 1,598–2,164 m. The median steepest grade is 4.6 % and the highest 26.4 %. |
+| Sanity check | The District Hospital Kupwara junction samples at 1,622 m, against about 1,615 m commonly quoted for Kupwara town (a plausibility check only, not a survey comparison). |
+| Limits | GLO-30 is a **surface** model (trees and buildings included) at 30 m. It cannot resolve hairpins, cuttings or bridges, so the figures are terrain context, not the road's engineered profile. That is why it is **shown, not used**. The clearance-time model ignores grade, and the inspect card says so. No snow, avalanche or slope-stability information is derived from it. |
+
 ## What the bundled scenarios use
 
 `backend/src/snowcare/data/scenarios/*.json`, generated deterministically by `scripts/build_scenarios.py`. Five scenarios: `kupwara-1m`, `kupwara-2m`, `budnamal-reported-length` and `control-aligned` on a schematic network, and `kupwara-mapped` on mapped road lines (above).

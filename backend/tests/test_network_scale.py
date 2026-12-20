@@ -52,3 +52,20 @@ def test_planner_scales_to_a_few_hundred_road_segments():
     elapsed = time.perf_counter() - start
     assert res.actions, "the planner should find work on this network"
     assert elapsed < 20, f"simulation took {elapsed:.1f} s"  # generous: ~1 s on a laptop-class CPU
+
+
+def test_mapped_roads_carry_terrain_from_the_elevation_model():
+    """Terrain from Copernicus DEM GLO-30 is attached per mapped road, attributed, and plausible for Kupwara."""
+    from snowcare import scenarios
+
+    sc = scenarios.get("kupwara-mapped")
+    assert all(s.terrain is not None for s in sc.segments)
+    for s in sc.segments:
+        t = s.terrain
+        assert 1400 < t.elev_min_m <= t.elev_max_m < 3000  # Kupwara town is about 1,615 m above sea level
+        assert t.elev_min_m <= min(t.elev_from_m, t.elev_to_m) and max(t.elev_from_m, t.elev_to_m) <= t.elev_max_m
+        assert 0 <= t.max_grade_pct < 40 and len(t.profile_m) == 16
+        assert "Copernicus" in t.source
+    assert "Copernicus" in sc.meta.provenance.licence and "Airbus" in sc.meta.provenance.licence
+    # The schematic scenarios have no terrain rather than invented terrain.
+    assert all(s.terrain is None for s in scenarios.get("kupwara-1m").segments)

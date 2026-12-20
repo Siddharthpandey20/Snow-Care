@@ -29,6 +29,20 @@ export interface RoadSegment {
   geometry_source: string;
   geometry_status?: GeometryStatus;
   attribute_sources?: Partial<Record<"road_class" | "width_m" | "snow_depth_m" | "snow_density_kg_m3" | "status" | "length_m", AttributeSource>>;
+  /** From a digital elevation model (mapped scenario only); shown, not used in time estimates. */
+  terrain?: SegmentTerrain | null;
+}
+
+export interface SegmentTerrain {
+  elev_from_m: number;
+  elev_to_m: number;
+  elev_min_m: number;
+  elev_max_m: number;
+  climb_m: number;
+  descent_m: number;
+  max_grade_pct: number;
+  profile_m: number[];
+  source: string;
 }
 
 export interface Facility {

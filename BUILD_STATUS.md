@@ -3,7 +3,26 @@
 Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). **Nothing has been deployed, and no AWS
 account was used.**
 
-## In this round
+## Latest round (continuation)
+
+- **Share with field crew:** per-operation links (crew label, 4–72 h, QR code drawn locally). The key is stored only
+  as a SHA-256 hash and travels in the URL fragment and a header, never a query string. The phone gets a road-only
+  view with no medical data. Links can be withdrawn; reports carry the link id; refusals are shown, not mistaken for
+  "offline". Works with `AuthMode=cognito` through a public route that accepts only the link key (`docs/AUTH.md`).
+- **Step Functions payload:** the Parallel state now outputs only the three results (largest state 138 KB, not
+  250 KB). Decompression is bounded. An operation too large for the workflow runs in-process, and the console
+  says so.
+- **Planner consistency:** the recommendation, "Compare choices" and the strategy comparison agree on the first move
+  in all five scenarios. The what-if wording now states that its replay is plain greedy (regression test).
+- **Terrain:** Copernicus DEM GLO-30 (AWS Open Data) profiles, climb and steepest grade per mapped road, shown in
+  the inspect card and not used in time estimates. The licence was checked against the copy shipped with the tile.
+- **Map labels:** screen-space decluttering by priority (facilities, then unmet needs, villages, depots).
+- **Licences re-verified per record:** Overture road segments (909 OSM, 371 TomTom, all ODbL) and both facility
+  records (CDLA-Permissive-2.0).
+- **Fixed:** mapped road lengths were labelled "synthetic". A second field link opened in an already open tab was
+  ignored. A refused link showed "Offline".
+
+## Earlier in this round
 
 - **Identity and redesign:** an original mark and favicon, ink/paper/orange colour system, Archivo, Noto Sans
   Devanagari and JetBrains Mono. A map-first console with a status ticker, a legend in the map footer, a single
@@ -24,16 +43,18 @@ account was used.**
 
 ## Current test status (all run locally on the final commit)
 
-`pytest` 200 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
-`build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` · `tsc` clean · `vitest` 61
-passed · `vite build` OK · e2e: `operator-flow` 22 checks, `offline-flow` 25, `language-mobile-a11y` 22,
-`signin-ui` 13: all PASS.
+`pytest` 235 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
+`tsc` clean · `vitest` 69 passed · `vite build` OK · e2e: `operator-flow` 25 checks, `offline-flow` 25,
+`field-link` 23, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 
 - Road geometry: third-party mapping for one scenario, schematic for the others; nothing is authority-verified.
 - Clearance durations: estimates, not validated against field data.
-- Sign-in: not run against a real Cognito user pool; the public demo runs without it.
+- Sign-in: not run against a real Cognito user pool; the public demo runs without it. Without sign-in, a field
+  link limits what the phone shows but is not a security boundary: the open API is reachable anyway.
+- Terrain: a 30 m surface model; shown as context, not used by the planner.
 - Hindi: no native-speaker domain review; no Kashmiri or Urdu.
 - Planner: a heuristic with a four-candidate shift lookahead, never claimed optimal.
 

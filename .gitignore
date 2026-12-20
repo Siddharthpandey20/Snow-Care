@@ -15,3 +15,4 @@ infra/outputs.json
 *.log
 .DS_Store
 e2e-failure*.png
+.cache/

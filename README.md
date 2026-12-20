@@ -43,6 +43,7 @@ A control room needs answers to six questions:
 - **Compares strategies.** The road-class baseline, SnowCare and plain greedy SnowCare (for reference) replay from identical starting conditions as three parallel branches of an AWS Step Functions workflow. The results are shown as a table, a bar chart, an on-time-access timeline and every clearance order.
 - **Works offline in the field.** Installable PWA with a dedicated phone screen (*Field mode*, `#/field`). A field worker picks a segment and reports blocked / partially passable / passable / unknown, a depth range and whether a machine can pass. No photo, GPS or account needed. Reports queue on the device and sync idempotently when signal returns; failures stay visible. A "roads to check" list puts disputed, unknown and stale roads first.
 - **Shares an operation with a field crew by QR code.** *Share with field crew* creates a link for one operation, labelled with a crew code and valid for 4–72 hours, and shows it as a QR code. The phone opens a road-only view: no medical requirements, decisions or audit history. Only a hash of the key is stored; the key never appears in a URL a server sees; operators can withdraw a link at any time, and reports filed after that stay on the phone instead of being sent another way ([`docs/AUTH.md`](docs/AUTH.md#field-links-share-with-a-field-crew)).
+- **Shows the terrain of each mapped road.** On `kupwara-mapped`, the inspect card shows each road's elevation profile, climb and steepest grade from the Copernicus DEM GLO-30 on AWS Open Data, flagging grades of 10 % or more. It is a 30 m surface model, so this is terrain context: it is not used in the clearance-time estimate, and the card says so ([`docs/DATA.md`](docs/DATA.md#terrain-on-the-mapped-roads-copernicus-dem-glo-30-2026-12-20)).
 - **Speaks the operator's language.** Every screen, form, status, error, confirmation and explanation is available in English and Hindi, and the choice is remembered on the device. Explanations are composed in the browser from the planner's structured output, and a test checks that the English text is identical to the planner's own wording, so the Hindi text describes the same computation. Road and place names stay as entered.
 - **Treats reports as evidence, not commands.** Each segment shows fresh, aging or stale reports and a confidence. Conflicting or contradicting reports flag the segment and block approval of any plan that depends on it until an operator sets the condition with a reason. Unknown stays unknown.
 - **Explains and stress-tests itself.** Reason codes, why each alternative lost, the patient route opened (with its bottleneck), the confidence of the inputs on that route, and a sensitivity check: "KUP-004 ranks first in 8 of 11 tested configurations; snow depth has the largest effect."
@@ -126,6 +127,12 @@ The scenarios were authored to illustrate the trade-off. These are not evidence 
 |---|---|
 | ![Console on 256 mapped road links around Chowkibal, Kralpora and Kupwara; the recommendation is a tertiary road on the way to several villages](docs/images/console-mapped.png) | ![Shift report: summary, approved jobs, machines and patient access, marked as a simulation](docs/images/report.png) |
 
+| Share with a field crew: link and QR code, shown once | The crew's phone: road-only view opened from the link |
+|---|---|
+| ![Share dialog: crew label CREW-1, expiry, the link and its QR code, and the list of links with a Withdraw button](docs/images/share-dialog.png) | ![Phone opened from a field link: banner with crew label and expiry, report form, no medical information](docs/images/field-link-phone.png) |
+
+![Inspect card of a mapped road: elevation profile, climb and descent, steepest grade, with the note that the grade is not used in the time estimate](docs/images/terrain.png)
+
 ## Built on AWS
 
 ```mermaid
@@ -157,7 +164,7 @@ All infrastructure is defined in one AWS SAM template ([`infra/template.yaml`](i
 
 ```bash
 make setup                     # Python venv + npm install
-make test                      # 151 backend tests + scenario check + frontend typecheck and 51 unit tests
+make test                      # 235 backend tests + scenario check + frontend typecheck and 69 unit tests
 make api                       # terminal 1: API on :8000 (in-memory store, in-process comparison)
 make web                       # terminal 2: web app on http://localhost:5173
 python3 scripts/smoke.py http://localhost:8000
@@ -167,14 +174,18 @@ Browser tests against the real API, also run in CI:
 
 - the offline-to-online flow (service worker, IndexedDB queue, reload while offline, idempotent retry, review, resolve, approve, re-send to a new operation)
 - the operator workflows (override, reject, what-if, breakdown and return to service, confirmed approve and complete, inspector, audit reasons, comparison, scenario edits)
+- sharing with a field crew (link and QR code, phone opens a road-only view, offline report attributed to the link, withdraw, refusal shown in both languages)
+- the optional sign-in screens
 - the landing page, the Hindi journey (switch, persist, approve, audit, field report on a phone), 390 px layout, and an [axe-core](https://github.com/dequelabs/axe-core) scan for WCAG 2 A/AA rules on every screen in both languages. An automated scan finds only some accessibility problems; passing it does not prove the interface is accessible.
 
 ```bash
 make api                                   # terminal 1
 (cd frontend && npx vite build && npx vite preview --port 4173)   # terminal 2
 node frontend/e2e/offline-flow.cjs         # 25 checks
-node frontend/e2e/operator-flow.cjs        # 17 checks
-node frontend/e2e/language-mobile-a11y.cjs # 21 checks
+node frontend/e2e/operator-flow.cjs        # 25 checks
+node frontend/e2e/field-link.cjs           # 23 checks
+node frontend/e2e/language-mobile-a11y.cjs # 22 checks
+node frontend/e2e/signin-ui.cjs            # 13 checks
 ```
 
 ## Deploy to AWS
@@ -198,7 +209,7 @@ backend/src/snowcare/store/    in-memory and DynamoDB session stores
 backend/src/snowcare/aws/      Lambda entry points (API, Step Functions tasks)
 backend/src/snowcare/data/     bundled scenarios (generated by scripts/build_scenarios.py)
 backend/tests/                 domain, API, observations, sensitivity, stress, AWS (moto) and ingest tests
-frontend/e2e/                  offline, operator and language/phone/accessibility browser tests (Playwright, axe-core)
+frontend/e2e/                  offline, operator, field-link, sign-in and language/phone/accessibility browser tests (Playwright, axe-core)
 frontend/src/i18n/             English and Hindi messages, typed keys, plurals
 frontend/                      React + TypeScript + Vite + Tailwind + MapLibre + Recharts
 infra/template.yaml            AWS SAM template

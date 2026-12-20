@@ -1,4 +1,7 @@
-# Only for scripts/fetch_overture.py (refreshing the committed road snapshot). Not needed to build or run SnowCare.
+# Only for the data-refresh scripts (fetch_overture.py, fetch_dem.py). Not needed to build or run SnowCare.
 pyarrow>=17
 s3fs>=2024.6
 shapely>=2.0
+# Only for scripts/fetch_dem.py (refreshing the committed terrain extract).
+rasterio>=1.3
+numpy>=1.26

@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import { ageMinutesText, ageText, clockTime, duration, km, num, pct, simTime } from "../lib/format";
 import { segmentLength } from "../lib/geo";
-import type { AccessView, HistoryEvent, Recommendations, RuntimeStatus, Selection, SessionView } from "../lib/types";
+import type { AccessView, HistoryEvent, Recommendations, RuntimeStatus, SegmentTerrain, Selection, SessionView } from "../lib/types";
 import { ConfidenceTag, StatusTag, UrgencyTag } from "./ui";
 
 // ------------------------------------------------------------------ status strip
@@ -282,6 +282,15 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
   const [status, setStatus] = useState<(typeof RESOLVE_STATUSES)[number]>("open");
   const [depth, setDepth] = useState("");
   const [reason, setReason] = useState("");
+  useEffect(() => {
+    if (!selection) return;
+    // Escape closes the card, unless a modal dialog is open: then Escape belongs to the modal.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector('[aria-modal="true"]')) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selection, onClose]);
   if (!selection) return null;
   const sc = session.scenario;
   const factor = sc.parameters.restricted_speed_factor ?? 0.4;
@@ -307,13 +316,14 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
             <Row k={t("insp.roadClass")} v={s.road_class} source={src("road_class")} />
             <Row k={t("insp.width")} v={`${s.width_m} m`} source={src("width_m")} />
             <Row k={t("insp.depth")} v={`${s.snow_depth_m ?? 0} m`} source={src("snow_depth_m")} />
-            <Row k={t("insp.length")} v={km(L)} source={s.length_m ? src("length_m") : t("insp.fromLine")} />
+            <Row k={t("insp.length")} v={km(L)} source={s.length_m || s.attribute_sources?.length_m ? src("length_m") : t("insp.fromLine")} />
             <Row k={t("insp.volume")} v={s.snow_depth_m ? `${num(Math.round(L * s.width_m * s.snow_depth_m))} m³` : "—"} />
             <Row k={t("insp.geometry")} v={tk(`src.${s.geometry_status ?? "synthetic"}`)}
               source={s.geometry_status === "reconstructed" ? t("insp.geomReconstructed") : s.geometry_status === "verified" ? t("insp.geomVerified") : s.geometry_status === "mapped" ? t("insp.geomMapped") : t("insp.geomSynthetic")} />
           </tbody>
         </table>
         {st === "restricted" && <p className="note note-warn text-xs">{t("insp.restrictedNote", { pct: Math.round(factor * 100) })}</p>}
+        {s.terrain && <TerrainBlock terrain={s.terrain} lengthM={L} />}
         {cond && (
           <div className="rounded-[5px] border border-line bg-subtle p-2.5 text-xs" data-testid="segment-condition">
             <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +343,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
                 {cond.conflicting.map((o) => <li key={o.id}>{o.reporter_id}: {tk(`cond.${o.condition}`, o.condition)}, {ageMinutesText(o.age_min)}</li>)}
               </ul>
             )}
-            {cond.resolved && <p className="mt-1">{t("insp.operatorSet", { status: tk(`status.${cond.resolved.status}`, cond.resolved.status), reason: cond.resolved.reason, age: ageText(cond.resolved.resolved_at) })}</p>}
+            {cond.resolved && <p className="mt-1">{t("insp.operatorSet", { status: tk(`status.${cond.resolved.status}`, cond.resolved.status), reason: cond.resolved.reason ?? "—", age: ageText(cond.resolved.resolved_at) })}</p>}
             <p className="mt-1 text-[11px] text-muted">{t("insp.reportsOnRecord", { n: cond.observations })}</p>
           </div>
         )}
@@ -437,5 +447,46 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
       </div>
       {body}
     </div>
+  );
+}
+
+
+export const STEEP_GRADE_PCT = 10;
+const PROFILE_MIN_SPAN_M = 150;
+
+/** Elevation profile and grade along a road, from the elevation model. Terrain context only. */
+function TerrainBlock({ terrain: tr, lengthM }: { terrain: SegmentTerrain; lengthM: number }) {
+  const { t } = useI18n();
+  const w = 280, h = 52, pad = 2;
+  // A fixed minimum vertical span keeps a gentle road from looking like a cliff.
+  const span = Math.max(tr.elev_max_m - tr.elev_min_m, PROFILE_MIN_SPAN_M);
+  const lo = (tr.elev_max_m + tr.elev_min_m - span) / 2, hi = lo + span;
+  const pts = tr.profile_m.map((e, i) => [
+    pad + (i * (w - 2 * pad)) / Math.max(1, tr.profile_m.length - 1),
+    h - pad - ((e - lo) / (hi - lo)) * (h - 2 * pad),
+  ]);
+  const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const steep = tr.max_grade_pct >= STEEP_GRADE_PCT;
+  return (
+    <figure className="border-t border-line pt-2.5 text-xs" data-testid="terrain">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="kpi-label">{t("insp.terrain")}</span>
+        {steep && <span className="tag tag-warn">{t("insp.steep")}</span>}
+      </figcaption>
+      <svg viewBox={`0 0 ${w} ${h}`} className="mt-1.5 h-[52px] w-full" role="img"
+        aria-label={t("insp.profileAria", { from: Math.round(tr.elev_from_m), to: Math.round(tr.elev_to_m), km: (lengthM / 1000).toFixed(1) })}>
+        <polygon points={`${pad},${h - pad} ${line} ${w - pad},${h - pad}`} fill="#e9e8e3" />
+        <polyline points={line} fill="none" stroke="#12171e" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <dl className="mt-1 grid grid-cols-3 gap-x-3 gap-y-0.5">
+        <dt className="text-muted">{t("insp.elevation")}</dt>
+        <dt className="text-muted">{t("insp.climbDescent")}</dt>
+        <dt className="text-muted">{t("insp.maxGrade")}</dt>
+        <dd className="seg">{Math.round(tr.elev_from_m)}→{Math.round(tr.elev_to_m)} m</dd>
+        <dd className="seg">+{Math.round(tr.climb_m)} / −{Math.round(tr.descent_m)} m</dd>
+        <dd className={`seg ${steep ? "font-semibold text-warn" : ""}`}>{tr.max_grade_pct.toFixed(1)} %</dd>
+      </dl>
+      <p className="mt-1.5 text-[11px] text-muted">{t("insp.terrainNote")}</p>
+    </figure>
   );
 }

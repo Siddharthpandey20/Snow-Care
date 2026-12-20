@@ -7,7 +7,7 @@
   "provenance": {
    "road_data_source": "Overture Maps Foundation, release 2026-12-16.0 (s3://overturemaps-us-west-2/release/2026-12-16.0): road lines and junctions as mapped in OpenStreetMap and TomTom data, retrieved 2026-12-20 (data/sources/overture-kupwara.json).",
    "geometry_status": "mapped",
-   "licence": "Roads and localities: ODbL-1.0 (© OpenStreetMap contributors; TomTom; Overture Maps Foundation). Facility positions: CDLA-Permissive-2.0 (Overture places). Scenario assumptions: CC0.",
+   "licence": "Roads and localities: ODbL-1.0 (© OpenStreetMap contributors; TomTom; Overture Maps Foundation). Facility positions: CDLA-Permissive-2.0 (Overture places). Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Scenario assumptions: CC0.",
    "retrieval_date": "2026-12-20",
    "transformations": [
     "Kept drivable classes inside [74.03, 34.455, 74.275, 34.55]; split at Overture connectors",
@@ -17,7 +17,8 @@
     "1 parallel duplicate links dropped (same junctions, length within 5 %)",
     "Village, facility and depot positions snapped to the nearest mapped junction: DEP-KRL 12 m, DEP-KUP 33 m, FAC-DHK 46 m, FAC-SDHK 243 m, VIL-ALS 77 m, VIL-CKB 310 m, VIL-GND 45 m, VIL-GSG 119 m, VIL-HRB 168 m, VIL-HTM 143 m, VIL-MZG 160 m, VIL-NGR 145 m, VIL-PCM 323 m, VIL-SHP 109 m, VIL-WGB 135 m",
     "Road class proxy: trunk→NH, primary→SH, secondary→MDR, tertiary→ODR, unclassified/track→VR",
-    "Road condition, snow depth and clearance width are scenario assumptions by class; the trunk corridor is assumed open"
+    "Road condition, snow depth and clearance width are scenario assumptions by class; the trunk corridor is assumed open",
+    "Terrain per road from Copernicus DEM GLO-30 Public, tile Copernicus_DSM_COG_10_N34_00_E074_00_DEM, from the AWS Open Data registry (s3://copernicus-dem-30m), Copernicus DEM 2021 release (Bilinear samples every 30 m along each road line; 90 m running median; steepest grade over 150 m; profile of 16 evenly spaced points. A 30 m surface model (includes trees and buildings): terrain context, not the road's engineered profile.)"
    ],
    "medical_data": "Synthetic medical-access requirements at mapped village locations. No real patients, names or records.",
    "disclaimer": "Road lines are third-party mapping (OpenStreetMap contributors and TomTom), not a road-authority dataset and not field-verified; some village roads may be missing or misclassified. Which roads are blocked, snow depths, machines and every medical requirement are assumptions. Outcomes are simulations, not predictions."
@@ -1710,6 +1711,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1993.0,
+    "elev_to_m": 2007.6,
+    "elev_min_m": 1983.6,
+    "elev_max_m": 2012.3,
+    "climb_m": 37.4,
+    "descent_m": 22.9,
+    "max_grade_pct": 7.4,
+    "profile_m": [
+     1993,
+     1996,
+     1990,
+     1987,
+     1984,
+     1988,
+     1993,
+     1994,
+     1996,
+     2004,
+     2005,
+     2010,
+     2006,
+     2011,
+     2012,
+     2008
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -1995,6 +2024,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1969.0,
+    "elev_to_m": 1991.1,
+    "elev_min_m": 1968.2,
+    "elev_max_m": 2003.4,
+    "climb_m": 57.3,
+    "descent_m": 35.2,
+    "max_grade_pct": 11.2,
+    "profile_m": [
+     1969,
+     1972,
+     1976,
+     1978,
+     1982,
+     1988,
+     1991,
+     2003,
+     1995,
+     1993,
+     1983,
+     1978,
+     1969,
+     1978,
+     1988,
+     1991
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -2040,6 +2097,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 2006.7,
+    "elev_to_m": 2006.7,
+    "elev_min_m": 2006.7,
+    "elev_max_m": 2006.7,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007,
+     2007
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -2077,6 +2162,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 2008.3,
+    "elev_to_m": 2000.2,
+    "elev_min_m": 2000.2,
+    "elev_max_m": 2008.3,
+    "climb_m": 0.0,
+    "descent_m": 8.1,
+    "max_grade_pct": 7.8,
+    "profile_m": [
+     2008,
+     2008,
+     2005,
+     2005,
+     2005,
+     2005,
+     2001,
+     2001,
+     2001,
+     2001,
+     2000,
+     2000,
+     2000,
+     2000,
+     2000,
+     2000
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -3306,6 +3419,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 2012.1,
+    "elev_to_m": 1920.1,
+    "elev_min_m": 1920.1,
+    "elev_max_m": 2123.2,
+    "climb_m": 133.8,
+    "descent_m": 225.9,
+    "max_grade_pct": 19.4,
+    "profile_m": [
+     2012,
+     2036,
+     2077,
+     2085,
+     2107,
+     2120,
+     2110,
+     2098,
+     2085,
+     2071,
+     2027,
+     1996,
+     1979,
+     1960,
+     1938,
+     1920
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -3347,6 +3488,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 2004.2,
+    "elev_to_m": 1999.5,
+    "elev_min_m": 1999.5,
+    "elev_max_m": 2004.2,
+    "climb_m": 0.0,
+    "descent_m": 4.7,
+    "max_grade_pct": 7.2,
+    "profile_m": [
+     2004,
+     2004,
+     2004,
+     2001,
+     2001,
+     2001,
+     2001,
+     2001,
+     1999,
+     1999,
+     1999,
+     1999,
+     1999,
+     1999,
+     1999,
+     1999
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -4136,6 +4305,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1998.2,
+    "elev_to_m": 1919.0,
+    "elev_min_m": 1902.7,
+    "elev_max_m": 1998.2,
+    "climb_m": 52.1,
+    "descent_m": 131.3,
+    "max_grade_pct": 7.6,
+    "profile_m": [
+     1998,
+     1985,
+     1975,
+     1965,
+     1958,
+     1945,
+     1938,
+     1931,
+     1921,
+     1940,
+     1929,
+     1916,
+     1903,
+     1909,
+     1915,
+     1919
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -4353,6 +4550,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1920.6,
+    "elev_to_m": 1971.8,
+    "elev_min_m": 1912.7,
+    "elev_max_m": 1971.8,
+    "climb_m": 68.7,
+    "descent_m": 17.5,
+    "max_grade_pct": 6.6,
+    "profile_m": [
+     1921,
+     1918,
+     1913,
+     1918,
+     1921,
+     1919,
+     1928,
+     1930,
+     1931,
+     1933,
+     1935,
+     1941,
+     1947,
+     1953,
+     1961,
+     1972
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -5522,6 +5747,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 2089.4,
+    "elev_to_m": 1885.2,
+    "elev_min_m": 1885.2,
+    "elev_max_m": 2098.3,
+    "climb_m": 16.0,
+    "descent_m": 220.2,
+    "max_grade_pct": 26.4,
+    "profile_m": [
+     2089,
+     2094,
+     2080,
+     2078,
+     2068,
+     2055,
+     2046,
+     2038,
+     2017,
+     1973,
+     1950,
+     1934,
+     1913,
+     1902,
+     1895,
+     1885
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -6255,6 +6508,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 2102.2,
+    "elev_to_m": 1916.2,
+    "elev_min_m": 1912.0,
+    "elev_max_m": 2102.2,
+    "climb_m": 13.1,
+    "descent_m": 199.1,
+    "max_grade_pct": 18.6,
+    "profile_m": [
+     2102,
+     2093,
+     2081,
+     2069,
+     2048,
+     2036,
+     2012,
+     1998,
+     2002,
+     1994,
+     1985,
+     1972,
+     1947,
+     1930,
+     1918,
+     1916
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -7000,6 +7281,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 2164.0,
+    "elev_to_m": 1893.2,
+    "elev_min_m": 1893.2,
+    "elev_max_m": 2164.0,
+    "climb_m": 0.0,
+    "descent_m": 270.8,
+    "max_grade_pct": 15.0,
+    "profile_m": [
+     2164,
+     2140,
+     2115,
+     2094,
+     2073,
+     2060,
+     2038,
+     2020,
+     1995,
+     1982,
+     1973,
+     1962,
+     1944,
+     1928,
+     1913,
+     1893
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -7825,6 +8134,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1918.6,
+    "elev_to_m": 1962.0,
+    "elev_min_m": 1918.6,
+    "elev_max_m": 2008.6,
+    "climb_m": 91.1,
+    "descent_m": 47.7,
+    "max_grade_pct": 10.6,
+    "profile_m": [
+     1919,
+     1929,
+     1943,
+     1953,
+     1961,
+     1978,
+     1990,
+     1994,
+     2009,
+     2003,
+     1993,
+     1988,
+     1981,
+     1968,
+     1968,
+     1962
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -8262,6 +8599,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1960.6,
+    "elev_to_m": 1953.1,
+    "elev_min_m": 1948.0,
+    "elev_max_m": 1961.8,
+    "climb_m": 21.6,
+    "descent_m": 29.1,
+    "max_grade_pct": 4.7,
+    "profile_m": [
+     1961,
+     1958,
+     1959,
+     1960,
+     1960,
+     1959,
+     1953,
+     1954,
+     1957,
+     1954,
+     1949,
+     1951,
+     1953,
+     1955,
+     1953,
+     1953
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -8579,6 +8944,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1912.2,
+    "elev_to_m": 1960.4,
+    "elev_min_m": 1910.7,
+    "elev_max_m": 1960.4,
+    "climb_m": 51.2,
+    "descent_m": 3.0,
+    "max_grade_pct": 6.6,
+    "profile_m": [
+     1912,
+     1911,
+     1915,
+     1921,
+     1924,
+     1925,
+     1925,
+     1923,
+     1927,
+     1935,
+     1939,
+     1946,
+     1948,
+     1955,
+     1959,
+     1960
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -8884,6 +9277,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1953.3,
+    "elev_to_m": 1920.5,
+    "elev_min_m": 1920.5,
+    "elev_max_m": 1993.9,
+    "climb_m": 40.5,
+    "descent_m": 73.4,
+    "max_grade_pct": 13.6,
+    "profile_m": [
+     1953,
+     1956,
+     1959,
+     1965,
+     1973,
+     1981,
+     1990,
+     1992,
+     1993,
+     1983,
+     1975,
+     1973,
+     1958,
+     1949,
+     1933,
+     1920
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -8957,6 +9378,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1920.4,
+    "elev_to_m": 1939.3,
+    "elev_min_m": 1920.4,
+    "elev_max_m": 1939.3,
+    "climb_m": 18.9,
+    "descent_m": 0.0,
+    "max_grade_pct": 5.0,
+    "profile_m": [
+     1920,
+     1921,
+     1922,
+     1927,
+     1927,
+     1929,
+     1929,
+     1930,
+     1932,
+     1933,
+     1934,
+     1935,
+     1936,
+     1938,
+     1939,
+     1939
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -9226,6 +9675,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1918.1,
+    "elev_to_m": 1871.6,
+    "elev_min_m": 1871.6,
+    "elev_max_m": 1918.1,
+    "climb_m": 0.0,
+    "descent_m": 46.5,
+    "max_grade_pct": 8.6,
+    "profile_m": [
+     1918,
+     1912,
+     1908,
+     1900,
+     1895,
+     1894,
+     1892,
+     1889,
+     1886,
+     1885,
+     1878,
+     1877,
+     1875,
+     1873,
+     1872,
+     1872
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -10031,6 +10508,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1810.0,
+    "elev_to_m": 1915.7,
+    "elev_min_m": 1810.0,
+    "elev_max_m": 1915.7,
+    "climb_m": 118.5,
+    "descent_m": 12.9,
+    "max_grade_pct": 9.4,
+    "profile_m": [
+     1810,
+     1815,
+     1816,
+     1827,
+     1835,
+     1842,
+     1847,
+     1859,
+     1852,
+     1860,
+     1869,
+     1879,
+     1894,
+     1911,
+     1907,
+     1916
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -10076,6 +10581,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1942.3,
+    "elev_to_m": 1952.8,
+    "elev_min_m": 1942.3,
+    "elev_max_m": 1952.8,
+    "climb_m": 10.5,
+    "descent_m": 0.0,
+    "max_grade_pct": 5.6,
+    "profile_m": [
+     1942,
+     1945,
+     1945,
+     1947,
+     1947,
+     1948,
+     1951,
+     1951,
+     1951,
+     1951,
+     1951,
+     1951,
+     1951,
+     1952,
+     1952,
+     1953
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -10197,6 +10730,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1940.4,
+    "elev_to_m": 1912.6,
+    "elev_min_m": 1912.6,
+    "elev_max_m": 1940.5,
+    "climb_m": 0.5,
+    "descent_m": 28.4,
+    "max_grade_pct": 5.2,
+    "profile_m": [
+     1940,
+     1940,
+     1939,
+     1938,
+     1935,
+     1933,
+     1934,
+     1931,
+     1926,
+     1925,
+     1921,
+     1918,
+     1916,
+     1915,
+     1914,
+     1913
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -10330,6 +10891,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1919.1,
+    "elev_to_m": 1928.0,
+    "elev_min_m": 1919.1,
+    "elev_max_m": 1931.2,
+    "climb_m": 12.1,
+    "descent_m": 3.2,
+    "max_grade_pct": 4.4,
+    "profile_m": [
+     1919,
+     1919,
+     1925,
+     1925,
+     1925,
+     1926,
+     1926,
+     1928,
+     1929,
+     1930,
+     1930,
+     1931,
+     1931,
+     1931,
+     1928,
+     1928
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -10615,6 +11204,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1927.6,
+    "elev_to_m": 1881.1,
+    "elev_min_m": 1881.1,
+    "elev_max_m": 1927.6,
+    "climb_m": 0.7,
+    "descent_m": 47.2,
+    "max_grade_pct": 5.1,
+    "profile_m": [
+     1928,
+     1924,
+     1922,
+     1916,
+     1914,
+     1910,
+     1905,
+     1902,
+     1900,
+     1897,
+     1894,
+     1893,
+     1887,
+     1883,
+     1883,
+     1881
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -11220,6 +11837,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1886.0,
+    "elev_to_m": 1928.6,
+    "elev_min_m": 1886.0,
+    "elev_max_m": 1934.8,
+    "climb_m": 50.1,
+    "descent_m": 7.5,
+    "max_grade_pct": 4.6,
+    "profile_m": [
+     1886,
+     1889,
+     1893,
+     1895,
+     1900,
+     1905,
+     1910,
+     1915,
+     1917,
+     1923,
+     1927,
+     1932,
+     1934,
+     1934,
+     1934,
+     1929
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -11337,6 +11982,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1868.6,
+    "elev_to_m": 1871.1,
+    "elev_min_m": 1868.6,
+    "elev_max_m": 1871.1,
+    "climb_m": 2.8,
+    "descent_m": 0.3,
+    "max_grade_pct": 1.5,
+    "profile_m": [
+     1869,
+     1870,
+     1870,
+     1870,
+     1870,
+     1870,
+     1870,
+     1871,
+     1871,
+     1871,
+     1871,
+     1871,
+     1871,
+     1871,
+     1871,
+     1871
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -11598,6 +12271,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1871.0,
+    "elev_to_m": 1832.3,
+    "elev_min_m": 1832.2,
+    "elev_max_m": 1871.0,
+    "climb_m": 3.9,
+    "descent_m": 42.6,
+    "max_grade_pct": 6.3,
+    "profile_m": [
+     1871,
+     1869,
+     1866,
+     1863,
+     1859,
+     1856,
+     1854,
+     1853,
+     1850,
+     1852,
+     1845,
+     1843,
+     1842,
+     1840,
+     1833,
+     1832
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -11699,6 +12400,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1914.1,
+    "elev_to_m": 1903.5,
+    "elev_min_m": 1903.5,
+    "elev_max_m": 1917.0,
+    "climb_m": 4.7,
+    "descent_m": 15.3,
+    "max_grade_pct": 5.2,
+    "profile_m": [
+     1914,
+     1915,
+     1915,
+     1917,
+     1917,
+     1915,
+     1912,
+     1911,
+     1909,
+     1909,
+     1909,
+     1911,
+     1910,
+     1905,
+     1904,
+     1904
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -12000,6 +12729,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1912.6,
+    "elev_to_m": 1895.5,
+    "elev_min_m": 1894.5,
+    "elev_max_m": 1912.6,
+    "climb_m": 9.1,
+    "descent_m": 26.3,
+    "max_grade_pct": 7.7,
+    "profile_m": [
+     1913,
+     1912,
+     1904,
+     1900,
+     1903,
+     1900,
+     1897,
+     1899,
+     1903,
+     1902,
+     1902,
+     1900,
+     1897,
+     1895,
+     1895,
+     1895
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -12029,6 +12786,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1862.1,
+    "elev_to_m": 1866.1,
+    "elev_min_m": 1859.7,
+    "elev_max_m": 1866.1,
+    "climb_m": 6.4,
+    "descent_m": 2.4,
+    "max_grade_pct": 2.7,
+    "profile_m": [
+     1862,
+     1862,
+     1862,
+     1862,
+     1860,
+     1860,
+     1860,
+     1860,
+     1860,
+     1864,
+     1864,
+     1864,
+     1866,
+     1866,
+     1866,
+     1866
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -12254,6 +13039,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1863.6,
+    "elev_to_m": 1862.3,
+    "elev_min_m": 1862.2,
+    "elev_max_m": 1867.7,
+    "climb_m": 6.1,
+    "descent_m": 7.4,
+    "max_grade_pct": 3.7,
+    "profile_m": [
+     1864,
+     1865,
+     1865,
+     1864,
+     1864,
+     1864,
+     1866,
+     1865,
+     1865,
+     1867,
+     1867,
+     1868,
+     1868,
+     1863,
+     1862,
+     1862
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -12291,6 +13104,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1911.7,
+    "elev_to_m": 1904.0,
+    "elev_min_m": 1904.0,
+    "elev_max_m": 1911.7,
+    "climb_m": 0.0,
+    "descent_m": 7.7,
+    "max_grade_pct": 4.7,
+    "profile_m": [
+     1912,
+     1912,
+     1911,
+     1911,
+     1910,
+     1910,
+     1910,
+     1908,
+     1908,
+     1906,
+     1906,
+     1906,
+     1905,
+     1905,
+     1904,
+     1904
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -12676,6 +13517,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1844.0,
+    "elev_to_m": 1911.2,
+    "elev_min_m": 1836.3,
+    "elev_max_m": 1911.2,
+    "climb_m": 81.7,
+    "descent_m": 14.5,
+    "max_grade_pct": 15.6,
+    "profile_m": [
+     1844,
+     1840,
+     1837,
+     1839,
+     1843,
+     1846,
+     1849,
+     1847,
+     1853,
+     1854,
+     1861,
+     1858,
+     1865,
+     1884,
+     1901,
+     1911
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -12869,6 +13738,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1924.5,
+    "elev_to_m": 1892.0,
+    "elev_min_m": 1887.7,
+    "elev_max_m": 1924.6,
+    "climb_m": 5.7,
+    "descent_m": 38.1,
+    "max_grade_pct": 11.3,
+    "profile_m": [
+     1924,
+     1925,
+     1919,
+     1915,
+     1902,
+     1903,
+     1902,
+     1896,
+     1893,
+     1891,
+     1890,
+     1889,
+     1888,
+     1889,
+     1893,
+     1892
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -13170,6 +14067,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1809.2,
+    "elev_to_m": 1891.0,
+    "elev_min_m": 1809.2,
+    "elev_max_m": 1895.5,
+    "climb_m": 90.0,
+    "descent_m": 8.3,
+    "max_grade_pct": 8.3,
+    "profile_m": [
+     1809,
+     1815,
+     1818,
+     1821,
+     1826,
+     1832,
+     1839,
+     1843,
+     1853,
+     1855,
+     1862,
+     1867,
+     1878,
+     1895,
+     1894,
+     1891
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -13351,6 +14276,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1903.4,
+    "elev_to_m": 1844.2,
+    "elev_min_m": 1844.2,
+    "elev_max_m": 1903.4,
+    "climb_m": 0.0,
+    "descent_m": 59.2,
+    "max_grade_pct": 6.9,
+    "profile_m": [
+     1903,
+     1901,
+     1899,
+     1894,
+     1892,
+     1889,
+     1887,
+     1883,
+     1876,
+     1872,
+     1869,
+     1863,
+     1860,
+     1851,
+     1849,
+     1844
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -13692,6 +14645,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1984.6,
+    "elev_to_m": 1922.5,
+    "elev_min_m": 1914.8,
+    "elev_max_m": 1984.6,
+    "climb_m": 8.5,
+    "descent_m": 70.7,
+    "max_grade_pct": 8.5,
+    "profile_m": [
+     1985,
+     1980,
+     1973,
+     1968,
+     1962,
+     1960,
+     1956,
+     1945,
+     1938,
+     1935,
+     1928,
+     1928,
+     1919,
+     1917,
+     1916,
+     1922
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -13897,6 +14878,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1862.5,
+    "elev_to_m": 1880.2,
+    "elev_min_m": 1860.1,
+    "elev_max_m": 1880.2,
+    "climb_m": 20.1,
+    "descent_m": 2.5,
+    "max_grade_pct": 6.9,
+    "profile_m": [
+     1863,
+     1861,
+     1860,
+     1860,
+     1861,
+     1863,
+     1864,
+     1865,
+     1866,
+     1871,
+     1873,
+     1876,
+     1878,
+     1879,
+     1880,
+     1880
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -14126,6 +15135,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1881.8,
+    "elev_to_m": 1882.9,
+    "elev_min_m": 1879.6,
+    "elev_max_m": 1887.3,
+    "climb_m": 10.9,
+    "descent_m": 9.8,
+    "max_grade_pct": 3.6,
+    "profile_m": [
+     1882,
+     1884,
+     1887,
+     1887,
+     1886,
+     1885,
+     1884,
+     1883,
+     1880,
+     1880,
+     1883,
+     1885,
+     1883,
+     1883,
+     1883,
+     1883
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -14451,6 +15488,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1853.1,
+    "elev_to_m": 1880.1,
+    "elev_min_m": 1853.1,
+    "elev_max_m": 1880.1,
+    "climb_m": 30.6,
+    "descent_m": 3.6,
+    "max_grade_pct": 3.9,
+    "profile_m": [
+     1853,
+     1855,
+     1857,
+     1860,
+     1862,
+     1864,
+     1866,
+     1863,
+     1864,
+     1867,
+     1871,
+     1873,
+     1875,
+     1876,
+     1877,
+     1880
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -14680,6 +15745,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1914.2,
+    "elev_to_m": 1883.3,
+    "elev_min_m": 1883.2,
+    "elev_max_m": 1914.2,
+    "climb_m": 0.2,
+    "descent_m": 31.0,
+    "max_grade_pct": 6.2,
+    "profile_m": [
+     1914,
+     1911,
+     1908,
+     1905,
+     1902,
+     1901,
+     1897,
+     1894,
+     1893,
+     1892,
+     1890,
+     1889,
+     1887,
+     1883,
+     1883,
+     1883
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -14749,6 +15842,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1883.9,
+    "elev_to_m": 1883.6,
+    "elev_min_m": 1883.1,
+    "elev_max_m": 1883.9,
+    "climb_m": 0.5,
+    "descent_m": 0.9,
+    "max_grade_pct": 0.3,
+    "profile_m": [
+     1884,
+     1884,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1884,
+     1884
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -15118,6 +16239,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1844.6,
+    "elev_to_m": 1856.3,
+    "elev_min_m": 1844.6,
+    "elev_max_m": 1861.3,
+    "climb_m": 18.6,
+    "descent_m": 6.9,
+    "max_grade_pct": 3.3,
+    "profile_m": [
+     1845,
+     1846,
+     1846,
+     1846,
+     1846,
+     1847,
+     1848,
+     1848,
+     1852,
+     1852,
+     1854,
+     1856,
+     1858,
+     1859,
+     1861,
+     1856
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -15151,6 +16300,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1883.0,
+    "elev_to_m": 1883.0,
+    "elev_min_m": 1883.0,
+    "elev_max_m": 1883.0,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883,
+     1883
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -15352,6 +16529,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1847.8,
+    "elev_to_m": 1882.5,
+    "elev_min_m": 1847.8,
+    "elev_max_m": 1882.8,
+    "climb_m": 35.0,
+    "descent_m": 0.2,
+    "max_grade_pct": 4.3,
+    "profile_m": [
+     1848,
+     1852,
+     1853,
+     1854,
+     1858,
+     1861,
+     1863,
+     1864,
+     1866,
+     1867,
+     1871,
+     1874,
+     1875,
+     1877,
+     1882,
+     1883
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -15413,6 +16618,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1832.8,
+    "elev_to_m": 1832.4,
+    "elev_min_m": 1832.4,
+    "elev_max_m": 1835.6,
+    "climb_m": 2.7,
+    "descent_m": 3.2,
+    "max_grade_pct": 1.5,
+    "profile_m": [
+     1833,
+     1833,
+     1833,
+     1833,
+     1836,
+     1836,
+     1836,
+     1836,
+     1836,
+     1836,
+     1835,
+     1835,
+     1833,
+     1833,
+     1832,
+     1832
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -15638,6 +16871,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1832.3,
+    "elev_to_m": 1788.1,
+    "elev_min_m": 1788.1,
+    "elev_max_m": 1832.9,
+    "climb_m": 6.2,
+    "descent_m": 50.4,
+    "max_grade_pct": 6.4,
+    "profile_m": [
+     1832,
+     1830,
+     1828,
+     1820,
+     1815,
+     1814,
+     1815,
+     1812,
+     1808,
+     1812,
+     1803,
+     1800,
+     1799,
+     1791,
+     1789,
+     1788
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -15871,6 +17132,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1833.1,
+    "elev_to_m": 1790.9,
+    "elev_min_m": 1790.6,
+    "elev_max_m": 1833.1,
+    "climb_m": 2.1,
+    "descent_m": 44.3,
+    "max_grade_pct": 4.9,
+    "profile_m": [
+     1833,
+     1829,
+     1825,
+     1820,
+     1817,
+     1814,
+     1811,
+     1809,
+     1805,
+     1802,
+     1800,
+     1796,
+     1794,
+     1791,
+     1792,
+     1791
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16092,6 +17381,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1843.8,
+    "elev_to_m": 1789.4,
+    "elev_min_m": 1789.4,
+    "elev_max_m": 1843.8,
+    "climb_m": 0.1,
+    "descent_m": 54.4,
+    "max_grade_pct": 9.8,
+    "profile_m": [
+     1844,
+     1843,
+     1837,
+     1833,
+     1828,
+     1821,
+     1811,
+     1804,
+     1802,
+     1801,
+     1799,
+     1798,
+     1796,
+     1794,
+     1792,
+     1789
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16257,6 +17574,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1808.9,
+    "elev_to_m": 1788.7,
+    "elev_min_m": 1788.7,
+    "elev_max_m": 1808.9,
+    "climb_m": 1.7,
+    "descent_m": 21.9,
+    "max_grade_pct": 3.2,
+    "profile_m": [
+     1809,
+     1805,
+     1804,
+     1804,
+     1802,
+     1802,
+     1798,
+     1797,
+     1796,
+     1796,
+     1797,
+     1794,
+     1792,
+     1792,
+     1789,
+     1789
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16322,6 +17667,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1852.5,
+    "elev_to_m": 1844.1,
+    "elev_min_m": 1844.1,
+    "elev_max_m": 1852.5,
+    "climb_m": 0.0,
+    "descent_m": 8.3,
+    "max_grade_pct": 5.1,
+    "profile_m": [
+     1852,
+     1852,
+     1852,
+     1852,
+     1852,
+     1852,
+     1850,
+     1850,
+     1849,
+     1849,
+     1845,
+     1845,
+     1844,
+     1844,
+     1844,
+     1844
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16499,6 +17872,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1843.6,
+    "elev_to_m": 1798.8,
+    "elev_min_m": 1798.8,
+    "elev_max_m": 1843.6,
+    "climb_m": 0.3,
+    "descent_m": 45.0,
+    "max_grade_pct": 7.6,
+    "profile_m": [
+     1844,
+     1839,
+     1832,
+     1830,
+     1830,
+     1827,
+     1824,
+     1822,
+     1819,
+     1817,
+     1815,
+     1811,
+     1807,
+     1802,
+     1801,
+     1799
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16596,6 +17997,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1849.2,
+    "elev_to_m": 1853.3,
+    "elev_min_m": 1843.8,
+    "elev_max_m": 1853.3,
+    "climb_m": 9.6,
+    "descent_m": 5.6,
+    "max_grade_pct": 4.5,
+    "profile_m": [
+     1849,
+     1849,
+     1849,
+     1847,
+     1846,
+     1846,
+     1846,
+     1846,
+     1844,
+     1844,
+     1845,
+     1850,
+     1851,
+     1852,
+     1853,
+     1853
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16661,6 +18090,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1847.3,
+    "elev_to_m": 1849.3,
+    "elev_min_m": 1845.8,
+    "elev_max_m": 1849.6,
+    "climb_m": 4.0,
+    "descent_m": 2.1,
+    "max_grade_pct": 2.6,
+    "profile_m": [
+     1847,
+     1847,
+     1846,
+     1846,
+     1846,
+     1847,
+     1848,
+     1850,
+     1850,
+     1850,
+     1849,
+     1849,
+     1849,
+     1849,
+     1849,
+     1849
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16758,6 +18215,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1847.2,
+    "elev_to_m": 1840.9,
+    "elev_min_m": 1840.9,
+    "elev_max_m": 1848.3,
+    "climb_m": 1.5,
+    "descent_m": 7.8,
+    "max_grade_pct": 2.8,
+    "profile_m": [
+     1847,
+     1847,
+     1848,
+     1847,
+     1845,
+     1845,
+     1845,
+     1844,
+     1843,
+     1843,
+     1843,
+     1843,
+     1842,
+     1841,
+     1841,
+     1841
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16807,6 +18292,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1848.9,
+    "elev_to_m": 1840.3,
+    "elev_min_m": 1840.3,
+    "elev_max_m": 1849.6,
+    "climb_m": 0.6,
+    "descent_m": 9.3,
+    "max_grade_pct": 4.2,
+    "profile_m": [
+     1849,
+     1849,
+     1849,
+     1850,
+     1850,
+     1848,
+     1848,
+     1847,
+     1847,
+     1846,
+     1846,
+     1846,
+     1845,
+     1841,
+     1841,
+     1840
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16852,6 +18365,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1789.5,
+    "elev_to_m": 1789.7,
+    "elev_min_m": 1789.4,
+    "elev_max_m": 1789.7,
+    "climb_m": 0.3,
+    "descent_m": 0.1,
+    "max_grade_pct": 0.1,
+    "profile_m": [
+     1790,
+     1790,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1790,
+     1790
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16889,6 +18430,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1840.5,
+    "elev_to_m": 1840.7,
+    "elev_min_m": 1840.1,
+    "elev_max_m": 1840.7,
+    "climb_m": 0.5,
+    "descent_m": 0.3,
+    "max_grade_pct": 0.2,
+    "profile_m": [
+     1840,
+     1840,
+     1840,
+     1840,
+     1840,
+     1840,
+     1840,
+     1840,
+     1841,
+     1841,
+     1841,
+     1841,
+     1841,
+     1841,
+     1841,
+     1841
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -16982,6 +18551,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1841.0,
+    "elev_to_m": 1837.4,
+    "elev_min_m": 1837.4,
+    "elev_max_m": 1841.0,
+    "climb_m": 0.0,
+    "descent_m": 3.7,
+    "max_grade_pct": 2.3,
+    "profile_m": [
+     1841,
+     1841,
+     1841,
+     1841,
+     1841,
+     1841,
+     1840,
+     1840,
+     1839,
+     1839,
+     1838,
+     1838,
+     1837,
+     1837,
+     1837,
+     1837
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -17119,6 +18716,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1840.0,
+    "elev_to_m": 1826.0,
+    "elev_min_m": 1826.0,
+    "elev_max_m": 1841.8,
+    "climb_m": 1.7,
+    "descent_m": 15.8,
+    "max_grade_pct": 5.5,
+    "profile_m": [
+     1840,
+     1841,
+     1842,
+     1840,
+     1839,
+     1834,
+     1834,
+     1833,
+     1832,
+     1831,
+     1830,
+     1829,
+     1828,
+     1828,
+     1827,
+     1826
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -17308,6 +18933,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1804.8,
+    "elev_to_m": 1839.9,
+    "elev_min_m": 1803.6,
+    "elev_max_m": 1839.9,
+    "climb_m": 36.6,
+    "descent_m": 1.5,
+    "max_grade_pct": 3.9,
+    "profile_m": [
+     1805,
+     1804,
+     1805,
+     1807,
+     1810,
+     1814,
+     1817,
+     1821,
+     1823,
+     1826,
+     1829,
+     1832,
+     1834,
+     1836,
+     1837,
+     1840
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -17377,6 +19030,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1790.6,
+    "elev_to_m": 1781.6,
+    "elev_min_m": 1781.6,
+    "elev_max_m": 1790.6,
+    "climb_m": 0.0,
+    "descent_m": 9.0,
+    "max_grade_pct": 5.1,
+    "profile_m": [
+     1791,
+     1790,
+     1790,
+     1790,
+     1790,
+     1790,
+     1788,
+     1787,
+     1787,
+     1786,
+     1784,
+     1784,
+     1782,
+     1782,
+     1782,
+     1782
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -17430,6 +19111,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1836.9,
+    "elev_to_m": 1839.9,
+    "elev_min_m": 1836.9,
+    "elev_max_m": 1839.9,
+    "climb_m": 3.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 3.3,
+    "profile_m": [
+     1837,
+     1837,
+     1837,
+     1837,
+     1837,
+     1837,
+     1837,
+     1837,
+     1839,
+     1839,
+     1839,
+     1839,
+     1839,
+     1840,
+     1840,
+     1840
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -17683,6 +19392,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1841.3,
+    "elev_to_m": 1826.1,
+    "elev_min_m": 1826.0,
+    "elev_max_m": 1848.8,
+    "climb_m": 16.5,
+    "descent_m": 31.7,
+    "max_grade_pct": 6.3,
+    "profile_m": [
+     1841,
+     1845,
+     1844,
+     1845,
+     1849,
+     1843,
+     1839,
+     1836,
+     1837,
+     1839,
+     1840,
+     1836,
+     1836,
+     1832,
+     1826,
+     1826
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -17960,6 +19697,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1825.6,
+    "elev_to_m": 1836.0,
+    "elev_min_m": 1825.3,
+    "elev_max_m": 1836.0,
+    "climb_m": 13.6,
+    "descent_m": 3.2,
+    "max_grade_pct": 4.1,
+    "profile_m": [
+     1826,
+     1825,
+     1830,
+     1832,
+     1832,
+     1831,
+     1831,
+     1831,
+     1830,
+     1830,
+     1830,
+     1834,
+     1834,
+     1835,
+     1835,
+     1836
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -18041,6 +19806,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1827.2,
+    "elev_to_m": 1855.3,
+    "elev_min_m": 1827.2,
+    "elev_max_m": 1855.3,
+    "climb_m": 28.1,
+    "descent_m": 0.0,
+    "max_grade_pct": 9.4,
+    "profile_m": [
+     1827,
+     1828,
+     1830,
+     1831,
+     1832,
+     1836,
+     1842,
+     1844,
+     1847,
+     1848,
+     1849,
+     1850,
+     1852,
+     1853,
+     1855,
+     1855
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -18378,6 +20171,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1828.1,
+    "elev_to_m": 1925.1,
+    "elev_min_m": 1828.1,
+    "elev_max_m": 1925.1,
+    "climb_m": 99.3,
+    "descent_m": 2.3,
+    "max_grade_pct": 10.0,
+    "profile_m": [
+     1828,
+     1833,
+     1842,
+     1851,
+     1854,
+     1862,
+     1873,
+     1878,
+     1881,
+     1885,
+     1894,
+     1896,
+     1906,
+     1920,
+     1923,
+     1925
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -18487,6 +20308,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1809.2,
+    "elev_to_m": 1825.6,
+    "elev_min_m": 1809.2,
+    "elev_max_m": 1825.6,
+    "climb_m": 18.2,
+    "descent_m": 1.8,
+    "max_grade_pct": 3.3,
+    "profile_m": [
+     1809,
+     1811,
+     1813,
+     1812,
+     1812,
+     1813,
+     1815,
+     1815,
+     1815,
+     1818,
+     1821,
+     1821,
+     1821,
+     1823,
+     1825,
+     1826
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -18556,6 +20405,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1780.8,
+    "elev_to_m": 1781.7,
+    "elev_min_m": 1780.3,
+    "elev_max_m": 1781.7,
+    "climb_m": 1.4,
+    "descent_m": 0.5,
+    "max_grade_pct": 0.6,
+    "profile_m": [
+     1781,
+     1781,
+     1780,
+     1780,
+     1780,
+     1780,
+     1780,
+     1780,
+     1780,
+     1781,
+     1781,
+     1781,
+     1782,
+     1782,
+     1782,
+     1782
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -18685,6 +20562,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1781.6,
+    "elev_to_m": 1776.1,
+    "elev_min_m": 1775.6,
+    "elev_max_m": 1781.6,
+    "climb_m": 5.3,
+    "descent_m": 10.7,
+    "max_grade_pct": 2.9,
+    "profile_m": [
+     1782,
+     1780,
+     1778,
+     1777,
+     1776,
+     1778,
+     1778,
+     1777,
+     1778,
+     1779,
+     1778,
+     1778,
+     1777,
+     1776,
+     1778,
+     1776
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -18750,6 +20655,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1790.9,
+    "elev_to_m": 1797.5,
+    "elev_min_m": 1790.9,
+    "elev_max_m": 1797.5,
+    "climb_m": 6.7,
+    "descent_m": 0.0,
+    "max_grade_pct": 4.0,
+    "profile_m": [
+     1791,
+     1791,
+     1792,
+     1792,
+     1793,
+     1793,
+     1793,
+     1793,
+     1793,
+     1794,
+     1794,
+     1794,
+     1797,
+     1797,
+     1798,
+     1798
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -18939,6 +20872,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1799.3,
+    "elev_to_m": 1778.5,
+    "elev_min_m": 1772.6,
+    "elev_max_m": 1803.3,
+    "climb_m": 10.6,
+    "descent_m": 31.4,
+    "max_grade_pct": 4.3,
+    "profile_m": [
+     1799,
+     1803,
+     1803,
+     1801,
+     1794,
+     1792,
+     1789,
+     1786,
+     1783,
+     1777,
+     1776,
+     1775,
+     1774,
+     1773,
+     1775,
+     1779
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -19248,6 +21209,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1783.7,
+    "elev_to_m": 1801.7,
+    "elev_min_m": 1783.3,
+    "elev_max_m": 1802.1,
+    "climb_m": 30.7,
+    "descent_m": 12.7,
+    "max_grade_pct": 3.5,
+    "profile_m": [
+     1784,
+     1788,
+     1788,
+     1783,
+     1786,
+     1787,
+     1789,
+     1793,
+     1790,
+     1792,
+     1795,
+     1799,
+     1800,
+     1798,
+     1802,
+     1802
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -19581,6 +21570,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1782.7,
+    "elev_to_m": 1748.2,
+    "elev_min_m": 1748.2,
+    "elev_max_m": 1789.6,
+    "climb_m": 20.0,
+    "descent_m": 54.5,
+    "max_grade_pct": 5.9,
+    "profile_m": [
+     1783,
+     1781,
+     1786,
+     1788,
+     1784,
+     1779,
+     1777,
+     1776,
+     1776,
+     1771,
+     1768,
+     1768,
+     1770,
+     1761,
+     1757,
+     1748
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -19614,6 +21631,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1785.8,
+    "elev_to_m": 1788.5,
+    "elev_min_m": 1785.8,
+    "elev_max_m": 1788.5,
+    "climb_m": 2.7,
+    "descent_m": 0.0,
+    "max_grade_pct": 3.4,
+    "profile_m": [
+     1786,
+     1786,
+     1786,
+     1786,
+     1786,
+     1786,
+     1786,
+     1786,
+     1787,
+     1787,
+     1787,
+     1787,
+     1787,
+     1788,
+     1788,
+     1788
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -19663,6 +21708,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1787.9,
+    "elev_to_m": 1786.2,
+    "elev_min_m": 1786.2,
+    "elev_max_m": 1791.1,
+    "climb_m": 3.2,
+    "descent_m": 5.0,
+    "max_grade_pct": 3.3,
+    "profile_m": [
+     1788,
+     1788,
+     1788,
+     1788,
+     1788,
+     1791,
+     1791,
+     1788,
+     1788,
+     1788,
+     1787,
+     1786,
+     1786,
+     1786,
+     1786,
+     1786
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -19764,6 +21837,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1776.1,
+    "elev_to_m": 1787.8,
+    "elev_min_m": 1776.1,
+    "elev_max_m": 1788.2,
+    "climb_m": 13.1,
+    "descent_m": 1.4,
+    "max_grade_pct": 5.8,
+    "profile_m": [
+     1776,
+     1776,
+     1776,
+     1777,
+     1778,
+     1779,
+     1783,
+     1786,
+     1786,
+     1786,
+     1786,
+     1787,
+     1788,
+     1788,
+     1788,
+     1788
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -19833,6 +21934,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1856.2,
+    "elev_to_m": 1859.9,
+    "elev_min_m": 1856.2,
+    "elev_max_m": 1860.3,
+    "climb_m": 4.0,
+    "descent_m": 0.3,
+    "max_grade_pct": 2.4,
+    "profile_m": [
+     1856,
+     1857,
+     1857,
+     1857,
+     1857,
+     1858,
+     1858,
+     1858,
+     1859,
+     1859,
+     1860,
+     1860,
+     1860,
+     1860,
+     1860,
+     1860
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -19998,6 +22127,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1858.0,
+    "elev_to_m": 1853.8,
+    "elev_min_m": 1843.2,
+    "elev_max_m": 1858.0,
+    "climb_m": 10.7,
+    "descent_m": 14.9,
+    "max_grade_pct": 8.5,
+    "profile_m": [
+     1858,
+     1857,
+     1856,
+     1856,
+     1856,
+     1853,
+     1849,
+     1847,
+     1845,
+     1843,
+     1843,
+     1845,
+     1845,
+     1848,
+     1852,
+     1854
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -20199,6 +22356,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1924.1,
+    "elev_to_m": 1860.0,
+    "elev_min_m": 1860.0,
+    "elev_max_m": 1924.1,
+    "climb_m": 0.0,
+    "descent_m": 64.2,
+    "max_grade_pct": 11.0,
+    "profile_m": [
+     1924,
+     1918,
+     1912,
+     1910,
+     1906,
+     1898,
+     1892,
+     1889,
+     1885,
+     1878,
+     1874,
+     1869,
+     1865,
+     1864,
+     1861,
+     1860
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -20248,6 +22433,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1926.2,
+    "elev_to_m": 1934.1,
+    "elev_min_m": 1926.2,
+    "elev_max_m": 1934.1,
+    "climb_m": 7.9,
+    "descent_m": 0.0,
+    "max_grade_pct": 8.1,
+    "profile_m": [
+     1926,
+     1926,
+     1927,
+     1927,
+     1927,
+     1927,
+     1932,
+     1932,
+     1932,
+     1932,
+     1934,
+     1934,
+     1934,
+     1934,
+     1934,
+     1934
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -20305,6 +22518,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1804.5,
+    "elev_to_m": 1808.7,
+    "elev_min_m": 1804.5,
+    "elev_max_m": 1808.7,
+    "climb_m": 4.8,
+    "descent_m": 0.6,
+    "max_grade_pct": 1.6,
+    "profile_m": [
+     1805,
+     1805,
+     1805,
+     1805,
+     1806,
+     1806,
+     1806,
+     1805,
+     1805,
+     1805,
+     1806,
+     1806,
+     1807,
+     1808,
+     1808,
+     1809
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -20506,6 +22747,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1854.6,
+    "elev_to_m": 1809.0,
+    "elev_min_m": 1809.0,
+    "elev_max_m": 1854.6,
+    "climb_m": 0.1,
+    "descent_m": 45.7,
+    "max_grade_pct": 5.3,
+    "profile_m": [
+     1855,
+     1850,
+     1846,
+     1841,
+     1839,
+     1836,
+     1832,
+     1831,
+     1828,
+     1826,
+     1824,
+     1820,
+     1818,
+     1813,
+     1811,
+     1809
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -20863,6 +23132,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1883.8,
+    "elev_to_m": 1934.0,
+    "elev_min_m": 1883.8,
+    "elev_max_m": 1934.0,
+    "climb_m": 62.6,
+    "descent_m": 12.4,
+    "max_grade_pct": 9.7,
+    "profile_m": [
+     1884,
+     1894,
+     1896,
+     1909,
+     1910,
+     1910,
+     1913,
+     1924,
+     1926,
+     1931,
+     1925,
+     1919,
+     1920,
+     1925,
+     1931,
+     1934
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -20892,6 +23189,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1802.9,
+    "elev_to_m": 1804.4,
+    "elev_min_m": 1802.9,
+    "elev_max_m": 1804.4,
+    "climb_m": 1.4,
+    "descent_m": 0.0,
+    "max_grade_pct": 1.5,
+    "profile_m": [
+     1803,
+     1803,
+     1803,
+     1803,
+     1803,
+     1803,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -20957,6 +23282,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1805.1,
+    "elev_to_m": 1828.8,
+    "elev_min_m": 1805.1,
+    "elev_max_m": 1828.8,
+    "climb_m": 23.8,
+    "descent_m": 0.1,
+    "max_grade_pct": 6.1,
+    "profile_m": [
+     1805,
+     1807,
+     1807,
+     1807,
+     1808,
+     1809,
+     1809,
+     1812,
+     1815,
+     1818,
+     1818,
+     1819,
+     1820,
+     1823,
+     1828,
+     1829
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -21106,6 +23459,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1825.6,
+    "elev_to_m": 1804.3,
+    "elev_min_m": 1804.3,
+    "elev_max_m": 1825.6,
+    "climb_m": 0.0,
+    "descent_m": 21.3,
+    "max_grade_pct": 3.4,
+    "profile_m": [
+     1826,
+     1825,
+     1824,
+     1823,
+     1821,
+     1820,
+     1819,
+     1817,
+     1816,
+     1815,
+     1814,
+     1813,
+     1810,
+     1809,
+     1806,
+     1804
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -21167,6 +23548,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1802.1,
+    "elev_to_m": 1802.3,
+    "elev_min_m": 1801.2,
+    "elev_max_m": 1804.2,
+    "climb_m": 3.2,
+    "descent_m": 3.0,
+    "max_grade_pct": 2.0,
+    "profile_m": [
+     1802,
+     1803,
+     1803,
+     1804,
+     1804,
+     1804,
+     1804,
+     1802,
+     1802,
+     1801,
+     1801,
+     1801,
+     1802,
+     1802,
+     1802,
+     1802
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -21344,6 +23753,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1803.0,
+    "elev_to_m": 1837.7,
+    "elev_min_m": 1803.0,
+    "elev_max_m": 1837.7,
+    "climb_m": 34.8,
+    "descent_m": 0.0,
+    "max_grade_pct": 6.9,
+    "profile_m": [
+     1803,
+     1803,
+     1803,
+     1804,
+     1805,
+     1807,
+     1811,
+     1812,
+     1816,
+     1820,
+     1823,
+     1825,
+     1830,
+     1833,
+     1837,
+     1838
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -21705,6 +24142,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1802.4,
+    "elev_to_m": 1838.8,
+    "elev_min_m": 1802.4,
+    "elev_max_m": 1851.0,
+    "climb_m": 49.3,
+    "descent_m": 12.9,
+    "max_grade_pct": 9.2,
+    "profile_m": [
+     1802,
+     1806,
+     1808,
+     1809,
+     1811,
+     1814,
+     1819,
+     1820,
+     1826,
+     1830,
+     1835,
+     1837,
+     1848,
+     1851,
+     1842,
+     1839
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -21750,6 +24215,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1855.5,
+    "elev_to_m": 1857.8,
+    "elev_min_m": 1855.5,
+    "elev_max_m": 1857.8,
+    "climb_m": 2.2,
+    "descent_m": 0.0,
+    "max_grade_pct": 3.3,
+    "profile_m": [
+     1856,
+     1856,
+     1856,
+     1857,
+     1857,
+     1857,
+     1857,
+     1857,
+     1858,
+     1858,
+     1858,
+     1858,
+     1858,
+     1858,
+     1858,
+     1858
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -21867,6 +24360,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1860.1,
+    "elev_to_m": 1882.7,
+    "elev_min_m": 1860.1,
+    "elev_max_m": 1882.7,
+    "climb_m": 22.5,
+    "descent_m": 0.0,
+    "max_grade_pct": 9.5,
+    "profile_m": [
+     1860,
+     1862,
+     1862,
+     1864,
+     1867,
+     1870,
+     1870,
+     1873,
+     1875,
+     1878,
+     1878,
+     1881,
+     1882,
+     1883,
+     1883,
+     1883
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -22032,6 +24553,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1829.2,
+    "elev_to_m": 1864.6,
+    "elev_min_m": 1829.2,
+    "elev_max_m": 1864.6,
+    "climb_m": 36.8,
+    "descent_m": 1.5,
+    "max_grade_pct": 7.5,
+    "profile_m": [
+     1829,
+     1830,
+     1830,
+     1833,
+     1838,
+     1840,
+     1844,
+     1851,
+     1850,
+     1849,
+     1850,
+     1851,
+     1853,
+     1859,
+     1861,
+     1865
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -22173,6 +24722,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1831.4,
+    "elev_to_m": 1839.4,
+    "elev_min_m": 1831.4,
+    "elev_max_m": 1849.0,
+    "climb_m": 17.6,
+    "descent_m": 9.6,
+    "max_grade_pct": 9.4,
+    "profile_m": [
+     1831,
+     1834,
+     1838,
+     1846,
+     1846,
+     1846,
+     1846,
+     1847,
+     1849,
+     1849,
+     1849,
+     1847,
+     1846,
+     1840,
+     1839,
+     1839
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -22462,6 +25039,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1775.7,
+    "elev_to_m": 1746.8,
+    "elev_min_m": 1744.8,
+    "elev_max_m": 1775.7,
+    "climb_m": 20.0,
+    "descent_m": 48.8,
+    "max_grade_pct": 3.4,
+    "profile_m": [
+     1776,
+     1774,
+     1773,
+     1768,
+     1765,
+     1764,
+     1768,
+     1760,
+     1757,
+     1755,
+     1757,
+     1758,
+     1754,
+     1751,
+     1748,
+     1747
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -22551,6 +25156,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1882.0,
+    "elev_to_m": 1865.7,
+    "elev_min_m": 1865.7,
+    "elev_max_m": 1882.0,
+    "climb_m": 0.0,
+    "descent_m": 16.3,
+    "max_grade_pct": 9.1,
+    "profile_m": [
+     1882,
+     1882,
+     1882,
+     1881,
+     1881,
+     1878,
+     1876,
+     1876,
+     1874,
+     1874,
+     1871,
+     1867,
+     1867,
+     1866,
+     1866,
+     1866
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -22748,6 +25381,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1803.5,
+    "elev_to_m": 1805.3,
+    "elev_min_m": 1799.2,
+    "elev_max_m": 1806.1,
+    "climb_m": 13.2,
+    "descent_m": 11.4,
+    "max_grade_pct": 4.6,
+    "profile_m": [
+     1803,
+     1803,
+     1802,
+     1800,
+     1799,
+     1800,
+     1802,
+     1805,
+     1804,
+     1803,
+     1802,
+     1800,
+     1799,
+     1799,
+     1806,
+     1805
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -22885,6 +25546,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1803.7,
+    "elev_to_m": 1778.1,
+    "elev_min_m": 1778.1,
+    "elev_max_m": 1803.7,
+    "climb_m": 0.1,
+    "descent_m": 25.7,
+    "max_grade_pct": 3.2,
+    "profile_m": [
+     1804,
+     1801,
+     1799,
+     1799,
+     1797,
+     1795,
+     1793,
+     1790,
+     1788,
+     1788,
+     1786,
+     1785,
+     1782,
+     1782,
+     1780,
+     1778
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -22930,6 +25619,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1804.6,
+    "elev_to_m": 1803.3,
+    "elev_min_m": 1803.3,
+    "elev_max_m": 1804.6,
+    "climb_m": 0.0,
+    "descent_m": 1.3,
+    "max_grade_pct": 1.3,
+    "profile_m": [
+     1805,
+     1805,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1804,
+     1803,
+     1803,
+     1803,
+     1803,
+     1803,
+     1803
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23059,6 +25776,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1812.1,
+    "elev_to_m": 1803.7,
+    "elev_min_m": 1798.9,
+    "elev_max_m": 1812.1,
+    "climb_m": 7.6,
+    "descent_m": 16.0,
+    "max_grade_pct": 8.2,
+    "profile_m": [
+     1812,
+     1807,
+     1800,
+     1799,
+     1800,
+     1800,
+     1801,
+     1802,
+     1803,
+     1803,
+     1802,
+     1803,
+     1801,
+     1801,
+     1802,
+     1804
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23248,6 +25993,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1776.8,
+    "elev_to_m": 1803.0,
+    "elev_min_m": 1776.7,
+    "elev_max_m": 1803.0,
+    "climb_m": 28.0,
+    "descent_m": 1.8,
+    "max_grade_pct": 6.9,
+    "profile_m": [
+     1777,
+     1778,
+     1783,
+     1789,
+     1789,
+     1787,
+     1788,
+     1788,
+     1789,
+     1791,
+     1792,
+     1794,
+     1797,
+     1799,
+     1800,
+     1803
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23325,6 +26098,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1813.3,
+    "elev_to_m": 1826.2,
+    "elev_min_m": 1813.1,
+    "elev_max_m": 1826.2,
+    "climb_m": 13.1,
+    "descent_m": 0.2,
+    "max_grade_pct": 4.4,
+    "profile_m": [
+     1813,
+     1813,
+     1813,
+     1814,
+     1814,
+     1814,
+     1815,
+     1817,
+     1819,
+     1819,
+     1820,
+     1820,
+     1824,
+     1825,
+     1826,
+     1826
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23486,6 +26287,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1827.6,
+    "elev_to_m": 1801.7,
+    "elev_min_m": 1801.7,
+    "elev_max_m": 1828.2,
+    "climb_m": 0.7,
+    "descent_m": 26.6,
+    "max_grade_pct": 4.9,
+    "profile_m": [
+     1828,
+     1826,
+     1822,
+     1821,
+     1820,
+     1818,
+     1817,
+     1814,
+     1812,
+     1812,
+     1810,
+     1807,
+     1807,
+     1805,
+     1804,
+     1802
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23599,6 +26428,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1814.4,
+    "elev_to_m": 1782.1,
+    "elev_min_m": 1782.1,
+    "elev_max_m": 1814.4,
+    "climb_m": 0.7,
+    "descent_m": 33.0,
+    "max_grade_pct": 7.6,
+    "profile_m": [
+     1814,
+     1814,
+     1811,
+     1811,
+     1810,
+     1809,
+     1809,
+     1808,
+     1806,
+     1802,
+     1793,
+     1790,
+     1785,
+     1784,
+     1783,
+     1782
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23628,6 +26485,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1778.2,
+    "elev_to_m": 1778.2,
+    "elev_min_m": 1778.2,
+    "elev_max_m": 1778.2,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778,
+     1778
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23725,6 +26610,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1778.1,
+    "elev_to_m": 1769.7,
+    "elev_min_m": 1769.7,
+    "elev_max_m": 1778.4,
+    "climb_m": 6.7,
+    "descent_m": 15.0,
+    "max_grade_pct": 5.7,
+    "profile_m": [
+     1778,
+     1778,
+     1774,
+     1772,
+     1772,
+     1772,
+     1774,
+     1778,
+     1778,
+     1777,
+     1775,
+     1772,
+     1770,
+     1770,
+     1770,
+     1770
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23854,6 +26767,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1765.4,
+    "elev_to_m": 1777.7,
+    "elev_min_m": 1763.5,
+    "elev_max_m": 1777.8,
+    "climb_m": 20.7,
+    "descent_m": 8.4,
+    "max_grade_pct": 4.3,
+    "profile_m": [
+     1765,
+     1767,
+     1771,
+     1772,
+     1767,
+     1764,
+     1763,
+     1766,
+     1768,
+     1770,
+     1771,
+     1773,
+     1776,
+     1777,
+     1778,
+     1778
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -23887,6 +26828,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1769.1,
+    "elev_to_m": 1769.1,
+    "elev_min_m": 1769.1,
+    "elev_max_m": 1769.1,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769,
+     1769
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -24376,6 +27345,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1701.2,
+    "elev_to_m": 1769.6,
+    "elev_min_m": 1701.2,
+    "elev_max_m": 1769.6,
+    "climb_m": 75.3,
+    "descent_m": 6.9,
+    "max_grade_pct": 7.5,
+    "profile_m": [
+     1701,
+     1705,
+     1709,
+     1713,
+     1716,
+     1723,
+     1723,
+     1724,
+     1729,
+     1733,
+     1738,
+     1741,
+     1745,
+     1760,
+     1765,
+     1770
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -24717,6 +27714,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1739.6,
+    "elev_to_m": 1769.6,
+    "elev_min_m": 1739.6,
+    "elev_max_m": 1773.2,
+    "climb_m": 35.1,
+    "descent_m": 5.0,
+    "max_grade_pct": 3.8,
+    "profile_m": [
+     1740,
+     1741,
+     1744,
+     1743,
+     1746,
+     1749,
+     1750,
+     1753,
+     1755,
+     1757,
+     1761,
+     1762,
+     1765,
+     1769,
+     1773,
+     1770
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -24754,6 +27779,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1779.7,
+    "elev_to_m": 1781.3,
+    "elev_min_m": 1779.7,
+    "elev_max_m": 1781.3,
+    "climb_m": 2.5,
+    "descent_m": 0.8,
+    "max_grade_pct": 0.6,
+    "profile_m": [
+     1780,
+     1780,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781,
+     1781
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -24831,6 +27884,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1773.0,
+    "elev_to_m": 1778.0,
+    "elev_min_m": 1773.0,
+    "elev_max_m": 1778.0,
+    "climb_m": 5.3,
+    "descent_m": 0.3,
+    "max_grade_pct": 1.9,
+    "profile_m": [
+     1773,
+     1773,
+     1775,
+     1775,
+     1775,
+     1775,
+     1776,
+     1776,
+     1777,
+     1777,
+     1778,
+     1777,
+     1777,
+     1778,
+     1778,
+     1778
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -24872,6 +27953,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1782.5,
+    "elev_to_m": 1789.0,
+    "elev_min_m": 1782.5,
+    "elev_max_m": 1789.0,
+    "climb_m": 6.5,
+    "descent_m": 0.0,
+    "max_grade_pct": 4.4,
+    "profile_m": [
+     1782,
+     1782,
+     1783,
+     1783,
+     1783,
+     1783,
+     1783,
+     1785,
+     1785,
+     1788,
+     1788,
+     1788,
+     1789,
+     1789,
+     1789,
+     1789
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -24953,6 +28062,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1788.0,
+    "elev_to_m": 1772.7,
+    "elev_min_m": 1770.8,
+    "elev_max_m": 1788.0,
+    "climb_m": 1.9,
+    "descent_m": 17.2,
+    "max_grade_pct": 8.1,
+    "profile_m": [
+     1788,
+     1787,
+     1786,
+     1785,
+     1780,
+     1777,
+     1775,
+     1774,
+     1773,
+     1772,
+     1771,
+     1771,
+     1771,
+     1772,
+     1773,
+     1773
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25122,6 +28259,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1782.9,
+    "elev_to_m": 1790.3,
+    "elev_min_m": 1782.9,
+    "elev_max_m": 1797.9,
+    "climb_m": 17.3,
+    "descent_m": 9.9,
+    "max_grade_pct": 8.6,
+    "profile_m": [
+     1783,
+     1790,
+     1796,
+     1796,
+     1793,
+     1794,
+     1796,
+     1796,
+     1797,
+     1797,
+     1798,
+     1798,
+     1798,
+     1797,
+     1795,
+     1790
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25259,6 +28424,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1800.1,
+    "elev_to_m": 1804.6,
+    "elev_min_m": 1800.1,
+    "elev_max_m": 1804.6,
+    "climb_m": 6.0,
+    "descent_m": 1.5,
+    "max_grade_pct": 2.7,
+    "profile_m": [
+     1800,
+     1800,
+     1801,
+     1802,
+     1802,
+     1802,
+     1801,
+     1801,
+     1801,
+     1801,
+     1801,
+     1802,
+     1805,
+     1805,
+     1805,
+     1805
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25320,6 +28513,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1798.9,
+    "elev_to_m": 1787.9,
+    "elev_min_m": 1787.9,
+    "elev_max_m": 1798.9,
+    "climb_m": 0.5,
+    "descent_m": 11.6,
+    "max_grade_pct": 3.5,
+    "profile_m": [
+     1799,
+     1798,
+     1798,
+     1798,
+     1798,
+     1797,
+     1795,
+     1795,
+     1794,
+     1794,
+     1795,
+     1795,
+     1792,
+     1791,
+     1789,
+     1788
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25373,6 +28594,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1769.3,
+    "elev_to_m": 1772.7,
+    "elev_min_m": 1769.3,
+    "elev_max_m": 1773.0,
+    "climb_m": 3.7,
+    "descent_m": 0.3,
+    "max_grade_pct": 2.4,
+    "profile_m": [
+     1769,
+     1769,
+     1769,
+     1770,
+     1770,
+     1771,
+     1771,
+     1771,
+     1773,
+     1773,
+     1773,
+     1773,
+     1773,
+     1773,
+     1773,
+     1773
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25422,6 +28671,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1769.7,
+    "elev_to_m": 1766.0,
+    "elev_min_m": 1766.0,
+    "elev_max_m": 1769.7,
+    "climb_m": 1.0,
+    "descent_m": 4.7,
+    "max_grade_pct": 0.9,
+    "profile_m": [
+     1770,
+     1769,
+     1769,
+     1768,
+     1768,
+     1767,
+     1767,
+     1767,
+     1767,
+     1768,
+     1768,
+     1768,
+     1768,
+     1767,
+     1767,
+     1766
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25519,6 +28796,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1765.3,
+    "elev_to_m": 1749.3,
+    "elev_min_m": 1748.0,
+    "elev_max_m": 1765.3,
+    "climb_m": 1.3,
+    "descent_m": 17.4,
+    "max_grade_pct": 2.9,
+    "profile_m": [
+     1765,
+     1764,
+     1763,
+     1762,
+     1760,
+     1760,
+     1758,
+     1756,
+     1754,
+     1752,
+     1752,
+     1751,
+     1750,
+     1749,
+     1748,
+     1749
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25716,6 +29021,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1747.4,
+    "elev_to_m": 1709.1,
+    "elev_min_m": 1709.1,
+    "elev_max_m": 1747.4,
+    "climb_m": 5.3,
+    "descent_m": 43.6,
+    "max_grade_pct": 6.3,
+    "profile_m": [
+     1747,
+     1745,
+     1743,
+     1741,
+     1740,
+     1736,
+     1731,
+     1729,
+     1731,
+     1734,
+     1727,
+     1722,
+     1721,
+     1718,
+     1713,
+     1709
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25797,6 +29130,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1769.1,
+    "elev_to_m": 1784.8,
+    "elev_min_m": 1767.7,
+    "elev_max_m": 1787.5,
+    "climb_m": 19.9,
+    "descent_m": 4.3,
+    "max_grade_pct": 5.1,
+    "profile_m": [
+     1769,
+     1769,
+     1768,
+     1768,
+     1770,
+     1773,
+     1778,
+     1780,
+     1783,
+     1785,
+     1788,
+     1787,
+     1786,
+     1785,
+     1785,
+     1785
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25838,6 +29199,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1783.5,
+    "elev_to_m": 1779.8,
+    "elev_min_m": 1774.7,
+    "elev_max_m": 1783.5,
+    "climb_m": 5.1,
+    "descent_m": 8.8,
+    "max_grade_pct": 2.6,
+    "profile_m": [
+     1783,
+     1783,
+     1781,
+     1781,
+     1781,
+     1775,
+     1775,
+     1775,
+     1775,
+     1775,
+     1775,
+     1779,
+     1779,
+     1779,
+     1780,
+     1780
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25927,6 +29316,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1781.4,
+    "elev_to_m": 1778.8,
+    "elev_min_m": 1778.5,
+    "elev_max_m": 1785.3,
+    "climb_m": 7.2,
+    "descent_m": 9.7,
+    "max_grade_pct": 4.3,
+    "profile_m": [
+     1781,
+     1782,
+     1782,
+     1784,
+     1785,
+     1783,
+     1780,
+     1780,
+     1779,
+     1779,
+     1780,
+     1782,
+     1781,
+     1779,
+     1779,
+     1779
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -25980,6 +29397,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1788.8,
+    "elev_to_m": 1804.3,
+    "elev_min_m": 1788.8,
+    "elev_max_m": 1804.3,
+    "climb_m": 15.5,
+    "descent_m": 0.0,
+    "max_grade_pct": 9.3,
+    "profile_m": [
+     1789,
+     1789,
+     1791,
+     1791,
+     1793,
+     1793,
+     1796,
+     1796,
+     1800,
+     1800,
+     1803,
+     1803,
+     1804,
+     1804,
+     1804,
+     1804
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -26393,6 +29838,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1815.3,
+    "elev_to_m": 1804.6,
+    "elev_min_m": 1792.0,
+    "elev_max_m": 1827.0,
+    "climb_m": 42.6,
+    "descent_m": 53.3,
+    "max_grade_pct": 11.7,
+    "profile_m": [
+     1815,
+     1825,
+     1827,
+     1820,
+     1814,
+     1797,
+     1792,
+     1803,
+     1813,
+     1809,
+     1804,
+     1806,
+     1802,
+     1800,
+     1797,
+     1805
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -26518,6 +29991,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1798.3,
+    "elev_to_m": 1787.5,
+    "elev_min_m": 1787.5,
+    "elev_max_m": 1799.6,
+    "climb_m": 1.3,
+    "descent_m": 12.1,
+    "max_grade_pct": 6.4,
+    "profile_m": [
+     1798,
+     1800,
+     1799,
+     1799,
+     1799,
+     1797,
+     1797,
+     1795,
+     1795,
+     1793,
+     1793,
+     1789,
+     1788,
+     1788,
+     1787,
+     1787
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -26655,6 +30156,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1738.5,
+    "elev_to_m": 1797.5,
+    "elev_min_m": 1738.5,
+    "elev_max_m": 1797.5,
+    "climb_m": 59.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 17.8,
+    "profile_m": [
+     1739,
+     1739,
+     1740,
+     1745,
+     1746,
+     1748,
+     1751,
+     1753,
+     1765,
+     1770,
+     1774,
+     1780,
+     1782,
+     1788,
+     1795,
+     1798
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -27072,6 +30601,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1801.9,
+    "elev_to_m": 1738.9,
+    "elev_min_m": 1738.9,
+    "elev_max_m": 1809.3,
+    "climb_m": 10.9,
+    "descent_m": 74.0,
+    "max_grade_pct": 15.6,
+    "profile_m": [
+     1802,
+     1808,
+     1809,
+     1805,
+     1806,
+     1809,
+     1808,
+     1802,
+     1796,
+     1787,
+     1773,
+     1766,
+     1764,
+     1757,
+     1743,
+     1739
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -27133,6 +30690,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1784.6,
+    "elev_to_m": 1778.8,
+    "elev_min_m": 1778.8,
+    "elev_max_m": 1784.6,
+    "climb_m": 0.0,
+    "descent_m": 5.8,
+    "max_grade_pct": 3.6,
+    "profile_m": [
+     1785,
+     1785,
+     1784,
+     1784,
+     1784,
+     1784,
+     1784,
+     1784,
+     1784,
+     1784,
+     1781,
+     1781,
+     1779,
+     1779,
+     1779,
+     1779
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -27482,6 +31067,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1778.4,
+    "elev_to_m": 1686.9,
+    "elev_min_m": 1686.9,
+    "elev_max_m": 1778.4,
+    "climb_m": 13.1,
+    "descent_m": 104.6,
+    "max_grade_pct": 8.3,
+    "profile_m": [
+     1778,
+     1770,
+     1758,
+     1758,
+     1752,
+     1746,
+     1738,
+     1747,
+     1740,
+     1731,
+     1723,
+     1719,
+     1710,
+     1703,
+     1693,
+     1687
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -27543,6 +31156,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1789.0,
+    "elev_to_m": 1788.3,
+    "elev_min_m": 1788.3,
+    "elev_max_m": 1789.0,
+    "climb_m": 0.0,
+    "descent_m": 0.7,
+    "max_grade_pct": 0.7,
+    "profile_m": [
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1789,
+     1788,
+     1788,
+     1788,
+     1788,
+     1788,
+     1788
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -28072,6 +31713,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1754.6,
+    "elev_to_m": 1787.2,
+    "elev_min_m": 1718.5,
+    "elev_max_m": 1787.2,
+    "climb_m": 69.5,
+    "descent_m": 36.9,
+    "max_grade_pct": 11.7,
+    "profile_m": [
+     1755,
+     1755,
+     1747,
+     1746,
+     1737,
+     1725,
+     1719,
+     1728,
+     1734,
+     1743,
+     1747,
+     1755,
+     1765,
+     1774,
+     1781,
+     1787
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -28957,6 +32626,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1802.7,
+    "elev_to_m": 1787.9,
+    "elev_min_m": 1787.9,
+    "elev_max_m": 1823.8,
+    "climb_m": 36.0,
+    "descent_m": 50.8,
+    "max_grade_pct": 10.4,
+    "profile_m": [
+     1803,
+     1804,
+     1809,
+     1802,
+     1803,
+     1797,
+     1808,
+     1813,
+     1819,
+     1822,
+     1816,
+     1815,
+     1805,
+     1801,
+     1792,
+     1788
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -29486,6 +33183,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1786.7,
+    "elev_to_m": 1715.7,
+    "elev_min_m": 1715.7,
+    "elev_max_m": 1786.7,
+    "climb_m": 0.0,
+    "descent_m": 71.1,
+    "max_grade_pct": 10.2,
+    "profile_m": [
+     1787,
+     1781,
+     1778,
+     1775,
+     1770,
+     1764,
+     1758,
+     1753,
+     1750,
+     1746,
+     1741,
+     1734,
+     1728,
+     1726,
+     1720,
+     1716
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -29707,6 +33432,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1768.8,
+    "elev_to_m": 1784.9,
+    "elev_min_m": 1768.8,
+    "elev_max_m": 1792.6,
+    "climb_m": 26.6,
+    "descent_m": 10.6,
+    "max_grade_pct": 3.9,
+    "profile_m": [
+     1769,
+     1771,
+     1774,
+     1775,
+     1778,
+     1777,
+     1776,
+     1780,
+     1781,
+     1784,
+     1788,
+     1790,
+     1793,
+     1789,
+     1786,
+     1785
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -29904,6 +33657,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1736.3,
+    "elev_to_m": 1755.5,
+    "elev_min_m": 1724.6,
+    "elev_max_m": 1755.5,
+    "climb_m": 31.0,
+    "descent_m": 11.8,
+    "max_grade_pct": 11.7,
+    "profile_m": [
+     1736,
+     1734,
+     1732,
+     1730,
+     1728,
+     1725,
+     1725,
+     1725,
+     1734,
+     1742,
+     1743,
+     1745,
+     1749,
+     1752,
+     1754,
+     1756
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -29989,6 +33770,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1750.0,
+    "elev_to_m": 1768.1,
+    "elev_min_m": 1750.0,
+    "elev_max_m": 1768.1,
+    "climb_m": 18.1,
+    "descent_m": 0.0,
+    "max_grade_pct": 5.8,
+    "profile_m": [
+     1750,
+     1751,
+     1751,
+     1752,
+     1755,
+     1755,
+     1755,
+     1756,
+     1758,
+     1759,
+     1759,
+     1762,
+     1764,
+     1767,
+     1768,
+     1768
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -30342,6 +34151,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1706.7,
+    "elev_to_m": 1749.5,
+    "elev_min_m": 1705.2,
+    "elev_max_m": 1750.6,
+    "climb_m": 49.1,
+    "descent_m": 6.3,
+    "max_grade_pct": 6.7,
+    "profile_m": [
+     1707,
+     1705,
+     1707,
+     1713,
+     1716,
+     1721,
+     1727,
+     1728,
+     1728,
+     1737,
+     1743,
+     1744,
+     1744,
+     1748,
+     1750,
+     1750
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -30623,6 +34460,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1715.4,
+    "elev_to_m": 1709.5,
+    "elev_min_m": 1705.6,
+    "elev_max_m": 1715.4,
+    "climb_m": 8.8,
+    "descent_m": 14.7,
+    "max_grade_pct": 2.3,
+    "profile_m": [
+     1715,
+     1714,
+     1713,
+     1713,
+     1712,
+     1711,
+     1714,
+     1713,
+     1711,
+     1711,
+     1709,
+     1708,
+     1706,
+     1706,
+     1708,
+     1710
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -31116,6 +34981,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1783.9,
+    "elev_to_m": 1815.0,
+    "elev_min_m": 1783.9,
+    "elev_max_m": 1816.6,
+    "climb_m": 50.9,
+    "descent_m": 19.9,
+    "max_grade_pct": 10.4,
+    "profile_m": [
+     1784,
+     1790,
+     1792,
+     1801,
+     1809,
+     1812,
+     1816,
+     1814,
+     1814,
+     1812,
+     1808,
+     1813,
+     1807,
+     1803,
+     1810,
+     1815
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -31633,6 +35526,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1672.6,
+    "elev_to_m": 1767.9,
+    "elev_min_m": 1672.5,
+    "elev_max_m": 1767.9,
+    "climb_m": 141.8,
+    "descent_m": 46.4,
+    "max_grade_pct": 22.5,
+    "profile_m": [
+     1673,
+     1693,
+     1718,
+     1702,
+     1698,
+     1712,
+     1727,
+     1726,
+     1718,
+     1736,
+     1738,
+     1743,
+     1748,
+     1761,
+     1764,
+     1768
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -31734,6 +35655,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1754.5,
+    "elev_to_m": 1726.8,
+    "elev_min_m": 1726.8,
+    "elev_max_m": 1754.5,
+    "climb_m": 0.0,
+    "descent_m": 27.8,
+    "max_grade_pct": 11.3,
+    "profile_m": [
+     1755,
+     1754,
+     1754,
+     1754,
+     1753,
+     1752,
+     1749,
+     1745,
+     1745,
+     1743,
+     1737,
+     1736,
+     1732,
+     1732,
+     1728,
+     1727
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -31963,6 +35912,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1712.7,
+    "elev_to_m": 1754.2,
+    "elev_min_m": 1712.7,
+    "elev_max_m": 1754.2,
+    "climb_m": 41.5,
+    "descent_m": 0.0,
+    "max_grade_pct": 10.4,
+    "profile_m": [
+     1713,
+     1713,
+     1714,
+     1720,
+     1725,
+     1727,
+     1727,
+     1730,
+     1737,
+     1738,
+     1739,
+     1742,
+     1745,
+     1750,
+     1753,
+     1754
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32036,6 +36013,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1802.2,
+    "elev_to_m": 1779.4,
+    "elev_min_m": 1779.4,
+    "elev_max_m": 1802.2,
+    "climb_m": 0.0,
+    "descent_m": 22.8,
+    "max_grade_pct": 10.8,
+    "profile_m": [
+     1802,
+     1801,
+     1801,
+     1798,
+     1798,
+     1798,
+     1798,
+     1795,
+     1795,
+     1791,
+     1791,
+     1786,
+     1786,
+     1781,
+     1781,
+     1779
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32313,6 +36318,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1711.2,
+    "elev_to_m": 1691.5,
+    "elev_min_m": 1689.8,
+    "elev_max_m": 1711.2,
+    "climb_m": 6.5,
+    "descent_m": 26.2,
+    "max_grade_pct": 4.6,
+    "profile_m": [
+     1711,
+     1711,
+     1706,
+     1704,
+     1705,
+     1704,
+     1702,
+     1698,
+     1699,
+     1698,
+     1694,
+     1693,
+     1695,
+     1695,
+     1690,
+     1691
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32374,6 +36407,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1723.3,
+    "elev_to_m": 1710.6,
+    "elev_min_m": 1710.6,
+    "elev_max_m": 1723.3,
+    "climb_m": 0.0,
+    "descent_m": 12.8,
+    "max_grade_pct": 7.6,
+    "profile_m": [
+     1723,
+     1723,
+     1721,
+     1721,
+     1721,
+     1721,
+     1717,
+     1717,
+     1715,
+     1715,
+     1712,
+     1712,
+     1711,
+     1711,
+     1711,
+     1711
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32463,6 +36524,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1722.5,
+    "elev_to_m": 1712.4,
+    "elev_min_m": 1712.4,
+    "elev_max_m": 1722.5,
+    "climb_m": 0.0,
+    "descent_m": 10.1,
+    "max_grade_pct": 6.7,
+    "profile_m": [
+     1723,
+     1723,
+     1720,
+     1720,
+     1717,
+     1717,
+     1715,
+     1715,
+     1713,
+     1713,
+     1713,
+     1713,
+     1712,
+     1712,
+     1712,
+     1712
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32544,6 +36633,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1709.8,
+    "elev_to_m": 1709.3,
+    "elev_min_m": 1706.8,
+    "elev_max_m": 1709.8,
+    "climb_m": 2.5,
+    "descent_m": 3.0,
+    "max_grade_pct": 2.0,
+    "profile_m": [
+     1710,
+     1710,
+     1710,
+     1710,
+     1710,
+     1708,
+     1708,
+     1708,
+     1708,
+     1707,
+     1707,
+     1708,
+     1708,
+     1709,
+     1709,
+     1709
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32753,6 +36870,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1776.2,
+    "elev_to_m": 1719.8,
+    "elev_min_m": 1719.8,
+    "elev_max_m": 1776.2,
+    "climb_m": 3.3,
+    "descent_m": 59.7,
+    "max_grade_pct": 9.6,
+    "profile_m": [
+     1776,
+     1771,
+     1762,
+     1753,
+     1746,
+     1740,
+     1740,
+     1738,
+     1735,
+     1734,
+     1734,
+     1730,
+     1733,
+     1732,
+     1724,
+     1720
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32802,6 +36947,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1710.2,
+    "elev_to_m": 1711.0,
+    "elev_min_m": 1710.2,
+    "elev_max_m": 1711.4,
+    "climb_m": 1.2,
+    "descent_m": 0.5,
+    "max_grade_pct": 0.8,
+    "profile_m": [
+     1710,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711,
+     1711
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32831,6 +37004,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1711.9,
+    "elev_to_m": 1711.9,
+    "elev_min_m": 1711.9,
+    "elev_max_m": 1711.9,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712,
+     1712
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -32928,6 +37129,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1711.0,
+    "elev_to_m": 1687.2,
+    "elev_min_m": 1685.5,
+    "elev_max_m": 1711.0,
+    "climb_m": 5.8,
+    "descent_m": 29.6,
+    "max_grade_pct": 7.8,
+    "profile_m": [
+     1711,
+     1709,
+     1707,
+     1705,
+     1704,
+     1704,
+     1704,
+     1703,
+     1700,
+     1702,
+     1703,
+     1697,
+     1690,
+     1687,
+     1685,
+     1687
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -33153,6 +37382,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1703.6,
+    "elev_to_m": 1700.8,
+    "elev_min_m": 1698.6,
+    "elev_max_m": 1706.7,
+    "climb_m": 17.3,
+    "descent_m": 20.1,
+    "max_grade_pct": 2.9,
+    "profile_m": [
+     1704,
+     1702,
+     1703,
+     1703,
+     1702,
+     1702,
+     1703,
+     1707,
+     1703,
+     1705,
+     1700,
+     1702,
+     1699,
+     1700,
+     1702,
+     1701
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -33738,6 +37995,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1634.0,
+    "elev_to_m": 1704.1,
+    "elev_min_m": 1632.8,
+    "elev_max_m": 1704.1,
+    "climb_m": 92.8,
+    "descent_m": 22.7,
+    "max_grade_pct": 5.5,
+    "profile_m": [
+     1634,
+     1635,
+     1643,
+     1643,
+     1651,
+     1655,
+     1656,
+     1660,
+     1669,
+     1673,
+     1682,
+     1680,
+     1683,
+     1687,
+     1694,
+     1704
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -33807,6 +38092,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1784.8,
+    "elev_to_m": 1776.1,
+    "elev_min_m": 1775.1,
+    "elev_max_m": 1784.8,
+    "climb_m": 1.0,
+    "descent_m": 9.6,
+    "max_grade_pct": 6.4,
+    "profile_m": [
+     1785,
+     1785,
+     1784,
+     1784,
+     1782,
+     1782,
+     1782,
+     1778,
+     1778,
+     1775,
+     1775,
+     1775,
+     1775,
+     1775,
+     1776,
+     1776
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -34196,6 +38509,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1776.2,
+    "elev_to_m": 1704.0,
+    "elev_min_m": 1704.0,
+    "elev_max_m": 1776.2,
+    "climb_m": 2.3,
+    "descent_m": 74.6,
+    "max_grade_pct": 12.1,
+    "profile_m": [
+     1776,
+     1759,
+     1754,
+     1752,
+     1749,
+     1748,
+     1746,
+     1741,
+     1734,
+     1728,
+     1722,
+     1719,
+     1712,
+     1707,
+     1706,
+     1704
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -34305,6 +38646,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1786.5,
+    "elev_to_m": 1783.0,
+    "elev_min_m": 1783.0,
+    "elev_max_m": 1788.0,
+    "climb_m": 1.8,
+    "descent_m": 5.3,
+    "max_grade_pct": 2.5,
+    "profile_m": [
+     1786,
+     1786,
+     1786,
+     1786,
+     1788,
+     1788,
+     1785,
+     1784,
+     1784,
+     1784,
+     1784,
+     1784,
+     1784,
+     1783,
+     1783,
+     1783
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -34430,6 +38799,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1700.8,
+    "elev_to_m": 1707.9,
+    "elev_min_m": 1695.1,
+    "elev_max_m": 1707.9,
+    "climb_m": 16.1,
+    "descent_m": 9.0,
+    "max_grade_pct": 8.5,
+    "profile_m": [
+     1701,
+     1702,
+     1703,
+     1704,
+     1703,
+     1703,
+     1702,
+     1698,
+     1697,
+     1696,
+     1695,
+     1695,
+     1695,
+     1698,
+     1707,
+     1708
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -34751,6 +39148,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1786.5,
+    "elev_to_m": 1668.8,
+    "elev_min_m": 1668.8,
+    "elev_max_m": 1786.5,
+    "climb_m": 6.6,
+    "descent_m": 124.3,
+    "max_grade_pct": 9.6,
+    "profile_m": [
+     1787,
+     1773,
+     1759,
+     1751,
+     1742,
+     1730,
+     1722,
+     1714,
+     1709,
+     1698,
+     1691,
+     1688,
+     1684,
+     1675,
+     1675,
+     1669
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -34840,6 +39265,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1693.5,
+    "elev_to_m": 1718.6,
+    "elev_min_m": 1693.5,
+    "elev_max_m": 1719.1,
+    "climb_m": 25.6,
+    "descent_m": 0.5,
+    "max_grade_pct": 15.7,
+    "profile_m": [
+     1693,
+     1696,
+     1696,
+     1700,
+     1700,
+     1705,
+     1711,
+     1711,
+     1716,
+     1716,
+     1719,
+     1719,
+     1719,
+     1719,
+     1719,
+     1719
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -34981,6 +39434,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1686.1,
+    "elev_to_m": 1718.3,
+    "elev_min_m": 1686.1,
+    "elev_max_m": 1718.3,
+    "climb_m": 33.3,
+    "descent_m": 1.2,
+    "max_grade_pct": 8.1,
+    "profile_m": [
+     1686,
+     1691,
+     1693,
+     1698,
+     1699,
+     1701,
+     1705,
+     1709,
+     1709,
+     1710,
+     1711,
+     1710,
+     1711,
+     1715,
+     1717,
+     1718
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -35018,6 +39499,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1690.0,
+    "elev_to_m": 1688.1,
+    "elev_min_m": 1688.1,
+    "elev_max_m": 1690.0,
+    "climb_m": 0.0,
+    "descent_m": 1.9,
+    "max_grade_pct": 3.8,
+    "profile_m": [
+     1690,
+     1690,
+     1690,
+     1690,
+     1689,
+     1689,
+     1689,
+     1689,
+     1689,
+     1689,
+     1689,
+     1689,
+     1688,
+     1688,
+     1688,
+     1688
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -35075,6 +39584,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1687.6,
+    "elev_to_m": 1685.2,
+    "elev_min_m": 1685.2,
+    "elev_max_m": 1687.6,
+    "climb_m": 0.2,
+    "descent_m": 2.7,
+    "max_grade_pct": 1.3,
+    "profile_m": [
+     1688,
+     1688,
+     1687,
+     1687,
+     1687,
+     1687,
+     1687,
+     1686,
+     1686,
+     1685,
+     1685,
+     1685,
+     1685,
+     1685,
+     1685,
+     1685
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -35464,6 +40001,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1707.8,
+    "elev_to_m": 1658.7,
+    "elev_min_m": 1653.2,
+    "elev_max_m": 1707.8,
+    "climb_m": 20.9,
+    "descent_m": 70.0,
+    "max_grade_pct": 6.0,
+    "profile_m": [
+     1708,
+     1703,
+     1698,
+     1694,
+     1696,
+     1686,
+     1685,
+     1675,
+     1672,
+     1669,
+     1666,
+     1665,
+     1658,
+     1654,
+     1654,
+     1659
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -35557,6 +40122,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1685.9,
+    "elev_to_m": 1701.3,
+    "elev_min_m": 1685.9,
+    "elev_max_m": 1701.3,
+    "climb_m": 15.5,
+    "descent_m": 0.1,
+    "max_grade_pct": 8.8,
+    "profile_m": [
+     1686,
+     1687,
+     1687,
+     1688,
+     1688,
+     1688,
+     1688,
+     1688,
+     1688,
+     1690,
+     1694,
+     1694,
+     1699,
+     1701,
+     1701,
+     1701
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -35822,6 +40415,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1703.6,
+    "elev_to_m": 1691.9,
+    "elev_min_m": 1691.9,
+    "elev_max_m": 1706.0,
+    "climb_m": 3.8,
+    "descent_m": 15.5,
+    "max_grade_pct": 5.1,
+    "profile_m": [
+     1704,
+     1706,
+     1705,
+     1704,
+     1703,
+     1704,
+     1704,
+     1699,
+     1698,
+     1697,
+     1696,
+     1696,
+     1696,
+     1695,
+     1693,
+     1692
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -35899,6 +40520,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1684.7,
+    "elev_to_m": 1679.3,
+    "elev_min_m": 1678.5,
+    "elev_max_m": 1684.7,
+    "climb_m": 3.3,
+    "descent_m": 8.7,
+    "max_grade_pct": 1.9,
+    "profile_m": [
+     1685,
+     1683,
+     1682,
+     1683,
+     1683,
+     1683,
+     1684,
+     1684,
+     1682,
+     1681,
+     1681,
+     1681,
+     1681,
+     1679,
+     1679,
+     1679
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -35936,6 +40585,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1688.7,
+    "elev_to_m": 1691.8,
+    "elev_min_m": 1688.7,
+    "elev_max_m": 1691.8,
+    "climb_m": 3.1,
+    "descent_m": 0.0,
+    "max_grade_pct": 5.0,
+    "profile_m": [
+     1689,
+     1689,
+     1689,
+     1691,
+     1691,
+     1691,
+     1691,
+     1691,
+     1692,
+     1692,
+     1692,
+     1692,
+     1692,
+     1692,
+     1692,
+     1692
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -36033,6 +40710,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1688.3,
+    "elev_to_m": 1695.2,
+    "elev_min_m": 1688.3,
+    "elev_max_m": 1695.2,
+    "climb_m": 6.9,
+    "descent_m": 0.0,
+    "max_grade_pct": 4.2,
+    "profile_m": [
+     1688,
+     1689,
+     1689,
+     1691,
+     1691,
+     1692,
+     1692,
+     1692,
+     1692,
+     1693,
+     1693,
+     1695,
+     1695,
+     1695,
+     1695,
+     1695
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -36222,6 +40927,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1711.2,
+    "elev_to_m": 1687.6,
+    "elev_min_m": 1687.5,
+    "elev_max_m": 1711.4,
+    "climb_m": 2.3,
+    "descent_m": 25.9,
+    "max_grade_pct": 5.2,
+    "profile_m": [
+     1711,
+     1711,
+     1710,
+     1709,
+     1708,
+     1705,
+     1702,
+     1700,
+     1699,
+     1697,
+     1698,
+     1697,
+     1693,
+     1690,
+     1688,
+     1688
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -36283,6 +41016,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1680.1,
+    "elev_to_m": 1687.6,
+    "elev_min_m": 1680.1,
+    "elev_max_m": 1687.6,
+    "climb_m": 7.5,
+    "descent_m": 0.0,
+    "max_grade_pct": 4.3,
+    "profile_m": [
+     1680,
+     1680,
+     1681,
+     1681,
+     1683,
+     1683,
+     1685,
+     1685,
+     1685,
+     1685,
+     1687,
+     1687,
+     1688,
+     1688,
+     1688,
+     1688
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -36764,6 +41525,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1761.6,
+    "elev_to_m": 1650.3,
+    "elev_min_m": 1650.3,
+    "elev_max_m": 1761.6,
+    "climb_m": 3.1,
+    "descent_m": 114.4,
+    "max_grade_pct": 8.0,
+    "profile_m": [
+     1762,
+     1751,
+     1740,
+     1735,
+     1728,
+     1728,
+     1723,
+     1716,
+     1705,
+     1697,
+     1679,
+     1676,
+     1675,
+     1670,
+     1663,
+     1650
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -36825,6 +41614,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1668.6,
+    "elev_to_m": 1678.7,
+    "elev_min_m": 1668.2,
+    "elev_max_m": 1678.7,
+    "climb_m": 10.6,
+    "descent_m": 0.4,
+    "max_grade_pct": 4.4,
+    "profile_m": [
+     1669,
+     1668,
+     1668,
+     1668,
+     1668,
+     1668,
+     1668,
+     1669,
+     1671,
+     1672,
+     1672,
+     1672,
+     1673,
+     1677,
+     1679,
+     1679
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37070,6 +41887,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1648.2,
+    "elev_to_m": 1668.6,
+    "elev_min_m": 1645.8,
+    "elev_max_m": 1675.6,
+    "climb_m": 38.6,
+    "descent_m": 18.1,
+    "max_grade_pct": 5.6,
+    "profile_m": [
+     1648,
+     1647,
+     1650,
+     1647,
+     1648,
+     1649,
+     1650,
+     1654,
+     1657,
+     1653,
+     1658,
+     1663,
+     1670,
+     1673,
+     1676,
+     1669
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37135,6 +41980,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1659.2,
+    "elev_to_m": 1672.6,
+    "elev_min_m": 1659.2,
+    "elev_max_m": 1673.7,
+    "climb_m": 14.5,
+    "descent_m": 1.1,
+    "max_grade_pct": 6.6,
+    "profile_m": [
+     1659,
+     1660,
+     1662,
+     1663,
+     1663,
+     1665,
+     1667,
+     1669,
+     1671,
+     1673,
+     1674,
+     1674,
+     1674,
+     1673,
+     1673,
+     1673
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37232,6 +42105,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1660.1,
+    "elev_to_m": 1664.5,
+    "elev_min_m": 1654.1,
+    "elev_max_m": 1664.9,
+    "climb_m": 12.0,
+    "descent_m": 7.6,
+    "max_grade_pct": 7.0,
+    "profile_m": [
+     1660,
+     1661,
+     1658,
+     1658,
+     1658,
+     1658,
+     1657,
+     1656,
+     1655,
+     1654,
+     1659,
+     1662,
+     1665,
+     1665,
+     1665,
+     1665
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37305,6 +42206,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1703.0,
+    "elev_to_m": 1672.5,
+    "elev_min_m": 1672.5,
+    "elev_max_m": 1703.0,
+    "climb_m": 0.0,
+    "descent_m": 30.4,
+    "max_grade_pct": 17.7,
+    "profile_m": [
+     1703,
+     1701,
+     1701,
+     1695,
+     1695,
+     1689,
+     1689,
+     1684,
+     1684,
+     1679,
+     1679,
+     1674,
+     1674,
+     1673,
+     1673,
+     1673
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37346,6 +42275,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1665.5,
+    "elev_to_m": 1669.4,
+    "elev_min_m": 1665.5,
+    "elev_max_m": 1669.4,
+    "climb_m": 3.9,
+    "descent_m": 0.0,
+    "max_grade_pct": 4.1,
+    "profile_m": [
+     1666,
+     1666,
+     1666,
+     1666,
+     1666,
+     1666,
+     1668,
+     1668,
+     1668,
+     1668,
+     1669,
+     1669,
+     1669,
+     1669,
+     1669,
+     1669
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37467,6 +42424,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1664.5,
+    "elev_to_m": 1670.3,
+    "elev_min_m": 1663.2,
+    "elev_max_m": 1672.4,
+    "climb_m": 9.2,
+    "descent_m": 3.3,
+    "max_grade_pct": 4.7,
+    "profile_m": [
+     1664,
+     1664,
+     1664,
+     1663,
+     1663,
+     1665,
+     1666,
+     1667,
+     1667,
+     1669,
+     1670,
+     1672,
+     1672,
+     1672,
+     1671,
+     1670
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37792,6 +42777,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1693.8,
+    "elev_to_m": 1670.7,
+    "elev_min_m": 1670.7,
+    "elev_max_m": 1704.7,
+    "climb_m": 16.4,
+    "descent_m": 39.4,
+    "max_grade_pct": 7.5,
+    "profile_m": [
+     1694,
+     1693,
+     1691,
+     1696,
+     1705,
+     1702,
+     1696,
+     1693,
+     1691,
+     1690,
+     1684,
+     1681,
+     1678,
+     1674,
+     1675,
+     1671
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -37913,6 +42926,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1707.0,
+    "elev_to_m": 1707.0,
+    "elev_min_m": 1707.0,
+    "elev_max_m": 1710.5,
+    "climb_m": 4.0,
+    "descent_m": 4.0,
+    "max_grade_pct": 1.5,
+    "profile_m": [
+     1707,
+     1709,
+     1710,
+     1710,
+     1709,
+     1708,
+     1708,
+     1708,
+     1708,
+     1708,
+     1709,
+     1709,
+     1708,
+     1707,
+     1707,
+     1707
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38130,6 +43171,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1704.0,
+    "elev_to_m": 1707.5,
+    "elev_min_m": 1702.2,
+    "elev_max_m": 1712.4,
+    "climb_m": 13.3,
+    "descent_m": 9.7,
+    "max_grade_pct": 6.9,
+    "profile_m": [
+     1704,
+     1702,
+     1705,
+     1712,
+     1712,
+     1712,
+     1709,
+     1711,
+     1712,
+     1710,
+     1708,
+     1708,
+     1707,
+     1707,
+     1708,
+     1707
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38255,6 +43324,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1649.5,
+    "elev_to_m": 1659.7,
+    "elev_min_m": 1648.6,
+    "elev_max_m": 1659.7,
+    "climb_m": 11.3,
+    "descent_m": 1.1,
+    "max_grade_pct": 3.0,
+    "profile_m": [
+     1649,
+     1649,
+     1649,
+     1649,
+     1650,
+     1650,
+     1650,
+     1650,
+     1652,
+     1652,
+     1654,
+     1655,
+     1656,
+     1656,
+     1658,
+     1660
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38288,6 +43385,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1648.9,
+    "elev_to_m": 1648.9,
+    "elev_min_m": 1648.9,
+    "elev_max_m": 1648.9,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649,
+     1649
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38369,6 +43494,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1662.0,
+    "elev_to_m": 1664.8,
+    "elev_min_m": 1661.9,
+    "elev_max_m": 1664.8,
+    "climb_m": 5.5,
+    "descent_m": 2.7,
+    "max_grade_pct": 1.5,
+    "profile_m": [
+     1662,
+     1663,
+     1665,
+     1665,
+     1665,
+     1662,
+     1662,
+     1662,
+     1662,
+     1663,
+     1663,
+     1663,
+     1664,
+     1664,
+     1665,
+     1665
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38538,6 +43691,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1692.4,
+    "elev_to_m": 1662.6,
+    "elev_min_m": 1662.6,
+    "elev_max_m": 1692.4,
+    "climb_m": 1.6,
+    "descent_m": 31.4,
+    "max_grade_pct": 6.0,
+    "profile_m": [
+     1692,
+     1691,
+     1684,
+     1682,
+     1679,
+     1677,
+     1672,
+     1670,
+     1669,
+     1668,
+     1667,
+     1666,
+     1668,
+     1665,
+     1665,
+     1663
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38575,6 +43756,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1647.7,
+    "elev_to_m": 1647.0,
+    "elev_min_m": 1647.0,
+    "elev_max_m": 1648.0,
+    "climb_m": 0.3,
+    "descent_m": 1.0,
+    "max_grade_pct": 0.6,
+    "profile_m": [
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1648,
+     1647,
+     1647
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38668,6 +43877,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1648.3,
+    "elev_to_m": 1643.7,
+    "elev_min_m": 1642.2,
+    "elev_max_m": 1648.3,
+    "climb_m": 1.5,
+    "descent_m": 6.1,
+    "max_grade_pct": 4.0,
+    "profile_m": [
+     1648,
+     1648,
+     1648,
+     1645,
+     1645,
+     1645,
+     1645,
+     1644,
+     1644,
+     1642,
+     1642,
+     1643,
+     1643,
+     1644,
+     1644,
+     1644
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38705,6 +43942,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1644.8,
+    "elev_to_m": 1643.2,
+    "elev_min_m": 1643.2,
+    "elev_max_m": 1644.8,
+    "climb_m": 0.0,
+    "descent_m": 1.6,
+    "max_grade_pct": 2.2,
+    "profile_m": [
+     1645,
+     1645,
+     1645,
+     1644,
+     1644,
+     1644,
+     1644,
+     1644,
+     1643,
+     1643,
+     1643,
+     1643,
+     1643,
+     1643,
+     1643,
+     1643
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38738,6 +44003,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1643.2,
+    "elev_to_m": 1643.7,
+    "elev_min_m": 1643.2,
+    "elev_max_m": 1643.7,
+    "climb_m": 0.6,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.6,
+    "profile_m": [
+     1643,
+     1643,
+     1643,
+     1643,
+     1643,
+     1643,
+     1643,
+     1643,
+     1644,
+     1644,
+     1644,
+     1644,
+     1644,
+     1644,
+     1644,
+     1644
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -38863,6 +44156,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1634.0,
+    "elev_to_m": 1642.6,
+    "elev_min_m": 1630.7,
+    "elev_max_m": 1642.6,
+    "climb_m": 15.8,
+    "descent_m": 7.1,
+    "max_grade_pct": 3.4,
+    "profile_m": [
+     1634,
+     1631,
+     1631,
+     1631,
+     1632,
+     1632,
+     1631,
+     1632,
+     1637,
+     1636,
+     1636,
+     1640,
+     1638,
+     1641,
+     1643,
+     1643
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -39088,6 +44409,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1643.2,
+    "elev_to_m": 1629.7,
+    "elev_min_m": 1629.7,
+    "elev_max_m": 1647.1,
+    "climb_m": 20.9,
+    "descent_m": 34.3,
+    "max_grade_pct": 5.0,
+    "profile_m": [
+     1643,
+     1645,
+     1643,
+     1647,
+     1642,
+     1641,
+     1640,
+     1643,
+     1640,
+     1644,
+     1644,
+     1637,
+     1638,
+     1635,
+     1633,
+     1630
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -39209,6 +44558,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1705.0,
+    "elev_to_m": 1664.9,
+    "elev_min_m": 1664.9,
+    "elev_max_m": 1705.0,
+    "climb_m": 0.0,
+    "descent_m": 40.1,
+    "max_grade_pct": 13.4,
+    "profile_m": [
+     1705,
+     1703,
+     1702,
+     1700,
+     1697,
+     1695,
+     1692,
+     1688,
+     1685,
+     1682,
+     1678,
+     1674,
+     1667,
+     1665,
+     1665,
+     1665
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -39250,6 +44627,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1664.1,
+    "elev_to_m": 1662.5,
+    "elev_min_m": 1662.2,
+    "elev_max_m": 1664.1,
+    "climb_m": 0.3,
+    "descent_m": 1.9,
+    "max_grade_pct": 1.2,
+    "profile_m": [
+     1664,
+     1664,
+     1664,
+     1664,
+     1663,
+     1663,
+     1663,
+     1662,
+     1662,
+     1662,
+     1662,
+     1662,
+     1662,
+     1662,
+     1663,
+     1663
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -39423,6 +44828,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1663.1,
+    "elev_to_m": 1695.3,
+    "elev_min_m": 1663.1,
+    "elev_max_m": 1695.3,
+    "climb_m": 38.2,
+    "descent_m": 6.0,
+    "max_grade_pct": 9.7,
+    "profile_m": [
+     1663,
+     1665,
+     1672,
+     1675,
+     1675,
+     1671,
+     1669,
+     1671,
+     1676,
+     1677,
+     1677,
+     1679,
+     1680,
+     1682,
+     1688,
+     1695
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -39752,6 +45185,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1698.2,
+    "elev_to_m": 1733.7,
+    "elev_min_m": 1698.2,
+    "elev_max_m": 1820.6,
+    "climb_m": 122.4,
+    "descent_m": 86.9,
+    "max_grade_pct": 26.0,
+    "profile_m": [
+     1698,
+     1708,
+     1728,
+     1756,
+     1764,
+     1772,
+     1810,
+     1821,
+     1817,
+     1807,
+     1791,
+     1763,
+     1751,
+     1743,
+     1739,
+     1734
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -39913,6 +45374,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1635.2,
+    "elev_to_m": 1663.2,
+    "elev_min_m": 1634.8,
+    "elev_max_m": 1663.4,
+    "climb_m": 30.0,
+    "descent_m": 2.1,
+    "max_grade_pct": 4.0,
+    "profile_m": [
+     1635,
+     1636,
+     1635,
+     1638,
+     1639,
+     1642,
+     1646,
+     1647,
+     1647,
+     1649,
+     1650,
+     1653,
+     1657,
+     1658,
+     1663,
+     1663
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -39966,6 +45455,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1632.8,
+    "elev_to_m": 1630.8,
+    "elev_min_m": 1630.6,
+    "elev_max_m": 1632.8,
+    "climb_m": 0.2,
+    "descent_m": 2.2,
+    "max_grade_pct": 1.3,
+    "profile_m": [
+     1633,
+     1632,
+     1632,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40023,6 +45540,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1630.9,
+    "elev_to_m": 1634.0,
+    "elev_min_m": 1629.5,
+    "elev_max_m": 1634.1,
+    "climb_m": 7.0,
+    "descent_m": 3.9,
+    "max_grade_pct": 2.3,
+    "profile_m": [
+     1631,
+     1631,
+     1632,
+     1633,
+     1630,
+     1630,
+     1630,
+     1631,
+     1631,
+     1631,
+     1631,
+     1633,
+     1634,
+     1633,
+     1633,
+     1634
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40304,6 +45849,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1630.4,
+    "elev_to_m": 1624.5,
+    "elev_min_m": 1617.1,
+    "elev_max_m": 1630.4,
+    "climb_m": 13.6,
+    "descent_m": 19.5,
+    "max_grade_pct": 3.8,
+    "profile_m": [
+     1630,
+     1628,
+     1627,
+     1626,
+     1624,
+     1625,
+     1624,
+     1625,
+     1625,
+     1619,
+     1619,
+     1617,
+     1618,
+     1619,
+     1621,
+     1624
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40425,6 +45998,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1634.4,
+    "elev_to_m": 1650.7,
+    "elev_min_m": 1630.4,
+    "elev_max_m": 1650.7,
+    "climb_m": 24.7,
+    "descent_m": 8.4,
+    "max_grade_pct": 7.7,
+    "profile_m": [
+     1634,
+     1637,
+     1638,
+     1638,
+     1633,
+     1633,
+     1630,
+     1630,
+     1633,
+     1635,
+     1640,
+     1645,
+     1647,
+     1649,
+     1651,
+     1651
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40490,6 +46091,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1650.5,
+    "elev_to_m": 1640.7,
+    "elev_min_m": 1640.7,
+    "elev_max_m": 1650.5,
+    "climb_m": 3.0,
+    "descent_m": 12.8,
+    "max_grade_pct": 4.6,
+    "profile_m": [
+     1650,
+     1650,
+     1649,
+     1645,
+     1644,
+     1644,
+     1644,
+     1644,
+     1642,
+     1642,
+     1644,
+     1645,
+     1645,
+     1642,
+     1641,
+     1641
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40567,6 +46196,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1649.1,
+    "elev_to_m": 1640.5,
+    "elev_min_m": 1637.2,
+    "elev_max_m": 1649.1,
+    "climb_m": 5.0,
+    "descent_m": 13.6,
+    "max_grade_pct": 6.8,
+    "profile_m": [
+     1649,
+     1647,
+     1641,
+     1639,
+     1639,
+     1639,
+     1639,
+     1637,
+     1637,
+     1638,
+     1638,
+     1639,
+     1642,
+     1642,
+     1641,
+     1641
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40672,6 +46329,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1639.5,
+    "elev_to_m": 1616.9,
+    "elev_min_m": 1616.9,
+    "elev_max_m": 1647.4,
+    "climb_m": 14.7,
+    "descent_m": 37.3,
+    "max_grade_pct": 13.3,
+    "profile_m": [
+     1639,
+     1638,
+     1639,
+     1637,
+     1633,
+     1635,
+     1636,
+     1637,
+     1641,
+     1647,
+     1638,
+     1630,
+     1627,
+     1622,
+     1618,
+     1617
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40813,6 +46498,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1664.5,
+    "elev_to_m": 1716.9,
+    "elev_min_m": 1664.5,
+    "elev_max_m": 1716.9,
+    "climb_m": 52.4,
+    "descent_m": 0.0,
+    "max_grade_pct": 9.2,
+    "profile_m": [
+     1665,
+     1666,
+     1671,
+     1676,
+     1684,
+     1689,
+     1692,
+     1693,
+     1696,
+     1698,
+     1703,
+     1710,
+     1711,
+     1712,
+     1715,
+     1717
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40882,6 +46595,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1631.0,
+    "elev_to_m": 1642.6,
+    "elev_min_m": 1631.0,
+    "elev_max_m": 1643.0,
+    "climb_m": 12.0,
+    "descent_m": 0.4,
+    "max_grade_pct": 7.5,
+    "profile_m": [
+     1631,
+     1631,
+     1632,
+     1632,
+     1634,
+     1634,
+     1638,
+     1638,
+     1642,
+     1642,
+     1642,
+     1642,
+     1643,
+     1643,
+     1643,
+     1643
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -40967,6 +46708,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1630.0,
+    "elev_to_m": 1625.2,
+    "elev_min_m": 1625.2,
+    "elev_max_m": 1633.7,
+    "climb_m": 4.0,
+    "descent_m": 8.8,
+    "max_grade_pct": 3.3,
+    "profile_m": [
+     1630,
+     1630,
+     1630,
+     1631,
+     1634,
+     1634,
+     1632,
+     1631,
+     1630,
+     1630,
+     1630,
+     1628,
+     1627,
+     1625,
+     1625,
+     1625
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41112,6 +46881,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1644.4,
+    "elev_to_m": 1663.8,
+    "elev_min_m": 1644.4,
+    "elev_max_m": 1663.8,
+    "climb_m": 19.4,
+    "descent_m": 0.0,
+    "max_grade_pct": 8.0,
+    "profile_m": [
+     1644,
+     1646,
+     1649,
+     1649,
+     1651,
+     1652,
+     1656,
+     1657,
+     1657,
+     1660,
+     1661,
+     1662,
+     1663,
+     1663,
+     1664,
+     1664
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41249,6 +47046,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1642.3,
+    "elev_to_m": 1663.4,
+    "elev_min_m": 1642.3,
+    "elev_max_m": 1663.6,
+    "climb_m": 21.3,
+    "descent_m": 0.2,
+    "max_grade_pct": 8.9,
+    "profile_m": [
+     1642,
+     1643,
+     1645,
+     1646,
+     1647,
+     1648,
+     1649,
+     1652,
+     1657,
+     1659,
+     1662,
+     1664,
+     1664,
+     1663,
+     1663,
+     1663
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41342,6 +47167,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1644.5,
+    "elev_to_m": 1642.6,
+    "elev_min_m": 1640.4,
+    "elev_max_m": 1646.4,
+    "climb_m": 4.5,
+    "descent_m": 6.4,
+    "max_grade_pct": 4.0,
+    "profile_m": [
+     1644,
+     1646,
+     1646,
+     1646,
+     1646,
+     1644,
+     1642,
+     1640,
+     1640,
+     1640,
+     1641,
+     1642,
+     1643,
+     1643,
+     1643,
+     1643
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41571,6 +47424,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1629.8,
+    "elev_to_m": 1641.5,
+    "elev_min_m": 1629.5,
+    "elev_max_m": 1641.5,
+    "climb_m": 14.5,
+    "descent_m": 2.7,
+    "max_grade_pct": 4.0,
+    "profile_m": [
+     1630,
+     1631,
+     1631,
+     1632,
+     1629,
+     1629,
+     1630,
+     1632,
+     1636,
+     1637,
+     1637,
+     1637,
+     1637,
+     1640,
+     1641,
+     1642
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41628,6 +47509,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1625.2,
+    "elev_to_m": 1622.8,
+    "elev_min_m": 1622.8,
+    "elev_max_m": 1625.9,
+    "climb_m": 0.9,
+    "descent_m": 3.4,
+    "max_grade_pct": 1.5,
+    "profile_m": [
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1623,
+     1623,
+     1623,
+     1623,
+     1623
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41701,6 +47610,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1615.4,
+    "elev_to_m": 1608.0,
+    "elev_min_m": 1607.5,
+    "elev_max_m": 1615.4,
+    "climb_m": 2.5,
+    "descent_m": 9.9,
+    "max_grade_pct": 2.7,
+    "profile_m": [
+     1615,
+     1615,
+     1615,
+     1612,
+     1612,
+     1614,
+     1613,
+     1613,
+     1613,
+     1613,
+     1612,
+     1610,
+     1608,
+     1608,
+     1608,
+     1608
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41782,6 +47719,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1618.8,
+    "elev_to_m": 1616.0,
+    "elev_min_m": 1608.3,
+    "elev_max_m": 1618.8,
+    "climb_m": 10.8,
+    "descent_m": 13.7,
+    "max_grade_pct": 6.1,
+    "profile_m": [
+     1619,
+     1610,
+     1610,
+     1609,
+     1609,
+     1609,
+     1610,
+     1609,
+     1609,
+     1609,
+     1608,
+     1609,
+     1611,
+     1612,
+     1612,
+     1616
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41883,6 +47848,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1623.9,
+    "elev_to_m": 1622.4,
+    "elev_min_m": 1622.4,
+    "elev_max_m": 1623.9,
+    "climb_m": 0.0,
+    "descent_m": 1.5,
+    "max_grade_pct": 1.0,
+    "profile_m": [
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1623,
+     1623,
+     1623,
+     1622,
+     1622,
+     1622,
+     1622
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41928,6 +47921,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1626.7,
+    "elev_to_m": 1622.7,
+    "elev_min_m": 1622.7,
+    "elev_max_m": 1626.7,
+    "climb_m": 0.0,
+    "descent_m": 3.9,
+    "max_grade_pct": 4.5,
+    "profile_m": [
+     1627,
+     1627,
+     1627,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1623,
+     1623,
+     1623,
+     1623,
+     1623,
+     1623,
+     1623,
+     1623
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -41993,6 +48014,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1623.5,
+    "elev_to_m": 1628.3,
+    "elev_min_m": 1623.5,
+    "elev_max_m": 1628.3,
+    "climb_m": 4.8,
+    "descent_m": 0.0,
+    "max_grade_pct": 3.1,
+    "profile_m": [
+     1623,
+     1623,
+     1624,
+     1624,
+     1625,
+     1625,
+     1625,
+     1626,
+     1626,
+     1628,
+     1628,
+     1628,
+     1628,
+     1628,
+     1628,
+     1628
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42122,6 +48171,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1631.7,
+    "elev_to_m": 1650.7,
+    "elev_min_m": 1631.7,
+    "elev_max_m": 1650.7,
+    "climb_m": 23.0,
+    "descent_m": 4.0,
+    "max_grade_pct": 3.6,
+    "profile_m": [
+     1632,
+     1634,
+     1635,
+     1635,
+     1640,
+     1639,
+     1642,
+     1643,
+     1644,
+     1647,
+     1646,
+     1647,
+     1647,
+     1651,
+     1649,
+     1651
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42163,6 +48240,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1621.2,
+    "elev_to_m": 1621.0,
+    "elev_min_m": 1619.6,
+    "elev_max_m": 1621.2,
+    "climb_m": 1.4,
+    "descent_m": 1.6,
+    "max_grade_pct": 0.2,
+    "profile_m": [
+     1621,
+     1621,
+     1620,
+     1620,
+     1620,
+     1620,
+     1620,
+     1620,
+     1620,
+     1620,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42204,6 +48309,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1621.3,
+    "elev_to_m": 1621.3,
+    "elev_min_m": 1621.3,
+    "elev_max_m": 1621.3,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42257,6 +48390,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1620.9,
+    "elev_to_m": 1620.9,
+    "elev_min_m": 1620.9,
+    "elev_max_m": 1620.9,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42286,6 +48447,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1621.5,
+    "elev_to_m": 1621.5,
+    "elev_min_m": 1621.5,
+    "elev_max_m": 1621.5,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42371,6 +48560,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1619.3,
+    "elev_to_m": 1621.6,
+    "elev_min_m": 1618.1,
+    "elev_max_m": 1621.6,
+    "climb_m": 3.6,
+    "descent_m": 1.3,
+    "max_grade_pct": 1.6,
+    "profile_m": [
+     1619,
+     1619,
+     1618,
+     1618,
+     1618,
+     1619,
+     1619,
+     1619,
+     1619,
+     1619,
+     1620,
+     1620,
+     1620,
+     1621,
+     1622,
+     1622
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42408,6 +48625,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1621.2,
+    "elev_to_m": 1621.2,
+    "elev_min_m": 1621.2,
+    "elev_max_m": 1621.2,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42461,6 +48706,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1622.0,
+    "elev_to_m": 1620.9,
+    "elev_min_m": 1620.9,
+    "elev_max_m": 1622.2,
+    "climb_m": 0.2,
+    "descent_m": 1.3,
+    "max_grade_pct": 0.7,
+    "profile_m": [
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1622,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621,
+     1621
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42586,6 +48859,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1621.3,
+    "elev_to_m": 1618.0,
+    "elev_min_m": 1618.0,
+    "elev_max_m": 1621.4,
+    "climb_m": 0.5,
+    "descent_m": 3.7,
+    "max_grade_pct": 1.2,
+    "profile_m": [
+     1621,
+     1621,
+     1621,
+     1621,
+     1620,
+     1620,
+     1620,
+     1620,
+     1620,
+     1620,
+     1620,
+     1619,
+     1619,
+     1619,
+     1618,
+     1618
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42851,6 +49152,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1626.5,
+    "elev_to_m": 1608.3,
+    "elev_min_m": 1608.3,
+    "elev_max_m": 1630.2,
+    "climb_m": 7.3,
+    "descent_m": 25.5,
+    "max_grade_pct": 8.7,
+    "profile_m": [
+     1627,
+     1628,
+     1630,
+     1629,
+     1624,
+     1615,
+     1616,
+     1615,
+     1612,
+     1612,
+     1612,
+     1612,
+     1614,
+     1615,
+     1612,
+     1608
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42904,6 +49233,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1622.8,
+    "elev_to_m": 1625.5,
+    "elev_min_m": 1622.8,
+    "elev_max_m": 1625.5,
+    "climb_m": 3.0,
+    "descent_m": 0.3,
+    "max_grade_pct": 1.7,
+    "profile_m": [
+     1623,
+     1623,
+     1623,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1626
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -42993,6 +49350,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1607.8,
+    "elev_to_m": 1603.2,
+    "elev_min_m": 1601.5,
+    "elev_max_m": 1607.8,
+    "climb_m": 7.0,
+    "descent_m": 11.6,
+    "max_grade_pct": 2.6,
+    "profile_m": [
+     1608,
+     1607,
+     1606,
+     1607,
+     1606,
+     1604,
+     1604,
+     1607,
+     1604,
+     1603,
+     1602,
+     1602,
+     1602,
+     1603,
+     1602,
+     1603
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43050,6 +49435,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1617.9,
+    "elev_to_m": 1619.2,
+    "elev_min_m": 1617.9,
+    "elev_max_m": 1619.2,
+    "climb_m": 1.3,
+    "descent_m": 0.0,
+    "max_grade_pct": 1.4,
+    "profile_m": [
+     1618,
+     1618,
+     1618,
+     1618,
+     1618,
+     1618,
+     1619,
+     1619,
+     1619,
+     1619,
+     1619,
+     1619,
+     1619,
+     1619,
+     1619,
+     1619
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43247,6 +49660,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1621.6,
+    "elev_to_m": 1619.3,
+    "elev_min_m": 1616.6,
+    "elev_max_m": 1628.2,
+    "climb_m": 20.1,
+    "descent_m": 22.5,
+    "max_grade_pct": 7.3,
+    "profile_m": [
+     1622,
+     1623,
+     1623,
+     1619,
+     1622,
+     1621,
+     1618,
+     1622,
+     1627,
+     1625,
+     1618,
+     1617,
+     1620,
+     1619,
+     1618,
+     1619
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43280,6 +49721,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1624.6,
+    "elev_to_m": 1624.6,
+    "elev_min_m": 1624.6,
+    "elev_max_m": 1624.6,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43341,6 +49810,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1624.7,
+    "elev_to_m": 1624.7,
+    "elev_min_m": 1624.7,
+    "elev_max_m": 1624.7,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43386,6 +49883,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1624.1,
+    "elev_to_m": 1624.1,
+    "elev_min_m": 1624.1,
+    "elev_max_m": 1624.1,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624,
+     1624
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43567,6 +50092,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1623.9,
+    "elev_to_m": 1621.3,
+    "elev_min_m": 1616.0,
+    "elev_max_m": 1630.5,
+    "climb_m": 14.6,
+    "descent_m": 17.3,
+    "max_grade_pct": 6.1,
+    "profile_m": [
+     1624,
+     1621,
+     1620,
+     1619,
+     1619,
+     1616,
+     1617,
+     1617,
+     1618,
+     1621,
+     1625,
+     1630,
+     1630,
+     1629,
+     1627,
+     1621
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43596,6 +50149,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1624.7,
+    "elev_to_m": 1624.7,
+    "elev_min_m": 1624.7,
+    "elev_max_m": 1624.7,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625,
+     1625
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43653,6 +50234,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1625.6,
+    "elev_to_m": 1625.9,
+    "elev_min_m": 1625.6,
+    "elev_max_m": 1625.9,
+    "climb_m": 0.2,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.5,
+    "profile_m": [
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43694,6 +50303,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1625.8,
+    "elev_to_m": 1626.2,
+    "elev_min_m": 1625.8,
+    "elev_max_m": 1626.2,
+    "climb_m": 0.4,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.8,
+    "profile_m": [
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43883,6 +50520,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1626.2,
+    "elev_to_m": 1629.5,
+    "elev_min_m": 1626.2,
+    "elev_max_m": 1629.5,
+    "climb_m": 4.2,
+    "descent_m": 0.9,
+    "max_grade_pct": 1.6,
+    "profile_m": [
+     1626,
+     1626,
+     1627,
+     1627,
+     1627,
+     1627,
+     1627,
+     1627,
+     1627,
+     1627,
+     1627,
+     1627,
+     1629,
+     1629,
+     1630,
+     1630
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43916,6 +50581,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1625.9,
+    "elev_to_m": 1625.9,
+    "elev_min_m": 1625.9,
+    "elev_max_m": 1625.9,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -43949,6 +50642,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1631.4,
+    "elev_to_m": 1631.4,
+    "elev_min_m": 1631.4,
+    "elev_max_m": 1631.4,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631,
+     1631
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44034,6 +50755,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1632.1,
+    "elev_to_m": 1637.7,
+    "elev_min_m": 1632.1,
+    "elev_max_m": 1637.7,
+    "climb_m": 5.6,
+    "descent_m": 0.0,
+    "max_grade_pct": 3.7,
+    "profile_m": [
+     1632,
+     1632,
+     1633,
+     1633,
+     1633,
+     1633,
+     1635,
+     1635,
+     1638,
+     1638,
+     1638,
+     1638,
+     1638,
+     1638,
+     1638,
+     1638
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44075,6 +50824,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1626.7,
+    "elev_to_m": 1629.8,
+    "elev_min_m": 1626.7,
+    "elev_max_m": 1629.8,
+    "climb_m": 3.1,
+    "descent_m": 0.0,
+    "max_grade_pct": 2.2,
+    "profile_m": [
+     1627,
+     1627,
+     1627,
+     1627,
+     1627,
+     1628,
+     1628,
+     1628,
+     1629,
+     1629,
+     1629,
+     1630,
+     1630,
+     1630,
+     1630,
+     1630
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44108,6 +50885,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1626.0,
+    "elev_to_m": 1626.0,
+    "elev_min_m": 1626.0,
+    "elev_max_m": 1626.0,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626,
+     1626
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44165,6 +50970,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1627.1,
+    "elev_to_m": 1637.6,
+    "elev_min_m": 1627.1,
+    "elev_max_m": 1637.8,
+    "climb_m": 10.7,
+    "descent_m": 0.1,
+    "max_grade_pct": 5.1,
+    "profile_m": [
+     1627,
+     1628,
+     1628,
+     1631,
+     1631,
+     1631,
+     1633,
+     1635,
+     1635,
+     1636,
+     1638,
+     1638,
+     1638,
+     1638,
+     1638,
+     1638
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44322,6 +51155,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1637.9,
+    "elev_to_m": 1643.0,
+    "elev_min_m": 1635.2,
+    "elev_max_m": 1643.8,
+    "climb_m": 19.2,
+    "descent_m": 14.1,
+    "max_grade_pct": 4.1,
+    "profile_m": [
+     1638,
+     1640,
+     1644,
+     1642,
+     1638,
+     1641,
+     1642,
+     1640,
+     1640,
+     1639,
+     1638,
+     1639,
+     1635,
+     1636,
+     1640,
+     1643
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44467,6 +51328,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1608.6,
+    "elev_to_m": 1602.6,
+    "elev_min_m": 1598.4,
+    "elev_max_m": 1615.9,
+    "climb_m": 20.0,
+    "descent_m": 26.1,
+    "max_grade_pct": 6.2,
+    "profile_m": [
+     1609,
+     1607,
+     1610,
+     1614,
+     1615,
+     1615,
+     1614,
+     1609,
+     1600,
+     1598,
+     1601,
+     1603,
+     1608,
+     1608,
+     1605,
+     1603
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44496,6 +51385,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1609.9,
+    "elev_to_m": 1609.9,
+    "elev_min_m": 1609.9,
+    "elev_max_m": 1609.9,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610,
+     1610
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44545,6 +51462,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1608.9,
+    "elev_to_m": 1605.6,
+    "elev_min_m": 1605.6,
+    "elev_max_m": 1608.9,
+    "climb_m": 0.0,
+    "descent_m": 3.4,
+    "max_grade_pct": 3.6,
+    "profile_m": [
+     1609,
+     1609,
+     1608,
+     1608,
+     1608,
+     1608,
+     1606,
+     1606,
+     1606,
+     1606,
+     1606,
+     1606,
+     1606,
+     1606,
+     1606,
+     1606
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44654,6 +51599,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1605.6,
+    "elev_to_m": 1606.6,
+    "elev_min_m": 1600.7,
+    "elev_max_m": 1606.8,
+    "climb_m": 6.1,
+    "descent_m": 5.1,
+    "max_grade_pct": 3.9,
+    "profile_m": [
+     1606,
+     1606,
+     1605,
+     1605,
+     1602,
+     1601,
+     1601,
+     1601,
+     1601,
+     1602,
+     1604,
+     1606,
+     1607,
+     1607,
+     1607,
+     1607
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -44843,6 +51816,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1606.2,
+    "elev_to_m": 1605.5,
+    "elev_min_m": 1603.6,
+    "elev_max_m": 1610.3,
+    "climb_m": 6.9,
+    "descent_m": 7.7,
+    "max_grade_pct": 3.7,
+    "profile_m": [
+     1606,
+     1606,
+     1605,
+     1605,
+     1607,
+     1607,
+     1608,
+     1610,
+     1610,
+     1609,
+     1604,
+     1604,
+     1604,
+     1604,
+     1605,
+     1605
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -45120,6 +52121,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1636.8,
+    "elev_to_m": 1620.7,
+    "elev_min_m": 1620.7,
+    "elev_max_m": 1636.8,
+    "climb_m": 8.4,
+    "descent_m": 24.6,
+    "max_grade_pct": 5.4,
+    "profile_m": [
+     1637,
+     1633,
+     1626,
+     1626,
+     1626,
+     1624,
+     1624,
+     1624,
+     1622,
+     1622,
+     1621,
+     1622,
+     1621,
+     1628,
+     1622,
+     1621
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -45149,6 +52178,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1606.6,
+    "elev_to_m": 1606.6,
+    "elev_min_m": 1606.6,
+    "elev_max_m": 1606.6,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -45206,6 +52263,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1605.3,
+    "elev_to_m": 1607.0,
+    "elev_min_m": 1605.3,
+    "elev_max_m": 1608.0,
+    "climb_m": 2.8,
+    "descent_m": 1.0,
+    "max_grade_pct": 1.1,
+    "profile_m": [
+     1605,
+     1605,
+     1606,
+     1606,
+     1608,
+     1608,
+     1608,
+     1608,
+     1608,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -45279,6 +52364,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1607.0,
+    "elev_to_m": 1604.5,
+    "elev_min_m": 1604.5,
+    "elev_max_m": 1607.0,
+    "climb_m": 0.2,
+    "descent_m": 2.6,
+    "max_grade_pct": 1.6,
+    "profile_m": [
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1607,
+     1605,
+     1605,
+     1605,
+     1605
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -45308,6 +52421,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1641.1,
+    "elev_to_m": 1641.1,
+    "elev_min_m": 1641.1,
+    "elev_max_m": 1641.1,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641,
+     1641
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   },
   {
@@ -45341,6 +52482,34 @@
     "width_m": "synthetic",
     "snow_depth_m": "synthetic",
     "status": "synthetic"
+   },
+   "terrain": {
+    "elev_from_m": 1639.4,
+    "elev_to_m": 1639.4,
+    "elev_min_m": 1639.4,
+    "elev_max_m": 1639.4,
+    "climb_m": 0.0,
+    "descent_m": 0.0,
+    "max_grade_pct": 0.0,
+    "profile_m": [
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639,
+     1639
+    ],
+    "source": "Copernicus DEM GLO-30 (AWS Open Data), sampled every 30 m"
    }
   }
  ],

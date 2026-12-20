@@ -112,6 +112,20 @@ class RoadNode(_Model):
         return self
 
 
+class SegmentTerrain(_Model):
+    """Terrain along a road line from a digital elevation model. Shown to operators; not used in time estimates."""
+
+    elev_from_m: float
+    elev_to_m: float
+    elev_min_m: float
+    elev_max_m: float
+    climb_m: float = Field(ge=0)
+    descent_m: float = Field(ge=0)
+    max_grade_pct: float = Field(ge=0, le=100, description="Steepest grade over 150 m after smoothing")
+    profile_m: list[float] = Field(default_factory=list, max_length=64)
+    source: str = Field(max_length=200)
+
+
 class RoadSegment(_Model):
     id: str = Field(pattern=ID_PATTERN)
     name: str | None = Field(default=None, max_length=120)
@@ -132,6 +146,7 @@ class RoadSegment(_Model):
     geometry_source: str = Field(default="schematic", max_length=200)
     geometry_status: GeometryStatus = GeometryStatus.synthetic
     attribute_sources: dict[str, AttributeSource] = Field(default_factory=dict)
+    terrain: SegmentTerrain | None = None
 
     @field_validator("attribute_sources")
     @classmethod
