@@ -1,255 +1,449 @@
-# SnowCare
+<p align="center">
+  <img src="docs/images/banner.svg" alt="SnowCare: clear the road that restores critical medical access first" width="100%">
+</p>
 
-**Clear the road that restores critical medical access first.**
+<p align="center">
+  <a href="https://github.com/Siddharthpandey20/SNOWCARE/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Siddharthpandey20/SNOWCARE/actions/workflows/ci.yml/badge.svg?branch=claude/ecstatic-ptolemy-1aom5w"></a>
+  <img alt="Tests: 321 backend, 108 frontend, 177 browser checks" src="https://img.shields.io/badge/tests-321%20backend%20%C2%B7%20108%20web%20%C2%B7%20177%20browser-1f6f43?style=flat-square">
+  <img alt="Deployment: not yet deployed, runs locally" src="https://img.shields.io/badge/deployment-not%20yet%20deployed-555c66?style=flat-square">
+  <img alt="Languages: English and Hindi" src="https://img.shields.io/badge/UI-English%20%C2%B7%20Hindi-1d5c96?style=flat-square">
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-555c66?style=flat-square"></a>
+</p>
 
-SnowCare is human-approved decision support for district winter-emergency control rooms. When prolonged snowfall cuts off villages, it recommends **which blocked road segment a snow-clearance machine should clear next**, so that people with time-critical medical needs regain a passable route to the facility a clinician assigned them. It explains every recommendation and compares it with a conventional road-class priority order under identical conditions. The interface is available in **English and Hindi**, and field crews can report road conditions from a phone with no signal.
+<p align="center">
+  <a href="#the-problem">Problem</a> ·
+  <a href="#key-numbers">Key numbers</a> ·
+  <a href="#what-it-does">Capabilities</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#run-it-locally">Run locally</a> ·
+  <a href="#scope-and-current-limitations">Scope</a> ·
+  <a href="#project-resources">Docs</a>
+</p>
 
-> Built for **WeMakeDevs × AWS Winter Hacks 2026**. Road lines are **schematic** in most bundled scenarios and **mapped** in one (OpenStreetMap and TomTom via Overture Maps; not verified by a road authority). All medical requirements are **synthetic**. SnowCare does not replace JKSDMA or district control rooms. It does not triage patients, dispatch ambulances, track people or control machines.
+**SnowCare is decision support for district winter-emergency control rooms.** When snow closes village roads and machines are scarce, it recommends which blocked road a snow-clearance machine should clear next so that patients with time-critical needs regain a passable route to the facility their clinician assigned. Every recommendation is explained, compared with a conventional road-class order, and approved by a person. Field crews report road conditions from a phone, with or without signal, in English or Hindi.
 
-| | |
-|---|---|
-| Live demo | *add the CloudFront URL after `scripts/deploy.sh`* |
-| Demo video | *add the YouTube link* |
-| Write-up | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) |
-| Architecture | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Data provenance | [`docs/DATA.md`](docs/DATA.md) |
-| Deploy guide | [`docs/DEPLOY.md`](docs/DEPLOY.md) |
-| Optional sign-in and roles | [`docs/AUTH.md`](docs/AUTH.md) |
-| Hindi glossary | [`docs/HINDI_GLOSSARY.md`](docs/HINDI_GLOSSARY.md) |
-| Optimality gap | [`docs/OPTIMALITY.md`](docs/OPTIMALITY.md) |
+<p align="center">
+  <img src="docs/images/dashboard-initial.png" alt="SnowCare operations console: patients cut off from care, the 'Needs you' list, the map of blocked roads and the recommended next clearance with machine, time and the patients it helps" width="100%">
+</p>
 
-![SnowCare operations console: blocked roads, the recommended next clearance and the medical requirements it affects](docs/images/dashboard-initial.png)
+---
 
 ## The problem
 
-On 8 January 2022, Greater Kashmir reported that with the Chowkibal–Budnamal road in Kupwara blocked by snow for a fifth day, villagers carried a woman in labour on a cot through about 3 feet of snow to Baby Top, from where she was taken on horseback to Sub-District Hospital Kralpora. The bundled scenario borrows these place names, but its geometry is schematic and it does not replay the event. Road-clearance agencies have finite machines, finite shift hours and established road priorities. A low-class village road can still be the only link between a person and time-sensitive treatment.
+In January 2022, with the Chowkibal–Budnamal road in Kupwara blocked by snow for a fifth day, villagers carried a woman in labour on a cot through about three feet of snow, then on horseback, to Sub-District Hospital Kralpora (*Greater Kashmir*, 8 January 2022).
 
-A control room needs answers to six questions:
+Clearance agencies work with a few machines, fixed shift hours and a road-class priority list. A low-class village road can still be the only link between a patient and time-critical care, and nothing in that list shows it.
 
-1. Which blocked segment should be cleared next?
-2. Can the machine physically get there?
-3. How long will travel and clearing take?
-4. Which medical journeys does it restore, and to the correct facility?
-5. Which clinician-set deadlines does it affect?
-6. How does that compare with a conventional road-class order?
+| | Road-class priority order | SnowCare |
+|---|---|---|
+| **Ranks roads by** | Road class (NH › SH › MDR › ODR › village), then travel time | Urgency-weighted medical access restored, per hour of machine work |
+| **A patient counts when** | Not modelled | A complete passable route to their *assigned* facility opens |
+| **Deadlines** | Not considered | Estimated arrival is checked against each clinician-set deadline |
+| **Machine constraints** | Same rules: reachability over passable roads, shift limit | Same rules, plus a lookahead over the rest of the shift |
+| **Output** | An ordered list | One recommendation with its arithmetic, alternatives, and why other roads are infeasible |
+| **Who decides** | The operator | Still the operator: approve, reject or override, each with a reason |
 
-## What SnowCare does
+Both strategies run on identical inputs inside SnowCare, so the comparison is like-for-like. Road class is a transparent stand-in for fixed-priority dispatch, not a model of any agency's actual process.
 
-- **Opens with what matters.** The console's first band shows how many patients are cut off from care (and how many are critical or high), then a short "Needs you" list in order of urgency: approval blocked by disputed field reports, urgent patients whose clearing cannot finish before their deadline with one machine, patients reachable only over unchecked roads (with the roads to send a crew to), hazards, then the next decision. Each line opens the road or panel it is about. Routine figures stay small, and the recommendation puts machine, time and who it helps above the approve button, with the arithmetic one click away.
-- **Shows the situation on a map.** Blocked, being-cleared, partially passable, cleared, open and unknown roads, plus villages with unmet needs, facilities, depots and machines. Status is shown by both colour and dash pattern, with a legend, and the same symbols are used in every view.
-- **Recommends the next clearance.** For each recommendation it gives the machine, its route over currently passable roads, the travel, setup and clearing estimates, and the patients who benefit, with estimated arrival against each deadline. It also gives a score and a plain-language explanation built only from computed values, plus ranked alternatives and the reason every other segment is infeasible.
-- **Keeps a human in the loop.** The operator can **Approve**, **Reject** (with a reason) or **Override** (with a reason). Work is then **marked complete**, optionally with the actual duration. Every decision is versioned: a stale tab or a double-click returns `409 Conflict` and is never applied twice, and a console that another operator has moved on shows a banner to load the latest state.
-- **Keeps an audit history.** Every event records what changed (before and after values), the reason, the simulated and wall-clock time and the operation version. Who made a change is recorded only from a sign-in token API Gateway has verified. The public demo runs without sign-in, so events say "identity not verified" rather than trusting a name typed in the browser. Deployed with `AuthMode=cognito`, the stack adds a Cognito user pool with **operator** and **field** roles: field staff can read the situation and file road reports, and only operators can change the operation ([`docs/AUTH.md`](docs/AUTH.md)).
-- **Re-ranks dynamically.** After each completion SnowCare updates the graph, moves the machine, and recomputes reachability, medical access and every candidate.
-- **Compares strategies.** The road-class baseline, SnowCare and plain greedy SnowCare (for reference) replay from identical starting conditions as three parallel branches of an AWS Step Functions workflow. The results are shown as a table, a bar chart, an on-time-access timeline and every clearance order.
-- **Field reports in a few taps.** A dedicated phone screen (*Field mode*, `#/field`) with numbered steps and large tap targets: pick a road (unnamed roads are labelled by the nearest village; "Roads near me" uses the phone's position without sending it), then blocked / partially passable / passable / unknown, a depth range and whether a machine can pass (one tap each, no drop-downs), and hazards with one tap each (drift, ice, avalanche risk, rock or tree fall, vehicle stuck, water on road). No photo or account needed. A "roads to check" list puts roads the control room assigned first, then disputed, unknown and stale roads. A hazard reported on a recommended road or on the machine's way there is shown on the recommendation, above the approve button.
-- **Works offline in the field.** Installable PWA. The phone says when it is "Ready to work without signal"; it then reopens with no signal, shows its saved copy at once on a slow connection, and gives up on a server that does not answer instead of hanging. Reports queue on the device and sync idempotently when signal returns; a double tap files one report, and a report saved during an upload is sent right after it. After saving, one large status follows the report from "saved on this phone" to "control room has it", then offers the next road. Each report says where it is: saved on this phone, sending, received, awaiting a control-room decision, decided, or not accepted with the reason; waiting and refused reports stay listed until resolved. A report saved by mistake can be deleted while it has never been sent, after a confirmation that says the control room will not see it.
-- **Hands the situation on as text.** *Text summary (SMS)* on the console's first band gives the situation as plain text to paste into SMS or a messaging group where the console cannot be opened. It includes the cut-off patients with their reasons, patients reconnected (route open, so transport can go) and what waits on the control room. It uses requirement IDs and place names only, and is labelled simulated when the operation is. The short version lists only critical and high patients, in plain GSM characters, so an English SMS carries 160 characters per part rather than 70. On `kupwara-2m` it is 704 characters, 5 SMS, against about 1,600 in full. Hindi is always sent as Unicode: 728 characters, 11 SMS. The dialog shows the count.
-- **Works on a slow office connection.** The console can run with the map off: it then downloads no map code (about 230 KB compressed) or tiles, and the recommendation, patient list, field reports, decisions and road details all still work, with the inspect card in the page instead of over the map. The choice is remembered on the device, and the map starts off when the browser asks to save data (Save-Data). Tested in `frontend/e2e/low-bandwidth.cjs`. The server keeps transfers small too. API responses are gzip-compressed: the field road picture on the mapped network is 504 KB of data and 87 KB on the wire. A phone or console asking again when nothing has changed gets a 304 of about 200 bytes. The console checks for other operators' changes by polling a version number, not the whole operation. This is tested in the browser and through the Lambda adapter; `scripts/smoke.py` reports whether compression reaches the browser through CloudFront.
-- **Shares an operation with a field crew by QR code.** *Share with field crew* creates a link for one operation, labelled with a crew code and valid for 4–72 hours, and shows it as a QR code. The phone opens a road-only view: no medical requirements, decisions or audit history. Only a hash of the key is stored; the key never appears in a URL a server sees; operators can withdraw a link at any time, and reports filed after that stay on the phone instead of being sent another way ([`docs/AUTH.md`](docs/AUTH.md#field-links-share-with-a-field-crew)).
-- **Shows the terrain of each mapped road.** On `kupwara-mapped`, the inspect card shows each road's elevation profile, climb and steepest grade from the Copernicus DEM GLO-30 on AWS Open Data, flagging grades of 10 % or more. It is a 30 m surface model, so this is terrain context: it is not used in the clearance-time estimate (the measured reasons are in the data notes), the card says so, and a recommended road with a steep section carries a note pointing to the sensitivity check ([`docs/DATA.md`](docs/DATA.md#terrain-on-the-mapped-roads-copernicus-dem-glo-30-2026-12-20)).
-- **Speaks the operator's language.** Every screen, form, status, error, confirmation and explanation is available in English and Hindi, and the choice is remembered on the device. Explanations are composed in the browser from the planner's structured output, and a test checks that the English text is identical to the planner's own wording, so the Hindi text describes the same computation. Road and place names stay as entered.
-- **Treats reports as evidence, not commands.** Each segment shows fresh, aging or stale reports and a confidence. Conflicting or contradicting reports flag the segment and block approval of any plan that depends on it until an operator sets the condition with a reason. Unknown stays unknown.
-- **Says why each patient is cut off.** "Cut off by 11 blocked roads, about 10.3 h of clearing; more than the time left before the deadline for one machine." Or: reachable only over unchecked roads, so send a field crew; or an unknown road worth checking first because it could avoid clearing. Clicking a blocked road says whether the next machine can take it and, if not, why: "Unreachable: M-01 must first clear KUP-004, KUP-011 to get there".
-- **Explains and stress-tests itself.** Reason codes, why each alternative lost, the patient route opened (with its bottleneck), the confidence of the inputs on that route, and a sensitivity check: "KUP-004 ranks first in 8 of 11 tested configurations; snow depth has the largest effect."
-- **Shows the consequences of a choice.** "Compare choices" replays the rest of the shift for the recommendation and its top alternatives and lists, per patient, who gains or loses access and who becomes late. If a different first move does better over the whole shift, it says so: the planner is a heuristic (a short lookahead, not an exhaustive search) and the tool does not hide that.
-- **Checks the network.** Disconnected pieces, isolated places, possible duplicate segments and requirements that have no route to their facility even with every road cleared are reported, so a data error is not mistaken for a planning result.
-- **Handles bad days.** Machine breakdown aborts in-progress work and re-plans; when nothing restores medical access, it says so and falls back to road-class order. A field report whose operation has been replaced is never dropped: it waits for an explicit re-send. See [`docs/STRESS.md`](docs/STRESS.md).
-- **Lets the operator change the scenario.** Operators can block or unblock segments, change snow depth, machine availability and capacity, and change deadlines. They can also add synthetic requirements. Nothing requires an account.
+## Key numbers
 
-![Patient access: ten patients cut off; P-04 (critical) needs about 10.3 h of clearing over 11 blocked roads, more than the time left before its deadline](docs/images/patient-access.png)
+<table>
+  <tr>
+    <td align="center" width="25%"><h3>237 km</h3>mapped road network<br><sub>256 links · 195 junctions</sub></td>
+    <td align="center" width="25%"><h3>6 vs 0</h3>patients reconnected<br><sub>SnowCare vs road-class order, mapped scenario</sub></td>
+    <td align="center" width="25%"><h3>88 / 91</h3>random instances at the<br>proven optimum<br><sub>road-class order: 29 / 91</sub></td>
+    <td align="center" width="25%"><h3>606</h3>automated tests and checks<br><sub>321 backend · 108 web · 177 browser</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><h3>87 KB</h3>on the wire for a<br>504 KB road picture<br><sub>192 bytes when unchanged</sub></td>
+    <td align="center"><h3>5 + 5</h3>planning scenarios<br>+ stress scenarios<br><sub>breakdown, conflicts, stale data, no benefit, rejection</sub></td>
+    <td align="center"><h3>11</h3>input configurations in every<br>sensitivity check<br><sub>depth, capacity, speed, setup ±25 %</sub></td>
+    <td align="center"><h3>0</h3>AI models in the<br>decision path<br><sub>deterministic, explainable planner</sub></td>
+  </tr>
+</table>
 
-![After the first clearance completes, the machine has moved and the Chowkibal–Budnamal road is now the top recommendation](docs/images/dashboard-reranked.png)
+<details>
+<summary><b>Where each number comes from</b></summary>
 
-## How the planner works
+| Number | Kind | Source |
+|---|---|---|
+| 237 km, 256 links, 195 junctions | **Mapped data** (OpenStreetMap and TomTom lines via Overture Maps; not verified by a road authority) | `kupwara-mapped` scenario, built by [`scripts/mapped_network.py`](scripts/mapped_network.py); see [`docs/DATA.md`](docs/DATA.md) |
+| 6 vs 0 patients reconnected | **Synthetic scenario** on mapped roads: snow, machines and 11 medical requirements are assumptions | Two machines, 12 h shift. Baseline 0 restored; plain greedy 5; SnowCare 6, all before deadline. Generated by [`scripts/results_table.py`](scripts/results_table.py), checked in CI |
+| 88 / 91 at the optimum | **Benchmark**, one machine, small random grids | Exhaustive branch-and-bound gives the true optimum. Lookahead 88, plain greedy 81, road-class 29; lookahead worst case 85 % of optimum. [`docs/OPTIMALITY.md`](docs/OPTIMALITY.md), regenerated and checked in CI |
+| 321 · 108 · 177 | **Test results**, CI | `pytest` (321), `vitest` (108 in 14 files), six Playwright suites with 43 + 36 + 39 + 20 + 26 + 13 checks |
+| 87 KB / 504 KB / 192 B | **Measurement** in a real browser against the real API | `kupwara-mapped` field view, gzip and ETag/304. [`frontend/e2e/low-bandwidth.cjs`](frontend/e2e/low-bandwidth.cjs) checks 18–19 |
+| 5 + 5 scenarios | **Synthetic scenarios** | Planning scenarios in [`backend/src/snowcare/data/scenarios`](backend/src/snowcare/data/scenarios); stress scenarios D–H in [`docs/STRESS.md`](docs/STRESS.md) |
+| 11 configurations | **Implementation** | [`domain/sensitivity.py`](backend/src/snowcare/domain/sensitivity.py) |
 
-The engine is deterministic and independent of AWS ([`backend/src/snowcare/domain`](backend/src/snowcare/domain)).
+The scenario results are not evidence of real-world performance. In two of the five planning scenarios the outcome against the baseline is mixed, and in the control scenario all strategies produce the same plan. Full table below under [Results on the bundled scenarios](#results-on-the-bundled-scenarios).
 
-**Road network.** The network is an undirected NetworkX `MultiGraph` keyed by stable segment IDs. Passability is never stored on the graph; queries take the set of passable segments, so hypothetical states cost nothing to evaluate.
+</details>
 
-**Partially passable roads.** A road can be *restricted*: usable by patients and machines at a configurable share of normal speed (`restricted_speed_factor`, default 0.4). Routes and travel estimates use the slower time, and a faster detour wins when one exists. Restricted roads are not clearance candidates.
+## Product tour
 
-**Machines cannot teleport.** A blocked segment is a candidate only if the machine can reach one of its ends over currently passable roads. It must also finish within the machine's shift. After clearing, the machine sits at the far end. Segments being cleared by one machine are never offered to another.
+| After a clearance, everything re-ranks | Mapped road network (`kupwara-mapped`) |
+|---|---|
+| ![After the first clearance completes, the machine has moved and the Chowkibal–Budnamal road is now the top recommendation](docs/images/dashboard-reranked.png) | ![Console on 256 mapped road links around Chowkibal, Kralpora and Kupwara](docs/images/console-mapped.png) |
+| **The console in Hindi** | **Share with a field crew by QR code** |
+| ![Operations console in Hindi](docs/images/console-hindi.png) | ![Share dialog with crew label, expiry, link and QR code, and a Withdraw button](docs/images/share-dialog.png) |
 
-**Clearance-time model.** All terms are configurable and shown in the UI:
+<p align="center">
+  <img src="docs/images/patient-access.png" alt="Patient access table: ten patients cut off; P-04 (critical) needs about 10.3 h of clearing over 11 blocked roads, more than the time left before its deadline" width="100%">
+  <br><sub>Every patient still cut off is explained: which roads, how much clearing, and whether one machine can make the deadline</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/mobile.png" alt="Field mode on a phone, in Hindi" width="30%">
+  &nbsp;
+  <img src="docs/images/field-link-phone.png" alt="Phone opened from a field link: road-only view with no medical information" width="30%">
+  <br><sub>Field mode on a phone (Hindi), and the road-only view a crew opens from a shared link</sub>
+</p>
+
+<details>
+<summary><b>Strategy comparison view</b></summary>
+<br>
+<p align="center">
+  <img src="docs/images/comparison.png" alt="Strategy comparison: road-class baseline, plain greedy and SnowCare replayed from the same starting conditions, with outcome bars, an on-time timeline and each machine's clearance order" width="75%">
+</p>
+
+</details>
+
+## What it does
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>Medical-access-aware clearance</b><br>Credits a road only when it opens a full route to the patient's assigned facility, weighted by urgency and deadline.</td>
+    <td width="33%" valign="top"><b>Machine-aware planning</b><br>A machine must reach the road over passable roads and finish within its shift. It moves to the far end after clearing.</td>
+    <td width="33%" valign="top"><b>Explainable recommendations</b><br>Machine, route, travel, setup and clearing time with a range, the patients helped, reason codes and why each alternative lost.</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Human approval and audit</b><br>Approve, reject or override with a reason. Every event stores before and after values and the version; stale or double submissions get <code>409</code>.</td>
+    <td valign="top"><b>Map of the situation</b><br>Blocked, partial, cleared, open and unknown roads by colour <i>and</i> dash pattern, with villages, facilities and machines. Can be switched off to save data.</td>
+    <td valign="top"><b>Field reporting in a few taps</b><br>Numbered steps and one-tap answers on a phone. Reports are evidence: conflicting reports block approval until an operator decides.</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Offline-first</b><br>Installable PWA. Reports queue on the phone and sync exactly once when signal returns; the phone says when it is ready to work without signal.</td>
+    <td valign="top"><b>Hazard reporting</b><br>Drift, ice, avalanche risk, rock or tree fall, a stuck vehicle or water on the road, one tap each. A hazard on the recommended route appears above Approve.</td>
+    <td valign="top"><b>English and Hindi</b><br>Every screen, status and explanation, composed from the planner's structured output and tested for parity against a glossary.</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Scenario comparison</b><br>Road-class order, SnowCare and plain greedy replay the same shift side by side, with clearance orders and an on-time timeline.</td>
+    <td valign="top"><b>Uncertainty, shown</b><br>Input confidence per route, a sensitivity check over 11 configurations, and a shift what-if listing who gains or loses access.</td>
+    <td valign="top"><b>Hand-off outside the console</b><br>A GSM-safe SMS summary, a printable shift report, and GeoJSON and CSV exports.</td>
+  </tr>
+</table>
+
+## Architecture
+
+The planning engine is pure Python with no AWS or HTTP imports. The same code runs in unit tests, the local API, the API Lambda and the Step Functions tasks.
+
+```mermaid
+flowchart TB
+  subgraph Clients
+    OP["Operations console<br/>React · MapLibre"]
+    FW["Field mode PWA<br/>service worker · IndexedDB queue"]
+  end
+
+  subgraph AWS["AWS · one SAM template"]
+    CF["CloudFront"]
+    S3W[("S3<br/>web app")]
+    APIGW["API Gateway<br/>HTTP API"]
+    COG["Cognito<br/>optional sign-in"]
+    API["Lambda<br/>FastAPI app"]
+    DDB[("DynamoDB<br/>sessions · reports · audit")]
+    S3A[("S3<br/>scenario assets")]
+    SFN["Step Functions Express<br/>parallel comparison"]
+    TASK["Lambda<br/>planner tasks"]
+  end
+
+  subgraph Engine["Planning engine · pure Python"]
+    DOM["Road graph · clearance model<br/>planner · lookahead · sensitivity"]
+  end
+
+  subgraph Offline["Built offline, committed"]
+    OVT["Overture Maps<br/>AWS Open Data"]
+    DEM["Copernicus DEM<br/>AWS Open Data"]
+    SCN["Scenario files"]
+  end
+
+  OP -->|HTTPS| CF
+  FW -->|HTTPS · field-link key| CF
+  CF --> S3W
+  CF -->|/api| APIGW
+  COG -.->|JWT, if enabled| APIGW
+  APIGW --> API
+  API --> DOM
+  API -->|versioned transactions| DDB
+  API --> S3A
+  API -->|StartSyncExecution| SFN
+  SFN --> TASK
+  TASK --> DOM
+  OVT --> SCN
+  DEM --> SCN
+  SCN --> API
+```
+
+Locally, the same API runs with an in-memory store and an in-process comparison, so no AWS account is needed. Step Functions is used only for the comparison: three independent replays of the same input map to a Parallel state, while the interactive approve-and-recompute loop stays in the API for a synchronous answer. Design decisions are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+### Operator and field-crew workflow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Crew as Field crew (phone)
+  participant App as SnowCare
+  actor Op as Control-room operator
+
+  Op->>App: Open operation
+  App-->>Op: Patients cut off, "Needs you" list, recommended next clearance
+  Op->>Crew: Share field link (QR code, expires within 72 h)
+  Crew->>App: Road report and hazards (queued offline, synced once)
+  App-->>Op: Reports as evidence (conflicts block approval)
+  Op->>App: Set road condition, with a reason
+  App-->>Op: Re-ranked recommendation with explanation
+  Op->>App: Approve, reject or override, with a reason
+  App->>App: Audit event recorded (before/after, version)
+  Op->>App: Mark clearance complete
+  App-->>Op: Network updated, machine moved, everything re-ranked
+  Op->>Crew: SMS summary or shift report
+```
+
+## Technology
+
+<table>
+  <tr><td><b>Frontend</b></td><td>
+    <img alt="React" src="https://img.shields.io/badge/React_18-20232a?style=flat-square&logo=react&logoColor=61dafb">
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-20232a?style=flat-square&logo=typescript&logoColor=3178c6">
+    <img alt="Vite" src="https://img.shields.io/badge/Vite-20232a?style=flat-square&logo=vite&logoColor=a78bfa">
+    <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-20232a?style=flat-square&logo=tailwindcss&logoColor=38bdf8">
+    <img alt="Recharts" src="https://img.shields.io/badge/Recharts-20232a?style=flat-square">
+    <img alt="PWA" src="https://img.shields.io/badge/PWA-20232a?style=flat-square&logo=pwa&logoColor=white">
+  </td></tr>
+  <tr><td><b>Backend</b></td><td>
+    <img alt="Python" src="https://img.shields.io/badge/Python_3.12-20232a?style=flat-square&logo=python&logoColor=ffd43b">
+    <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-20232a?style=flat-square&logo=fastapi&logoColor=009688">
+    <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-20232a?style=flat-square&logo=pydantic&logoColor=e92063">
+    <img alt="NetworkX" src="https://img.shields.io/badge/NetworkX-20232a?style=flat-square">
+    <img alt="Mangum" src="https://img.shields.io/badge/Mangum-20232a?style=flat-square">
+  </td></tr>
+  <tr><td><b>Storage</b></td><td>
+    <img alt="Amazon DynamoDB" src="https://img.shields.io/badge/DynamoDB-20232a?style=flat-square">
+    <img alt="Amazon S3" src="https://img.shields.io/badge/S3-20232a?style=flat-square">
+    <img alt="IndexedDB" src="https://img.shields.io/badge/IndexedDB_(on_device)-20232a?style=flat-square">
+  </td></tr>
+  <tr><td><b>Cloud</b></td><td>
+    <img alt="AWS Lambda" src="https://img.shields.io/badge/Lambda-20232a?style=flat-square">
+    <img alt="Amazon API Gateway" src="https://img.shields.io/badge/API_Gateway-20232a?style=flat-square">
+    <img alt="AWS Step Functions" src="https://img.shields.io/badge/Step_Functions-20232a?style=flat-square">
+    <img alt="Amazon CloudFront" src="https://img.shields.io/badge/CloudFront-20232a?style=flat-square">
+    <img alt="Amazon Cognito" src="https://img.shields.io/badge/Cognito_(optional)-20232a?style=flat-square">
+    <img alt="AWS SAM" src="https://img.shields.io/badge/AWS_SAM-20232a?style=flat-square">
+  </td></tr>
+  <tr><td><b>Geospatial</b></td><td>
+    <img alt="MapLibre GL" src="https://img.shields.io/badge/MapLibre_GL-20232a?style=flat-square&logo=maplibre&logoColor=white">
+    <img alt="Overture Maps" src="https://img.shields.io/badge/Overture_Maps-20232a?style=flat-square">
+    <img alt="OpenStreetMap" src="https://img.shields.io/badge/OpenStreetMap-20232a?style=flat-square&logo=openstreetmap&logoColor=7ebc6f">
+    <img alt="Copernicus DEM GLO-30" src="https://img.shields.io/badge/Copernicus_DEM-20232a?style=flat-square">
+  </td></tr>
+  <tr><td><b>Testing</b></td><td>
+    <img alt="pytest" src="https://img.shields.io/badge/pytest-20232a?style=flat-square&logo=pytest&logoColor=0a9edc">
+    <img alt="moto" src="https://img.shields.io/badge/moto-20232a?style=flat-square">
+    <img alt="Vitest" src="https://img.shields.io/badge/Vitest-20232a?style=flat-square&logo=vitest&logoColor=fcc72b">
+    <img alt="Playwright" src="https://img.shields.io/badge/Playwright-20232a?style=flat-square">
+    <img alt="axe-core" src="https://img.shields.io/badge/axe--core-20232a?style=flat-square">
+    <img alt="Ruff" src="https://img.shields.io/badge/Ruff-20232a?style=flat-square&logo=ruff&logoColor=d7ff64">
+    <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-20232a?style=flat-square&logo=githubactions&logoColor=2088ff">
+  </td></tr>
+</table>
+
+## Engineering highlights
+
+| | |
+|---|---|
+| **Offline queue and sync** | Reports are stored in IndexedDB and synced in batches of up to 50 with capped backoff. A double tap files one report, and one saved during an upload is sent right after it. Refused reports stay visible, never silently dropped. |
+| **Idempotency and conflicts** | The client-generated report ID is the idempotency key: a retry returns `duplicate`, the same ID with different content returns `id_conflict`. Decisions carry a state version; DynamoDB writes state and audit events in one conditional transaction, so two concurrent approvals cannot both succeed. |
+| **Low bandwidth** | Gzip on responses over 1 KB, ETag/304 revalidation, version-only polling between operators, and a map-off mode that skips about 230 KB of compressed map code. Requests time out after 20 s or 30 s and fall back to the phone's saved copy. |
+| **Field-link security** | A link covers one operation, expires within 72 hours and can be withdrawn at any time. Only a SHA-256 hash of the key is stored, the key never reaches a server in a URL, and the view contains roads only, with no medical data. |
+| **Authentication** | Optional Cognito mode with `operator` and `field` roles, enforced by an API Gateway JWT authorizer and in the API. The audit actor is taken only from verified claims, never from the browser. |
+| **Planner design** | A transparent greedy score plus a four-candidate shift lookahead. Counterexample tests cover machine-access prerequisites, rejected roads and two machines chasing the same patient. An exhaustive solver measures the gap offline. |
+| **Data provenance** | Every road attribute carries its source. Mapped roads are built reproducibly from a committed Overture snapshot; villages and facilities more than 500 m from the network are refused. Labels say *mapped*, never *verified*. |
+| **Tests and CI** | Every push and pull request runs backend, frontend and six browser suites, plus freshness checks that regenerate the scenarios, results table and optimality report, a ruff lint, a SAM template lint and a Lambda package build. |
+
+<details>
+<summary><b>How the planner scores a road</b></summary>
+
+**Clearance time.** All terms are configurable and shown in the console.
 
 ```
 V        = L × W × D                 [m³]   length × clearance width × snow depth
-C_eff    = C × ρ_ref ÷ ρ             [m³/h] capacity C is stated at ρ_ref; throughput is mass-limited
+C_eff    = C × ρ_ref ÷ ρ             [m³/h] capacity is stated at a reference density
 T_clear  = V ÷ C_eff × 60            [min]
-T_travel = passable route ÷ speed    [min]
 T_total  = T_travel + T_setup + T_clear
 ```
 
-Rotary snow blowers are rated by mass (tonnes per hour), so a machine moves fewer cubic metres of dense snow. Machine capacity is therefore stated at a reference density (settled snow, `reference_snow_density_kg_m3` = 300), and a segment can carry its own `snow_density_kg_m3` (operators pick fresh, damp, settled or wind-packed snow when editing an operation). Every estimate also carries a **range**: the time recomputed at the ends of the scenario's density band (200–400 kg/m³, settled to wind-packed), shown next to the point estimate. The bundled machines at 2,400 m³/h correspond to about 720 t/h at the reference density; for scale, manufacturer ratings for loader-mounted blowers are 1,300–3,000 t/h under ideal conditions, and a 1978 FAA airport specification classes blowers from under 600 to over 2,500 t/h.
+Every estimate also shows a range across the scenario's density band (settled to wind-packed snow, 200–400 kg/m³). It is an engineering estimate: ice, gradient, avalanche debris and weather are not modelled, and no field data was available to calibrate it.
 
-Typical snow densities (Paterson, *The Physics of Glaciers*): new snow 50–70 kg/m³ in calm, cold conditions, damp new snow 100–200, settled 200–300, wind-packed 350–400.
-
-This is an engineering estimate, not a validated snow-removal model: ice, gradient, avalanche debris, operator skill and weather are not modelled, and no field data was available to calibrate it. Operators can record the actual duration when they mark a job complete.
-
-**Medical access.** A patient counts as served only when a complete passable route exists from their village to their **assigned** facility. Clearing a road to the wrong facility earns nothing. Patients who are already served, or whose route is already being cleared, are never counted again.
-
-**Greedy ranking.** The planner does not claim global optimality. For each feasible candidate:
+**Score.** For each feasible candidate:
 
 ```
 score = Σ over affected patients of  urgency_weight × deadline_factor ÷ hours until that patient's route is open
 ```
 
-- `deadline_factor` is 1 if the estimated arrival is before the deadline, otherwise the configurable `late_access_value` (default 0.25).
-- If no single clearance can restore a route, credit goes to the first reachable step of that patient's cheapest restoration route. The time to open the whole route is the denominator, and the UI labels these steps "step 1, +N more".
-- If the machine cannot reach any blocked segment of that route, the plan starts with the clearances that open the machine's way there, and those are labelled "opens machine access".
-- Plans never pass through a segment the operator rejected. A multi-step plan does not claim a patient whom another free machine can restore sooner with a single clearance.
-- Ties go to road class, then shorter time, then segment ID. If no candidate helps anyone, the planner falls back to road-class order and says so.
+`deadline_factor` is 1 if the estimated arrival is before the deadline, otherwise `late_access_value` (default 0.25). A patient counts only when a complete route to their assigned facility opens, and is never counted twice. When a village needs several clearances in series, credit goes to the first reachable step of its cheapest restoration route.
 
-**Shift lookahead (default).** The greedy score is myopic. Before recommending, SnowCare replays the rest of the shift (all machines, including work already in progress) for each of the top four greedy candidates. It picks the one with the most urgency-weighted access over the shift, then time-critical on-time access, then restorations. If that is not the highest immediate score, the recommendation says so and explains why. Tests check that, on the bundled scenarios and on random networks, the lookahead is never worse than plain greedy on that ordering. It is still a heuristic: four options replayed greedily is not a search over all plans, and no plan is claimed to be optimal. `planning_mode: "greedy"` switches it off.
+**Lookahead.** Before recommending, SnowCare replays the rest of the shift for the top four candidates (all machines, including work in progress) and picks the one with the most urgency-weighted access, then on-time critical access, then restorations. If that differs from the highest immediate score, the recommendation says so. Tests check that it is never worse than plain greedy on bundled and random networks. It is still a heuristic.
 
-**How far from optimal?** For one machine the exact optimum can be found by exhaustive search on small instances ([`domain/exact.py`](backend/src/snowcare/domain/exact.py): branch-and-bound over every feasible clearance order, with a bound that provably never cuts off an optimal order). [`docs/OPTIMALITY.md`](docs/OPTIMALITY.md) reports the gap on 91 random instances and on the bundled one-machine scenarios. It is a measuring tool, run offline and in tests, not in the live recommendation.
+**Baseline.** Same feasibility rules, time model, machines and shifts; ranks by road class, then machine travel time.
 
-**Baseline.** The baseline uses the same feasibility rules, time model, machines and shifts. It ranks by road class (NH > SH > MDR > ODR > VR), then machine travel time. Road class is a transparent proxy for fixed-priority ordering. It is **not** a model of any agency's actual dispatch process.
+</details>
 
-## Results on the bundled scenarios (simulated)
+<a id="results-on-the-bundled-scenarios"></a>
+<details>
+<summary><b>Results on the bundled scenarios (simulated)</b></summary>
 
-| Scenario | Baseline | Plain greedy | SnowCare (lookahead) |
+| Scenario | Road-class baseline | Plain greedy | SnowCare (lookahead) |
 |---|---|---|---|
-| `kupwara-1m`: one machine, 12 h shift | 3 restored, 1 time-critical on time | 2 restored, 2 time-critical on time | same as greedy |
+| `kupwara-1m`: one machine, 12 h | 3 restored, 1 time-critical on time | 2 restored, 2 time-critical on time | same as greedy |
 | `kupwara-2m`: two machines | 3 restored (3 before deadline), 4 unreachable | 5 restored (3), 2 unreachable | **6 restored (5), 1 unreachable** |
-| `budnamal-reported-length`: two machines, 24 h, Budnamal road at its reported ~21 km | 5 restored (4 before deadline), 2 unreachable | same as baseline | 7 restored (3 before deadline), 0 unreachable |
+| `budnamal-reported-length`: two machines, 24 h, road at its reported ~21 km | 5 restored (4 before deadline), 2 unreachable | same as baseline | 7 restored (3 before deadline), 0 unreachable |
 | `control-aligned`: medical routes follow the highway | 2 restored | identical | identical |
-| `kupwara-mapped`: 256 mapped road links (Overture Maps), two machines, 11 requirements | 0 restored, 10 unreachable | 5 restored (5), 5 unreachable | **6 restored (6), 4 unreachable** |
+| `kupwara-mapped`: 256 mapped links, two machines, 11 requirements | 0 restored, 10 unreachable | 5 restored (5), 5 unreachable | **6 restored (6), 4 unreachable** |
 
-- **`kupwara-1m` is mixed.** SnowCare gets the critical obstetric case at Budnamal to on-time access; the baseline restores more requirements in total, mostly after their deadlines. The lookahead finds nothing better than greedy here.
-- **`budnamal-reported-length` is also mixed.** SnowCare reaches every requirement within 24 h, but one fewer before its deadline. At 21 km the Budnamal obstetric case (P-01) needs about 17 h of serial clearing against an 8 h deadline, and no plan opens it in time.
-- **`kupwara-mapped`** runs on real mapped road lines (OpenStreetMap and TomTom via Overture Maps) instead of a schematic network. Snow, machines and requirements are still assumptions. The road-class baseline spends 24 of its 25 jobs on district roads (MDR and ODR) and reconnects no village, because the routes from the villages also need unclassified village roads, which it ranks last (SnowCare's restored routes needed 10 of them). This is the scenario where the difference is largest, and it comes from the assumed blockage pattern, not from verified winter conditions.
-- **`control-aligned`** is included to show that the comparison is not rigged: when medical routes follow the highway, all three produce the same plan.
+- **`kupwara-1m` is mixed.** SnowCare gets the critical obstetric case to on-time access; the baseline restores more in total, mostly after their deadlines. SnowCare's plan here is the proven single-machine optimum for its objective ([`docs/OPTIMALITY.md`](docs/OPTIMALITY.md)).
+- **`budnamal-reported-length` is mixed.** SnowCare reaches every requirement within 24 h but one fewer before its deadline. At 21 km no plan opens the Budnamal obstetric case in time.
+- **`kupwara-mapped`** shows the largest difference: the road-class order spends 24 of its 25 jobs on district roads and reconnects no village, because the routes also need unclassified village roads, which it ranks last. The difference comes from the assumed blockage pattern, not from verified winter conditions.
+- **`control-aligned`** shows that when medical routes follow the highway, all three produce the same plan.
 
-The scenarios were authored to illustrate the trade-off. These are not evidence of real-world performance, and SnowCare is never claimed to beat a real dispatch process.
+The scenarios were written to illustrate the trade-off. They are not evidence of real-world performance.
 
-![Strategy comparison: road-class baseline, plain greedy and SnowCare from identical inputs](docs/images/comparison.png)
+</details>
 
-| Hindi console | Field mode on a phone (Hindi) |
+## Scope and current limitations
+
+SnowCare is a working, tested prototype. It is not deployed, has not been adopted by any agency, and does not replace JKSDMA or district control rooms. It does not triage patients, dispatch ambulances, track people or control machines.
+
+| | |
 |---|---|
-| ![Operations console in Hindi](docs/images/console-hindi.png) | ![Field mode on a phone, in Hindi](docs/images/mobile.png) |
+| **Implemented and verified by tests** | Planner, clearance model, human-approval loop and audit, field reporting with offline sync, field links, optional Cognito roles, English/Hindi interface, low-bandwidth behaviour, AWS integrations against moto, a SAM template that passes `cfn-lint`. |
+| **Demonstration inputs** | All medical requirements, snow depths, machines and closures are synthetic. Four scenarios use schematic road lines; `kupwara-mapped` uses third-party mapped lines, not a road-authority dataset. |
+| **Not yet integrated** | No live weather, road-sensor or vehicle-telematics feed. Cognito sign-in has not been run against a real user pool. The AWS stack has not been deployed, so Lambda and CloudFront behaviour is untested in the cloud. |
+| **Needs operational validation** | Clearance times are not calibrated against field data. The Hindi text has not been reviewed by a native-speaker domain expert. Offline use has not been tried on low-end phones or local networks. The axe-core scan covers some accessibility rules, not all. |
 
-| Mapped road network (`kupwara-mapped`, Overture Maps) | Printable shift report with GeoJSON and CSV exports |
-|---|---|
-| ![Console on 256 mapped road links around Chowkibal, Kralpora and Kupwara; the recommendation is a tertiary road on the way to several villages](docs/images/console-mapped.png) | ![Shift report: summary, approved jobs, machines and patient access, marked as a simulation](docs/images/report.png) |
+<details>
+<summary><b>Each limitation and what was done about it</b></summary>
 
-| Share with a field crew: link and QR code, shown once | The crew's phone: road-only view opened from the link |
-|---|---|
-| ![Share dialog: crew label CREW-1, expiry, the link and its QR code, and the list of links with a Withdraw button](docs/images/share-dialog.png) | ![Phone opened from a field link: banner with crew label and expiry, report form, no medical information](docs/images/field-link-phone.png) |
+| Limitation | What was done | What remains |
+|---|---|---|
+| Road geometry | `kupwara-mapped`: 256 links (237 km) from Overture Maps on AWS Open Data, one connected component, duplicates dropped, anchors refused beyond 500 m ([`docs/DATA.md`](docs/DATA.md)). | Third-party mapping, not a road-authority dataset (PMGSY GeoSadak was unreachable). Budnamal scenarios stay schematic. |
+| Clearance durations | Mass-limited, density-aware throughput with a range; per-road snow type; actual durations recorded on completion; ±25 % sensitivity check. | Not validated against field data. |
+| Myopic greedy planner | Shift lookahead by default; optimality gap measured exactly for one machine ([`docs/OPTIMALITY.md`](docs/OPTIMALITY.md)). | Heuristic; no optimum known for several machines or large networks. |
+| Partially passable roads | *Restricted* status at a configurable share of normal speed. | One speed factor per operation. |
+| Authentication | Optional Cognito mode with roles and verified-claims audit ([`docs/AUTH.md`](docs/AUTH.md)). | Public demo mode has no sign-in; no MFA or SSO; the audit store is not tamper-evident. |
+| Multiple machines | Lookahead replays all machines jointly; operators get version conflicts, not silent overwrites. | Machines are assigned one at a time; no crew or fuel logistics. |
+| Confidence labels | Rule-based labels; sensitivity also tests unknown roads being passable. | Not calibrated probabilities. |
+| Terrain | Grade from Copernicus DEM shown per road and flagged at 10 % or more. | Deliberately not in the time model: a 30 m surface model measures the hillside, not the road bed. |
 
-![Inspect card of a mapped road: elevation profile, climb and descent, steepest grade, with the note that the grade is not used in the time estimate](docs/images/terrain.png)
+</details>
 
-## Built on AWS
+## Run it locally
 
-```mermaid
-flowchart LR
-  U[Operator browser] -->|HTTPS| CF[Amazon CloudFront]
-  CF -->|/ static| S3W[(S3 web bucket)]
-  CF -->|/api/*, /health| APIGW[API Gateway HTTP API]
-  APIGW --> L1[Lambda: FastAPI API]
-  L1 -->|session state + audit events, conditional transactions| DDB[(DynamoDB)]
-  L1 -->|scenario assets| S3A[(S3 assets bucket)]
-  L1 -->|StartSyncExecution| SFN[Step Functions Express]
-  SFN -->|Parallel: baseline ‖ SnowCare ‖ greedy| L2[Lambda: planner tasks]
-  SFN -->|Compare| L2
-```
-
-| Service | What it does in SnowCare |
-|---|---|
-| **CloudFront + S3** | Serves the web app and proxies `/api` to the API on the same origin (no CORS, one public URL). |
-| **API Gateway (HTTP API) + Lambda** | Runs the typed FastAPI app with throttling. |
-| **AWS Step Functions (Express)** | Runs the three strategies as parallel Lambda tasks on the *same* input document, then compares them. |
-| **DynamoDB** | Stores session state and the immutable audit trail of approvals, overrides, rejections and completions. Writes are guarded by a version condition inside a transaction. TTL cleans up demo data. |
-| **S3 (assets)** | Holds scenario files, overlaid on the bundled scenarios at runtime. |
-| **Amazon Cognito** (optional, `AuthMode=cognito`; off in the public demo) | User pool with operator and field groups. An API Gateway JWT authorizer verifies tokens before the Lambda runs, and the API enforces the role. |
-| **CloudWatch Logs / X-Ray** | Logs and traces for the workflow and the functions. |
-
-All infrastructure is defined in one AWS SAM template ([`infra/template.yaml`](infra/template.yaml)). Runtime roles have least privilege: CRUD on one table, read on one bucket, `StartSyncExecution` on one state machine. No Bedrock or other AI service is used: recommendations are safety-relevant and must be deterministic and explainable.
-
-## Run it locally (no AWS needed)
+No AWS account is needed. Requires Python 3.11+ and Node 20+.
 
 ```bash
-make setup                     # Python venv + npm install
-make test                      # 321 backend tests + scenario check + frontend typecheck and 108 unit tests
-make api                       # terminal 1: API on :8000 (in-memory store, in-process comparison)
-make web                       # terminal 2: web app on http://localhost:5173
-python3 scripts/smoke.py http://localhost:8000
+make setup     # Python venv + npm install
+make api       # terminal 1: API on http://localhost:8000 (in-memory store)
+make web       # terminal 2: app on http://localhost:5173
 ```
 
-Browser tests against the real API, also run in CI:
+Then open <http://localhost:5173>. The console is at `#/console`, the phone screen at `#/field`.
 
-- the offline-to-online flow (service worker, IndexedDB queue, reload while offline, idempotent retry, review, resolve, approve, re-send to a new operation)
-- a poor connection (`low-bandwidth.cjs`): what the field page downloads, the map failing to load, a slow server (the phone's saved copy is shown at once), a server that never answers (time limit, retry, report sent once)
-- the operator workflows (override, reject, what-if, breakdown and return to service, confirmed approve and complete, inspector, audit reasons, comparison, scenario edits)
-- sharing with a field crew (link and QR code, phone opens a road-only view, offline report attributed to the link, withdraw, refusal shown in both languages)
-- the optional sign-in screens
-- the landing page, the Hindi journey (switch, persist, approve, audit, field report on a phone), layout at 390 px and 320 px in both languages, and an [axe-core](https://github.com/dequelabs/axe-core) scan for WCAG 2 A/AA rules on every screen in both languages. An automated scan finds only some accessibility problems; passing it does not prove the interface is accessible.
+<details>
+<summary><b>Windows without <code>make</code></b></summary>
 
-```bash
-make api                                   # terminal 1
-(cd frontend && npx vite build && npx vite preview --port 4173)   # terminal 2
-node frontend/e2e/offline-flow.cjs         # 36 checks
-node frontend/e2e/operator-flow.cjs        # 43 checks
-node frontend/e2e/field-link.cjs           # 39 checks
-node frontend/e2e/low-bandwidth.cjs        # 20 checks
-node frontend/e2e/language-mobile-a11y.cjs # 26 checks
-node frontend/e2e/signin-ui.cjs            # 13 checks
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r backend/requirements-dev.txt
+cd frontend; npm ci; cd ..
+
+# terminal 1
+cd backend; $env:PYTHONPATH="src"; ..\.venv\Scripts\python -m uvicorn snowcare.api.app:app --port 8000
+
+# terminal 2
+cd frontend; npm run dev
 ```
 
-## Deploy to AWS
+</details>
 
-The only requirements are AWS CLI v2 with credentials, Python 3.11+ and Node 20+. No Docker or SAM CLI is needed.
+<details>
+<summary><b>Tests</b></summary>
 
 ```bash
-scripts/deploy.sh                          # stack "snowcare" in ap-south-1 (Mumbai)
+make test      # 321 backend tests, scenario freshness check, typecheck, 108 frontend unit tests
+```
+
+Browser suites against the real API, also run in CI:
+
+```bash
+make api                                                           # terminal 1
+(cd frontend && npx vite build && npx vite preview --port 4173)    # terminal 2
+node frontend/e2e/operator-flow.cjs        # 43 checks: approve, override, reject, what-if, breakdown, report
+node frontend/e2e/offline-flow.cjs         # 36 checks: offline reload, queue, idempotent retry, review
+node frontend/e2e/field-link.cjs           # 39 checks: QR link, road-only view, withdraw, refusal in Hindi
+node frontend/e2e/low-bandwidth.cjs        # 20 checks: download budget, map unavailable, slow/silent server
+node frontend/e2e/language-mobile-a11y.cjs # 26 checks: Hindi journey, 390/320 px layout, axe-core scan
+node frontend/e2e/signin-ui.cjs            # 13 checks: optional sign-in screens
+```
+
+</details>
+
+<details>
+<summary><b>Deploy to AWS</b></summary>
+
+Needs AWS CLI v2 with credentials, Python 3.11+ and Node 20+. No Docker or SAM CLI.
+
+```bash
+scripts/deploy.sh                                   # stack "snowcare" in ap-south-1
 python3 scripts/smoke.py https://<cloudfront-domain>
-scripts/destroy.sh                         # remove everything
+scripts/destroy.sh                                  # remove everything
 ```
 
-See [`docs/DEPLOY.md`](docs/DEPLOY.md) for permissions, cost notes and troubleshooting.
+Permissions, cost notes and troubleshooting: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
-## Repository layout
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
 
 ```
-backend/src/snowcare/domain/   models, network, clearance model, planner, simulation, human-approval session
-backend/src/snowcare/api/      FastAPI app (structured errors, optimistic concurrency)
+backend/src/snowcare/domain/   road graph, clearance model, planner, simulation, approval session, observations
+backend/src/snowcare/api/      FastAPI app: structured errors, optimistic concurrency, optional auth
 backend/src/snowcare/store/    in-memory and DynamoDB session stores
 backend/src/snowcare/aws/      Lambda entry points (API, Step Functions tasks)
 backend/src/snowcare/data/     bundled scenarios (generated by scripts/build_scenarios.py)
-backend/tests/                 domain, API, observations, sensitivity, stress, AWS (moto) and ingest tests
-frontend/e2e/                  offline, poor-connection, operator, field-link, sign-in and language/phone/accessibility browser tests (Playwright, axe-core)
-frontend/src/i18n/             English and Hindi messages, typed keys, plurals
-frontend/                      React + TypeScript + Vite + Tailwind + MapLibre + Recharts
+frontend/src/                  React app: console, field mode, report; English and Hindi messages
+frontend/e2e/                  Playwright browser suites
 infra/template.yaml            AWS SAM template
-scripts/                       build, deploy, smoke test, destroy, scenario generator, road-data ingest
-docs/                          architecture, data provenance, deploy guide, demo script, write-up
+scripts/                       build, deploy, smoke test, scenario generator, road and terrain ingest
+docs/                          architecture, data, auth, deploy, demo script, write-up
 ```
 
-## Limitations and what was done about them
+</details>
 
-Every limitation listed in the previous version of this README is kept here with a disposition. *Eliminable*: can be removed in this codebase. *Reducible*: can be narrowed but not removed. *Externally constrained*: needs data, an identity provider or an organisation SnowCare does not have. *Fundamental*: a property of the problem or a deliberate design choice. Each improvement points to the code and tests that support it.
+## Project resources
 
-| Limitation | Disposition | What was done | What remains |
-|---|---|---|---|
-| **Road geometry was reconstructed or synthetic** | Reduced; verification externally constrained | New `kupwara-mapped` scenario on 256 road links (237 km) from the Overture Maps release on AWS Open Data. These are OpenStreetMap and TomTom lines with Overture's own junction topology, in a committed and reproducible snapshot. The build keeps one connected component, drops duplicates and refuses any village, facility or depot more than 500 m from a mapped junction (snap distances are listed in the scenario's provenance). It is labelled **mapped**, never "verified" ([`docs/DATA.md`](docs/DATA.md)). | The mapped lines are third-party mapping, not a road-authority dataset (PMGSY GeoSadak returned 502 on every retry). Budnamal could not be located reliably, so the Budnamal scenarios stay schematic. Snow, widths and closures are assumptions everywhere. |
-| **Clearance durations are estimates** | Reduced; validation externally constrained | All terms are parameters shown in the UI. Throughput is mass-limited (density-aware), every estimate shows a range over settled-to-wind-packed snow, operators can set snow type, depth and machine capacity per operation, actual durations can be recorded on completion, and the robustness check varies snow depth, capacity, speed and setup by ±25%. | Not validated against field data; no such data was available. |
-| **The greedy planner is myopic** | Reducible | Shift lookahead is the default: the top four candidates are each replayed over the rest of the shift and the best is recommended, with the reason shown. On `kupwara-2m` it restores 6 requirements against plain greedy's 5; on `budnamal-reported-length` 7 against 5 (`test_model_upgrades.py`: never worse than greedy on bundled and random networks). **Gap measured:** for one machine, an exhaustive branch-and-bound over every clearance order gives the true optimum on small instances. On 91 random instances the lookahead reaches it in 88 (worst 85% of it), plain greedy in 81 and the baseline in 29. On `kupwara-1m` SnowCare's plan is the proven optimum for its objective ([`docs/OPTIMALITY.md`](docs/OPTIMALITY.md), generated and checked in CI). | Still a heuristic. With several machines or larger networks no optimum is known, some small instances show a gap, and no plan is claimed optimal in general. |
-| **Partially passable roads were not modelled** | Eliminated, for the meaning used here | New *restricted* status: usable at a configurable share of normal speed for patients and machines; routing prefers a faster detour; operators can set it in scenario setup and when resolving field reports (`test_model_upgrades.py`). | One speed factor per operation, not a per-road function of snow depth. |
-| **No authentication** | Reduced; not verified on a live user pool | Optional sign-in (`AuthMode=cognito`): Cognito user pool with administrator-created accounts, operator and field groups, and an API Gateway JWT authorizer on `/api/*`. The API enforces roles from verified claims only, and a sign-in screen appears only when the deployment requires it (`test_auth.py`, `auth.test.ts`, `e2e/signin-ui.cjs`). The default stack is unchanged, which was checked by translating the template offline. | The public demo runs with sign-in off, so its sessions are isolated only by unguessable IDs. Sign-in has not been run against a real user pool. There is no MFA or SSO federation yet, and the audit store is not tamper-evident ([`docs/AUTH.md`](docs/AUTH.md)). |
-| **The multi-machine model is simple** | Reducible | Lookahead replays all machines jointly, including work already in progress; several operators on one operation get version conflicts instead of silent overwrites, and a banner when another operator has changed the state. | Machines are still assigned one at a time as they become free; no joint optimisation or crew/fuel logistics. |
-| **Medical data is synthetic** | Fundamental (by design) | No names, phone numbers or identifiers are stored; urgency, facility and deadline are operator inputs and are never inferred. | Real use needs the organisation's clinical data governance. SnowCare deliberately does not triage. |
-| **Confidence labels are rules, not probabilities** | Reducible | Labels are documented as rules; the robustness check now also tests whether the first choice changes if every road of unknown condition is actually passable. | No probabilities can be given without outcome data; 11 fixed configurations are not a statistical distribution. |
-| **Field use on poor connectivity** | Reduced; real-network testing externally constrained | Tested in a real browser against the real API: an offline reload of a field link (which exposed a blank-page bug, now fixed), a slow server (the phone's saved copy is shown after 1.5 s), a server that never answers (20 s / 30 s limits, then retry; the report is sent exactly once), the map library failing to load, and a download budget for the field page (`e2e/low-bandwidth.cjs`, `e2e/field-link.cjs`). The phone says when it is ready to work without signal. | Not tried on real low-end phones or on the networks around Kupwara. Basemap tiles are not cached (tile-usage policy), so offline the map shows the road lines without a background. |
-| **Terrain is not in the time model** | Deliberate, with evidence | Grade from the 30 m Copernicus surface model is shown per road and flagged on a recommendation when 10 % or steeper, but kept out of the estimate: 11 % of links show more than 10 %, which reflects the hillside rather than the road bed, and no source relating grade to clearing rate was found ([`docs/DATA.md`](docs/DATA.md#terrain-on-the-mapped-roads-copernicus-dem-glo-30-2026-12-20)). | Needs a surveyed road profile and clearance times recorded by grade. |
-| **No live feed** | Externally constrained | Field reports carry real timestamps and ages; each recommendation states when it was computed, for which operation version and from how many field reports; the audit history shows before and after values. | No weather, road-sensor or vehicle-telematics feed was available; scenario state is simulated. |
+| | |
+|---|---|
+| Live deployment | Not deployed yet. Run it locally with the steps above. |
+| Demo video | Not published yet. Demo script: [`docs/DEMO.md`](docs/DEMO.md) |
+| Submission write-up | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) |
+| Architecture and design decisions | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Security, sign-in and field links | [`docs/AUTH.md`](docs/AUTH.md) |
+| Data provenance | [`docs/DATA.md`](docs/DATA.md) |
+| Optimality gap | [`docs/OPTIMALITY.md`](docs/OPTIMALITY.md) |
+| Stress scenarios | [`docs/STRESS.md`](docs/STRESS.md) |
+| Deploy guide | [`docs/DEPLOY.md`](docs/DEPLOY.md) |
+| Hindi glossary | [`docs/HINDI_GLOSSARY.md`](docs/HINDI_GLOSSARY.md) |
 
-New in this version, with the same honesty rules: English and Hindi throughout (Hindi strings are tested for parity, placeholders, plural forms and a [one-term-per-concept glossary](docs/HINDI_GLOSSARY.md), and their rendering is checked in a browser, but they have not been reviewed by a native-speaker domain expert); a dedicated phone screen for field crews; and an automated accessibility scan in CI, which does not prove the interface is accessible.
+---
 
-## AI tools disclosure
-
-This project was built with **Claude Code** (Anthropic) as an AI coding assistant, working from the owner's written specification. The running product uses no AI model.
-
-## Licence
-
-MIT. See [`LICENSE`](LICENSE). Third-party libraries and data are credited in [`CREDITS.md`](CREDITS.md). Basemap tiles are © OpenStreetMap contributors (ODbL).
+Built for **WeMakeDevs × AWS Winter Hacks 2026**. Developed with **Claude Code** (Anthropic) as an AI coding assistant from the owner's written specification; the running product uses no AI model. MIT licence ([`LICENSE`](LICENSE)). Third-party libraries and data are credited in [`CREDITS.md`](CREDITS.md). Basemap tiles © OpenStreetMap contributors (ODbL).

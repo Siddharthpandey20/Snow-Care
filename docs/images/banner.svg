@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-labelledby="t d">
+  <title id="t">SnowCare</title>
+  <desc id="d">SnowCare banner: a schematic winter road network with blocked roads dashed and one recommended clearance in orange that reconnects a village to a hospital.</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#1d242d" stroke-width="1"/>
+    </pattern>
+    <filter id="halo" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="360" fill="#12171e"/>
+  <rect x="640" width="640" height="360" fill="url(#grid)"/>
+  <rect x="640" width="140" height="360" fill="#12171e" opacity="0.85"/>
+
+  <!-- Road network (right half). Solid = open, dashed = blocked by snow. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- open highway corridor -->
+    <path d="M700 300 L820 262 L960 250 L1100 214 L1240 196" stroke="#6b717a" stroke-width="5"/>
+    <!-- blocked roads -->
+    <g stroke="#555c66" stroke-width="3" stroke-dasharray="8 7">
+      <path d="M820 262 L860 170 L930 120"/>
+      <path d="M960 250 L1000 150 L1080 104"/>
+      <path d="M1000 150 L930 120"/>
+      <path d="M1100 214 L1160 120 L1230 80"/>
+      <path d="M1080 104 L1160 120"/>
+      <path d="M860 170 L780 128"/>
+    </g>
+    <!-- recommended next clearance -->
+    <path d="M960 250 L1000 150" stroke="#f06a1a" stroke-width="14" opacity="0.45" filter="url(#halo)"/>
+    <path d="M960 250 L1000 150" stroke="#f06a1a" stroke-width="5"/>
+  </g>
+
+  <!-- Junctions -->
+  <g fill="#12171e" stroke="#b9b5ab" stroke-width="2">
+    <circle cx="820" cy="262" r="5"/>
+    <circle cx="960" cy="250" r="5"/>
+    <circle cx="1100" cy="214" r="5"/>
+    <circle cx="860" cy="170" r="5"/>
+    <circle cx="1080" cy="104" r="5"/>
+    <circle cx="1160" cy="120" r="5"/>
+  </g>
+  <!-- Villages with unmet medical needs -->
+  <g fill="#f2f1ed" stroke="#b42318" stroke-width="3">
+    <circle cx="1000" cy="150" r="9"/>
+    <circle cx="930" cy="120" r="9"/>
+    <circle cx="1230" cy="80" r="9"/>
+    <circle cx="780" cy="128" r="9"/>
+  </g>
+  <!-- Facility -->
+  <g transform="translate(1240 196)">
+    <rect x="-15" y="-15" width="30" height="30" fill="#f2f1ed"/>
+    <path d="M-3.5 -10h7v6.5h6.5v7h-6.5v6.5h-7v-6.5h-6.5v-7h6.5z" fill="#b42318"/>
+  </g>
+  <!-- Machine -->
+  <g transform="translate(960 250)">
+    <rect x="-12" y="8" width="24" height="16" fill="#f06a1a"/>
+    <path d="M-12 8 L0 0 L12 8" fill="#f06a1a"/>
+  </g>
+
+  <!-- Wordmark (left half) -->
+  <g transform="translate(72 96)">
+    <rect width="56" height="56" rx="4" fill="#1d242d"/>
+    <path d="M8 48 L35 38.5 L15 27.6 L37.6 16.8" fill="none" stroke="#ffffff" stroke-width="5.6" stroke-linecap="square" stroke-miterlimit="4"/>
+    <path d="M39.2 6h7.3v7.2h7v7.3h-7v7.2h-7.3v-7.2h-7v-7.3h7z" fill="#f06a1a"/>
+  </g>
+  <text x="146" y="142" fill="#ffffff" font-family="Archivo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="-1">SnowCare</text>
+  <text x="74" y="212" fill="#f2f1ed" font-family="Archivo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="600">Clear the road that restores</text>
+  <text x="74" y="246" fill="#f2f1ed" font-family="Archivo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="600">critical medical access first.</text>
+  <text x="74" y="296" fill="#9aa0a8" font-family="'JetBrains Mono', ui-monospace, Consolas, monospace" font-size="15" letter-spacing="0.5">SNOW-CLEARANCE DECISION SUPPORT · ENGLISH / हिन्दी</text>
+</svg>
