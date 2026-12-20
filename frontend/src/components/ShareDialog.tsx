@@ -6,6 +6,8 @@ import { api, ApiError } from "../lib/api";
 import { errorText } from "../lib/explain";
 import { buildLink } from "../lib/fieldLink";
 import { wallTime } from "../lib/format";
+import { roadChoices } from "../lib/roads";
+import { suggestedForCrew } from "../lib/roadsToCheck";
 import type { FieldLinkInfo, SessionView } from "../lib/types";
 
 const HOURS = [4, 8, 12, 24, 72];
@@ -39,9 +41,13 @@ interface Props {
   onClose: () => void;
   onSession: (s: SessionView) => void;
   onToast: (kind: "ok" | "error", text: string) => void;
+  /** The recommended road and its alternatives, suggested first as roads for the crew to check. */
+  recommended?: string[];
 }
 
-export default function ShareDialog({ session, online, onClose, onSession, onToast }: Props) {
+const MAX_ROADS = 20;
+
+export default function ShareDialog({ session, online, onClose, onSession, onToast, recommended = [] }: Props) {
   const i18n = useI18n();
   const { t, tn } = i18n;
   const [label, setLabel] = useState("Field crew");
@@ -49,6 +55,14 @@ export default function ShareDialog({ session, online, onClose, onSession, onToa
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<{ link: FieldLinkInfo; url: string } | null>(null);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
+  const [roads, setRoads] = useState<string[]>([]);
+  const choices = useMemo(() => roadChoices(session.scenario, Infinity), [session.scenario]);
+  const suggested = useMemo(() => suggestedForCrew(session, recommended), [session, recommended]);
+  const roadName = (id: string) => {
+    const c = choices.find((x) => x.id === id);
+    return c ? `${c.name}${c.near ? ` · ${t("field.near", { place: c.near })}` : ""}` : "";
+  };
+  const toggleRoad = (id: string) => setRoads((r) => (r.includes(id) ? r.filter((x) => x !== id) : r.length < MAX_ROADS ? [...r, id] : r));
   const dialog = useRef<HTMLDivElement>(null);
   const links = session.field_links ?? [];
   const labelOk = LABEL.test(label.trim());
@@ -68,7 +82,7 @@ export default function ShareDialog({ session, online, onClose, onSession, onToa
     setBusy(true);
     setCopied(null);
     try {
-      const r = await api.createFieldLink(session.id, { label: label.trim(), hours });
+      const r = await api.createFieldLink(session.id, { label: label.trim(), hours, segments: roads });
       setCreated({ link: r.link, url: buildLink(location.origin + location.pathname.replace(/index\.html$/, ""), session.id, r.token) });
       onSession(r.session);
       onToast("ok", t("share.created", { label: r.link.label }));
@@ -134,6 +148,41 @@ export default function ShareDialog({ session, online, onClose, onSession, onToa
                     {HOURS.map((h) => <option key={h} value={h}>{tn("share.hoursValue", h)}</option>)}
                   </select>
                 </label>
+                <fieldset className="block" data-testid="share-roads">
+                  <legend className="field-label">{t("share.roads")}</legend>
+                  <p className="field-hint">{t("share.roadsHint")}</p>
+                  {suggested.length > 0 && (
+                    <div className="mt-1.5">
+                      <p className="text-xs text-muted">{t("share.roadsSuggested")}</p>
+                      <ul className="mt-1 divide-y divide-line border border-line">
+                        {suggested.map((id) => (
+                          <li key={id}>
+                            <label className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-[13px]">
+                              <input type="checkbox" checked={roads.includes(id)} onChange={() => toggleRoad(id)} className="accent-[#12171e]" />
+                              <span className="seg font-medium">{id}</span><span className="truncate text-muted">{roadName(id)}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <select className="field mt-1.5 w-full" value="" aria-label={t("share.roadsAdd")} data-testid="share-road-add"
+                    disabled={roads.length >= MAX_ROADS} onChange={(e) => { if (e.target.value) toggleRoad(e.target.value); }}>
+                    <option value="">{t("share.roadsAdd")}</option>
+                    {choices.filter((c) => !roads.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{c.id} · {roadName(c.id)}</option>)}
+                  </select>
+                  {roads.filter((id) => !suggested.includes(id)).length > 0 && (
+                    <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                      {roads.filter((id) => !suggested.includes(id)).map((id) => (
+                        <li key={id}>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggleRoad(id)} aria-label={t("share.roadsRemove", { id })}>
+                            <span className="seg">{id}</span> ×
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </fieldset>
                 {!online && <p className="note note-warn">{t("share.offline")}</p>}
                 <button type="submit" className="btn btn-dark" disabled={busy || !online || !labelOk} data-testid="share-create">
                   {busy ? t("share.creating") : t("share.create")}
@@ -146,6 +195,9 @@ export default function ShareDialog({ session, online, onClose, onSession, onToa
                   <b className="text-[15px]">{created.link.label}</b>
                   <span className="seg text-sm">{t("share.validUntil", { time: wallTime(created.link.expires_at) })}</span>
                 </div>
+                {(created.link.segments?.length ?? 0) > 0 && (
+                  <p className="text-[13px]">{t("share.roadsList")} <span className="seg">{created.link.segments!.join(", ")}</span></p>
+                )}
                 <label className="block">
                   <span className="sr-only">{t("share.copy")}</span>
                   <input readOnly value={created.url} onFocus={(e) => e.currentTarget.select()} data-testid="share-url"

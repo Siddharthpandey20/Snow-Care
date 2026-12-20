@@ -79,7 +79,7 @@ def test_link_opens_a_road_only_view_of_its_operation(client):
     r = client.get(f"/api/field/{sid}", headers={H: token})
     assert r.status_code == 200, r.text
     view = r.json()
-    assert view["field_link"] == {"id": out["link"]["id"], "label": "Crew 7", "expires_at": out["link"]["expires_at"]}
+    assert view["field_link"] == {"id": out["link"]["id"], "label": "Crew 7", "expires_at": out["link"]["expires_at"], "segments": []}
     assert len(view["scenario"]["segments"]) > 0
     # Nothing about who needs care, what was decided or who decided it.
     assert view["scenario"]["requirements"] == [] and view["access"] == []
@@ -298,3 +298,28 @@ def test_cors_allows_the_field_key_header(client):
                                                   "access-control-request-headers": H})
     assert r.status_code == 200
     assert H in r.headers.get("access-control-allow-headers", "").lower()
+
+
+def test_a_link_can_carry_the_roads_the_crew_should_check(client):
+    sid = new_op(client)
+    made = make_link(client, sid, label="Crew 3", segments=["KUP-013", "KUP-011", "KUP-013"])
+    assert made["link"]["segments"] == ["KUP-013", "KUP-011"]  # order kept, duplicates dropped
+    view = client.get(f"/api/field/{sid}", headers={H: made["token"]}).json()
+    assert view["field_link"]["segments"] == ["KUP-013", "KUP-011"]
+    # Advisory only: the crew can still report another road of the operation.
+    r = client.post(f"/api/field/{sid}/observations", headers={H: made["token"]}, json={"observations": [obs("KUP-004")]})
+    assert r.json()["results"][0]["status"] == "created"
+    hist = client.get(f"/api/sessions/{sid}/history").json()["history"]
+    created = next(h for h in hist if h["type"] == "field_link_created")
+    assert "roads to check: KUP-013, KUP-011" in created["detail"]
+
+
+def test_assigned_roads_are_validated(client):
+    sid = new_op(client)
+    r = client.post(f"/api/sessions/{sid}/field-links", json={"label": "Crew", "segments": ["KUP-013", "KM-999"]})
+    assert r.status_code == 422 and "KM-999" in r.json()["error"]["message"]
+    too_many = [f"KUP-{i:03d}" for i in range(1, 22)]
+    assert client.post(f"/api/sessions/{sid}/field-links", json={"label": "Crew", "segments": too_many}).status_code == 422
+    assert client.post(f"/api/sessions/{sid}/field-links", json={"label": "Crew", "segments": ["x" * 41]}).status_code == 422
+    # Nothing was created by the refused requests.
+    assert client.get(f"/api/sessions/{sid}").json()["field_links"] == []

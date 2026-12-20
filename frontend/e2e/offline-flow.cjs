@@ -62,7 +62,8 @@ async function serverObservations(sid) {
     await page.getByLabel("Machine can pass").selectOption("yes");
     await page.getByLabel(/^Note/).fill("track cleared by villagers");
     await page.getByRole("button", { name: "Save report" }).click();
-    await page.getByText("It will be sent when the connection returns").waitFor();
+    await page.getByTestId("report-summary").getByText(/saved on this phone\. It will be sent automatically when there is signal/).waitFor();
+    check(await page.getByTestId("report-state").first().getAttribute("data-state") === "on_phone", "the report itself says it is saved on this phone");
     check((await page.getByTestId("pending-count").innerText()) === "1 pending", "report saved locally as pending");
 
     // 4. Reload while still offline: the queued report survives.

@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
-import { ageMinutesText, ageText } from "../lib/format";
+import { ageMinutesText, ageText, km } from "../lib/format";
 import { retargetable } from "../lib/offline";
+import { reportState, STATE_TONE, type ReportState } from "../lib/reportState";
+import { roadChoices, roadsNear } from "../lib/roads";
+import { roadsToCheck } from "../lib/roadsToCheck";
+import type { Key } from "../i18n/messages";
+
+const CHECK_LIMIT = 8;
 import type { ObservationInput } from "../lib/useFieldQueue";
-import type { DepthRange, LocalObservation, MachinePassable, RoadCondition, Scenario, SessionView } from "../lib/types";
+import type { DepthRange, LocalObservation, MachinePassable, RoadCondition, Scenario, SegmentCondition, SessionView } from "../lib/types";
 
 const CONDITIONS: RoadCondition[] = ["blocked", "partially_passable", "passable", "unknown"];
 const DEPTHS: DepthRange[] = ["0-15", "15-30", "30-60", "60-100", "100+"];
@@ -22,6 +28,10 @@ interface Props {
   onClose?: () => void;
   sessionId: string | null;
   onResend: (records: LocalObservation[]) => Promise<number>;
+  /** The field link was refused (expired or withdrawn): unsent reports stay on the phone. */
+  linkRefused?: boolean;
+  /** The control room's condition summary per road, to show whether a received report still needs a decision. */
+  conditions?: Record<string, SegmentCondition>;
   /** "panel" sits beside the console map; "page" is the full-width phone layout of field mode. */
   variant?: "panel" | "page";
 }
@@ -43,9 +53,24 @@ export default function FieldReport(p: Props) {
   const [depth, setDepth] = useState<DepthRange | "">("");
   const [machine, setMachine] = useState<MachinePassable>("unknown");
   const [note, setNote] = useState("");
-  const [saved, setSaved] = useState<string | null>(null);
   const [, tick] = useState(0);
   const ref = useRef<HTMLElement>(null);
+  const choices = useMemo(() => roadChoices(p.scenario), [p.scenario]);
+  const [near, setNear] = useState<{ id: string; m: number }[] | "locating" | "failed" | null>(null);
+
+  /** The phone's position is used once, on the phone, to sort roads; it is never sent or stored. */
+  const findNear = () => {
+    if (!("geolocation" in navigator)) { setNear("failed"); return; }
+    setNear("locating");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setNear(roadsNear([pos.coords.longitude, pos.coords.latitude], p.scenario, 5).map((x) => ({ id: x.segment.id, m: x.m }))),
+      () => setNear("failed"),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  };
+  // In a grouped list the group heading already names the place; elsewhere the place is added to the road.
+  const choiceLabel = (c: (typeof choices)[number], grouped = false) =>
+    `${c.id} · ${c.name}${c.near && !grouped ? ` · ${t("field.near", { place: c.near })}` : ""}`;
 
   // In the console the form opens below the map on a phone: bring it into view and focus it.
   useEffect(() => {
@@ -66,7 +91,6 @@ export default function FieldReport(p: Props) {
     e.preventDefault();
     if (!segment || !condition) return;
     await p.onSave({ segment_id: segment, condition, snow_depth_range: depth || null, machine_passable: machine, note: note || null });
-    setSaved(p.online ? t("field.savedOnline") : t("field.savedOffline"));
     setCondition("");
     setDepth("");
     setMachine("unknown");
@@ -74,6 +98,15 @@ export default function FieldReport(p: Props) {
   };
 
   const mine = [...p.records].reverse().slice(0, page ? 10 : 6);
+  const rctx = { online: p.online, syncing: p.syncing, linkRefused: !!p.linkRefused, conditions: p.conditions };
+  const states = p.records.map((r) => reportState(r, rctx));
+  const n = (...k: ReportState[]) => states.filter((x) => k.includes(x)).length;
+  const summary: [string, "ok" | "info" | "warn" | "critical"] =
+    n("link_refused") ? [tn("rs.sumLink", n("link_refused")), "critical"]
+      : n("on_phone") ? [tn("rs.sumPhone", n("on_phone")), "warn"]
+        : n("waiting", "sending") ? [tn("rs.sumWaiting", n("waiting", "sending")), "info"]
+          : states.length ? [tn("rs.sumDone", n("received", "review", "decided")), "ok"]
+            : [t("rs.sumNone"), "info"];
   const orphaned = retargetable(p.records, p.sessionId, new Set(p.scenario.segments.map((s) => s.id)));
   const segName = (id: string) => p.scenario.segments.find((s) => s.id === id)?.name ?? "";
   const big = page ? "min-h-11 text-[15px]" : "";
@@ -92,14 +125,52 @@ export default function FieldReport(p: Props) {
         <span className="ml-auto text-muted" title={t("field.reporterTitle")}>{t("field.reporter")} <span className="seg">{p.reporter || "…"}</span></span>
       </div>
 
+      {(page || p.records.length > 0) && (
+        <p role="status" data-testid="report-summary" data-tone={summary[1]}
+          className={`note mx-4 mt-3 text-[14px] ${summary[1] === "critical" ? "note-critical" : summary[1] === "warn" ? "note-warn" : summary[1] === "ok" ? "note-ok" : "note-info"}`}>
+          {summary[0]}
+        </p>
+      )}
+
       <form onSubmit={submit} className="space-y-3 p-4 text-[13px]">
         <label className="field-label">
           {t("common.segment")}
           <select aria-label={t("common.segment")} required value={segment} onChange={(e) => setSegment(e.target.value)} className={`field mt-1 ${big}`}>
             <option value="">{t("field.choose")}</option>
-            {p.scenario.segments.map((s) => <option key={s.id} value={s.id}>{s.id} · {s.name}</option>)}
+            {choices.some((c) => c.group)
+              ? [...new Set(choices.map((c) => c.group))].map((g) => (
+                <optgroup key={g ?? ""} label={t("field.near", { place: g ?? "" })}>
+                  {choices.filter((c) => c.group === g).map((c) => <option key={c.id} value={c.id}>{choiceLabel(c, true)}</option>)}
+                </optgroup>
+              ))
+              : choices.map((c) => <option key={c.id} value={c.id}>{choiceLabel(c)}</option>)}
           </select>
         </label>
+        {page && (
+          <div data-testid="near-me">
+            <button type="button" onClick={findNear} disabled={near === "locating"} className="btn btn-secondary min-h-11 w-full text-[15px]">
+              {near === "locating" ? t("field.locating") : t("field.nearMe")}
+            </button>
+            {near === "failed" && <p className="mt-1 text-xs text-critical">{t("field.noLocation")}</p>}
+            {Array.isArray(near) && (
+              <ul className="mt-1.5 divide-y divide-line border border-line" aria-label={t("field.nearMe")}>
+                {near.map((x) => {
+                  const c = choices.find((y) => y.id === x.id);
+                  return (
+                    <li key={x.id}>
+                      <button type="button" onClick={() => setSegment(x.id)} aria-pressed={segment === x.id}
+                        className={`flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left text-[14px] ${segment === x.id ? "bg-subtle font-semibold" : "bg-white"}`}>
+                        <span className="flex-1">{c ? choiceLabel(c) : x.id}</span>
+                        <span className="seg text-muted">{t("field.away", { d: km(x.m) })}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="mt-1 text-xs text-muted">{t("field.nearMeHelp")}</p>
+          </div>
+        )}
         <fieldset>
           <legend className="field-label">{t("field.condition")}</legend>
           <div className="mt-1 grid grid-cols-2 gap-1.5">
@@ -139,7 +210,6 @@ export default function FieldReport(p: Props) {
             {p.syncing ? t("field.sending") : t("field.sendNow")}
           </button>
         </div>
-        {saved && <p role="status" className="note note-info">{saved}</p>}
       </form>
 
       {orphaned.length > 0 && (
@@ -160,10 +230,18 @@ export default function FieldReport(p: Props) {
                 <span className="text-muted">{segName(r.segment_id)}</span>
                 <span>{tk(`cond.${r.condition}`, r.condition)}</span>
                 <span className="text-muted">{ageText(r.observed_at)}</span>
-                <span className={`tag ml-auto ${r.sync_state === "synced" ? "tag-ok" : r.sync_state === "failed" ? "tag-critical" : "tag-warn"}`}>
-                  {r.sync_state === "synced" ? t("field.stSent") : r.sync_state === "failed" ? t("field.stRefused") : t("field.stPending")}
-                </span>
-                {r.sync_state === "failed" && r.last_error && <span className="w-full text-critical">{r.failure_code ? tk(`error.${r.failure_code}`, r.last_error) : r.last_error}</span>}
+                {(() => {
+                  const st = reportState(r, rctx);
+                  const help = st === "not_accepted"
+                    ? `${r.failure_code ? tk(`error.${r.failure_code}`, r.last_error ?? "") : (r.last_error ?? "")} ${t("rs.not_acceptedHelp")}`.trim()
+                    : st === "on_phone" || st === "waiting" || st === "link_refused" || st === "review" ? t(`rs.${st}Help`) : null;
+                  return (
+                    <>
+                      <span data-testid="report-state" data-state={st} className={`tag ml-auto tag-${STATE_TONE[st]}`}>{t(`rs.${st}`)}</span>
+                      {help && <span className={`w-full ${st === "not_accepted" || st === "link_refused" ? "text-critical" : "text-muted"}`}>{help}</span>}
+                    </>
+                  );
+                })()}
               </li>
             ))}
           </ul>
@@ -178,40 +256,52 @@ export default function FieldReport(p: Props) {
   );
 }
 
-/** Roads where a field report would help most: disputed, contradicted, stale or of unknown condition. */
-export function RoadsToCheck({ session, onPick }: { session: SessionView; onPick: (segmentId: string) => void }) {
+/** The crew's assigned roads first, then the roads where a field report would help most (capped, with "show all"). */
+export function RoadsToCheck({ session, onPick, assigned = [] }: { session: SessionView; onPick: (segmentId: string) => void; assigned?: string[] }) {
   const { t } = useI18n();
-  const conds = session.conditions ?? {};
-  type Row = { id: string; why: string; rank: number; age?: number };
-  const rows: Row[] = [];
-  for (const s of session.scenario.segments) {
-    const c = conds[s.id];
-    const st = session.segment_status[s.id];
-    if (c?.needs_review) rows.push({ id: s.id, why: t("check.review"), rank: 0, age: c.latest?.age_min });
-    else if (st === "unknown") rows.push({ id: s.id, why: t("check.unknown"), rank: 1 });
-    else if (c?.contradicts_plan) rows.push({ id: s.id, why: t("check.contradicts"), rank: 2, age: c.latest?.age_min });
-    else if (c?.stale) rows.push({ id: s.id, why: t("check.stale"), rank: 3, age: c.latest?.age_min });
-    else if (st === "blocked" && !c?.observations) rows.push({ id: s.id, why: t("check.blockedUnobserved"), rank: 4 });
-  }
-  rows.sort((a, b) => a.rank - b.rank || a.id.localeCompare(b.id));
-  const name = (id: string) => session.scenario.segments.find((s) => s.id === id)?.name ?? "";
+  const [all, setAll] = useState(false);
+  const choices = useMemo(() => new Map(roadChoices(session.scenario, Infinity).map((c) => [c.id, c])), [session.scenario]);
+  const mine = assigned.filter((id) => choices.has(id));
+  const rows = roadsToCheck(session).filter((r) => !mine.includes(r.id));
+  const shown = all ? rows : rows.slice(0, CHECK_LIMIT);
+  const label = (id: string) => {
+    const c = choices.get(id);
+    return c ? `${c.name}${c.near ? ` · ${t("field.near", { place: c.near })}` : ""}` : "";
+  };
+  const statusText = (id: string) => {
+    const r = roadsToCheck(session).find((x) => x.id === id);
+    return r ? t(`check.${r.reason}`) : t(`status.${session.segment_status[id] ?? "unknown"}` as Key);
+  };
+  const row = (id: string, why: string, age?: number) => (
+    <li key={id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+      <div className="min-w-0 flex-1">
+        <div><span className="seg font-medium">{id}</span> <span className="text-muted">{label(id)}</span></div>
+        <div className="text-xs text-muted">{why}{age != null ? ` · ${ageMinutesText(age)}` : ""}</div>
+      </div>
+      <button className="btn btn-secondary btn-sm min-h-10" onClick={() => onPick(id)} aria-label={t("check.reportAria", { id })}>{t("check.report")}</button>
+    </li>
+  );
   return (
-    <section aria-labelledby="check-h" className="panel">
-      <div className="panel-head"><h2 id="check-h" className="h-section">{t("check.title")}</h2></div>
-      {rows.length === 0 ? <p className="p-4 text-[13px] text-muted">{t("check.none")}</p> : (
-        <ul className="divide-y divide-line">
-          {rows.map((r) => (
-            <li key={r.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
-              <div className="min-w-0 flex-1">
-                <div><span className="seg font-medium">{r.id}</span> <span className="text-muted">{name(r.id)}</span></div>
-                <div className="text-xs text-muted">{r.why}{r.age != null ? ` · ${ageMinutesText(r.age)}` : ""}</div>
-              </div>
-              <button className="btn btn-secondary btn-sm min-h-10" onClick={() => onPick(r.id)} aria-label={t("check.reportAria", { id: r.id })}>{t("check.report")}</button>
-            </li>
-          ))}
-        </ul>
+    <>
+      {mine.length > 0 && (
+        <section aria-labelledby="assigned-h" className="panel border-l-4 border-l-ink" data-testid="assigned-roads">
+          <div className="panel-head"><h2 id="assigned-h" className="h-section">{t("check.assigned")}</h2></div>
+          <ul className="divide-y divide-line">{mine.map((id) => row(id, statusText(id)))}</ul>
+          <p className="border-t border-line px-4 py-2 text-xs text-muted">{t("check.assignedNote")}</p>
+        </section>
       )}
-      <p className="border-t border-line px-4 py-2 text-xs text-muted">{t("check.note")}</p>
-    </section>
+      <section aria-labelledby="check-h" className="panel">
+        <div className="panel-head"><h2 id="check-h" className="h-section">{mine.length ? t("check.titleOther") : t("check.title")}</h2></div>
+        {rows.length === 0 ? <p className="p-4 text-[13px] text-muted">{t("check.none")}</p> : (
+          <ul className="divide-y divide-line">{shown.map((r) => row(r.id, t(`check.${r.reason}`), r.age))}</ul>
+        )}
+        {rows.length > CHECK_LIMIT && (
+          <button className="link block px-4 py-2 text-[13px]" onClick={() => setAll((x) => !x)} aria-expanded={all}>
+            {all ? t("check.showFewer") : t("check.showAll", { n: rows.length })}
+          </button>
+        )}
+        <p className="border-t border-line px-4 py-2 text-xs text-muted">{t("check.note")}</p>
+      </section>
+    </>
   );
 }

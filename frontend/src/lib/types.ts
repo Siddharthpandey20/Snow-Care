@@ -293,7 +293,7 @@ export interface SessionView {
   };
   field_links?: FieldLinkInfo[];
   /** Present only on the road-only view opened from a field link. */
-  field_link?: { id: string; label: string; expires_at: string };
+  field_link?: { id: string; label: string; expires_at: string; segments?: string[] };
   simulated: true;
 }
 
@@ -307,6 +307,7 @@ export interface FieldLinkInfo {
   reports: number;
   created_by: string | null;
   created_by_verified: boolean;
+  segments?: string[];
 }
 
 export type Confidence = "high" | "medium" | "low" | "none";

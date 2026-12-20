@@ -530,15 +530,21 @@ class SessionEngine:
         return aborted
 
     # ------------------------------------------------------------ field links
-    def create_field_link(self, label: str, hours: int, now: datetime) -> tuple[FieldLink, str]:
+    def create_field_link(self, label: str, hours: int, now: datetime,
+                          segments: list[str] | None = None) -> tuple[FieldLink, str]:
         """A new operation-scoped field link. The version changes, so concurrent link changes cannot be lost."""
+        known = {seg.id for seg in self.s.scenario.segments}
+        unknown = sorted({x for x in (segments or []) if x not in known})
+        if unknown:
+            raise SessionError(f"unknown road segment(s) for this operation: {', '.join(unknown)}", segments=unknown)
         active = [x for x in self.s.field_links if x.active(now)]
         if len(active) >= sharing.MAX_ACTIVE:
             raise ConflictError(f"this operation already has {sharing.MAX_ACTIVE} active field links; revoke one first")
         actor, verified = CURRENT_ACTOR.get()
-        link, token = sharing.new_link(label, hours, now, self.s.field_links, actor, verified)
+        link, token = sharing.new_link(label, hours, now, self.s.field_links, actor, verified, segments)
         self.s.field_links.append(link)
-        _record(self.s, "field_link_created", detail=f"link {link.id} ({link.label}), valid {hours} h",
+        roads = f"; roads to check: {', '.join(link.segments)}" if link.segments else ""
+        _record(self.s, "field_link_created", detail=f"link {link.id} ({link.label}), valid {hours} h{roads}",
                 changes=[FieldChange(field=f"field link {link.id}", before=None,
                                      after=f"valid until {link.expires_at.isoformat(timespec='minutes')}")])
         self._commit()

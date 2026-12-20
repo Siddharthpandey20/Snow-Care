@@ -546,8 +546,8 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
               )}
               <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
-                sessionId={session.id} onResend={queue.resend} variant="page" />
-              <RoadsToCheck session={session} onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
+                sessionId={session.id} onResend={queue.resend} variant="page" linkRefused={!!linkRefused} conditions={session.conditions} />
+              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
               {linkOp ? (
                 <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                   <span>{t("field.consoleHint")}</span>
@@ -660,7 +660,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
             {fieldOpen && (
               <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
-                onClose={() => setFieldOpen(false)} sessionId={session.id} onResend={queue.resend} />
+                onClose={() => setFieldOpen(false)} sessionId={session.id} onResend={queue.resend} conditions={session.conditions} />
             )}
             {offline && !recs ? (
               <div className="panel p-4 text-sm text-muted">{t("app.offlineNoRecs")}</div>
@@ -696,7 +696,8 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
         <Suspense fallback={null}>
           <ShareDialog session={session} online={online && !offline} onClose={() => setShareOpen(false)}
             onSession={(s) => { setSession(s); void refreshRecs(s, machineId).catch(() => undefined); }}
-            onToast={(kind, text) => setToast({ kind, text })} />
+            onToast={(kind, text) => setToast({ kind, text })}
+            recommended={recs ? [recs.recommendation?.segment_id, ...recs.alternatives.slice(0, 3).map((a) => a.segment_id)].filter((x): x is string => !!x) : []} />
         </Suspense>
       )}
       {setupBase && (

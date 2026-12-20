@@ -82,7 +82,7 @@ export const api = {
     request<WhatIfReport>("GET", `/api/sessions/${id}/whatif${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`),
   sensitivity: (id: string, machineId?: string) =>
     request<SensitivityReport>("GET", `/api/sessions/${id}/sensitivity${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`),
-  createFieldLink: (id: string, b: { label: string; hours: number }) =>
+  createFieldLink: (id: string, b: { label: string; hours: number; segments?: string[] }) =>
     request<{ link: FieldLinkInfo; token: string; session: SessionView }>("POST", `/api/sessions/${id}/field-links`, b),
   revokeFieldLink: (id: string, linkId: string) =>
     request<{ link: FieldLinkInfo; session: SessionView }>("POST", `/api/sessions/${id}/field-links/${encodeURIComponent(linkId)}/revoke`),

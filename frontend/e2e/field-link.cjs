@@ -15,6 +15,10 @@ const { chromium, devices } = require("playwright");
 
 const BASE = process.argv[2] || "http://localhost:4173";
 const AXE = require.resolve("axe-core/axe.min.js");
+const path = require("path");
+const KUP1M = require(path.resolve(__dirname, "../../backend/src/snowcare/data/scenarios/kupwara-1m.json"));
+const K013 = KUP1M.segments.find((s) => s.id === "KUP-013").geometry;
+const ON_K013 = K013[Math.floor(K013.length / 2)]; // [lon, lat] on the Upper hamlet track
 let step = 0;
 function check(cond, msg) {
   step += 1;
@@ -35,10 +39,11 @@ async function axe(page) {
   return res.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.length}`);
 }
 
-async function createLink(page, label, scan = false) {
+async function createLink(page, label, scan = false, roads = []) {
   await page.getByTestId("share-open").click();
   await page.getByTestId("share-label").fill(label);
   await page.getByTestId("share-hours").selectOption("8");
+  for (const id of roads) await page.getByTestId("share-road-add").selectOption(id);
   await page.getByTestId("share-create").click();
   await page.getByTestId("share-qr").waitFor();
   const url = await page.getByTestId("share-url").inputValue();
@@ -60,7 +65,7 @@ async function fileReport(phone, segment) {
   const browser = await chromium.launch();
   const opCtx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const op = await opCtx.newPage();
-  const phoneCtx = await browser.newContext({ ...devices["Pixel 7"] });
+  const phoneCtx = await browser.newContext({ ...devices["Pixel 7"], geolocation: { longitude: ON_K013[0], latitude: ON_K013[1] }, permissions: ["geolocation"] });
   const phone = await phoneCtx.newPage();
   const errors = [];
   op.on("pageerror", (e) => errors.push(`operator: ${e.message}`));
@@ -72,7 +77,7 @@ async function fileReport(phone, segment) {
     await op.goto(`${BASE}/?scenario=kupwara-1m#/console`);
     await op.getByText("Next recommended clearance").waitFor();
     const sid = await op.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
-    const url = await createLink(op, "Crew 7", true);
+    const url = await createLink(op, "Crew 7", true, ["KUP-012", "KUP-013"]);
     const u = new URL(url);
     check(u.search === "" && /^#\/field\?op=[0-9a-f]{16}&k=[0-9a-f]{8}\.[A-Za-z0-9_-]{43}$/.test(u.hash), "link carries the operation and key in the fragment only");
     check(u.hash.includes(`op=${sid}`), "link is for the operation open in the console");
@@ -82,6 +87,8 @@ async function fileReport(phone, segment) {
     await phone.getByTestId("link-banner").waitFor();
     check(!phone.url().includes("k="), "key removed from the phone's address bar");
     check((await phone.getByTestId("link-banner").innerText()).includes("Crew 7"), "phone shows which link it was opened from");
+    const assigned = await phone.getByTestId("assigned-roads").locator("li .seg").allInnerTexts();
+    check(assigned.join(",") === "KUP-012,KUP-013", `phone lists the roads the control room assigned, first (${assigned.join(",")})`);
     check(phoneRequests.every((r) => r.path.startsWith("/api/field/")), `phone used only field-link routes (${[...new Set(phoneRequests.map((r) => r.path))].join(", ")})`);
     check(phoneRequests.every((r) => !r.path.includes("k=") && r.headers["x-snowcare-field-key"]), "key sent in a header, never in a URL");
     const body = await phone.innerText("body");
@@ -90,16 +97,33 @@ async function fileReport(phone, segment) {
     const badPhone = await axe(phone);
     check(badPhone.length === 0, `axe: phone link view has no serious/critical violations (${badPhone.join(", ") || "none"})`);
 
+    // "Roads near me" uses the phone's position (offline-capable) and sends nothing.
+    const beforeNear = phoneRequests.length;
+    await phone.getByRole("button", { name: "Roads near me" }).click();
+    const nearList = phone.getByRole("list", { name: "Roads near me" });
+    await nearList.waitFor();
+    check(/^KUP-013/.test(await nearList.getByRole("button").first().innerText()), "roads near me lists the road the crew is standing on first");
+    await nearList.getByRole("button").first().click();
+    check(await phone.getByLabel("Road segment").inputValue() === "KUP-013", "choosing a nearby road fills in the form");
+    check(phoneRequests.length === beforeNear, "finding nearby roads makes no network request");
+
     // 3. A report filed offline is queued, then synced through the link route.
     await phoneCtx.setOffline(true);
     await fileReport(phone, "KUP-013");
     await phone.getByTestId("pending-count").getByText("1 pending").waitFor();
     check((await serverObservations(sid)).length === 0, "nothing reaches the server while offline");
+    check(await phone.getByTestId("report-state").first().getAttribute("data-state") === "on_phone"
+      && /saved on this phone/i.test(await phone.getByTestId("report-summary").innerText()),
+      "offline report is shown as saved on this phone, to be sent when there is signal");
     await phoneCtx.setOffline(false);
     let obs = [];
     for (let i = 0; i < 40 && obs.length === 0; i++) { await phone.waitForTimeout(250); obs = await serverObservations(sid); }
     check(obs.length === 1 && obs[0].field_link_id, "report synced once and attributed to the link");
     await phone.getByText("1 sent").waitFor();
+    // KUP-013 is blocked in the scenario, so "passable" contradicts the plan: received, and an operator must decide.
+    await phone.locator("[data-testid=report-state][data-state=review]").first().waitFor();
+    check(/reached the control room/.test(await phone.getByTestId("report-summary").innerText()),
+      "synced report is shown as received, with the control room still to decide");
 
     // 4. The operator sees it, then withdraws the link.
     await op.reload();
@@ -124,6 +148,10 @@ async function fileReport(phone, segment) {
     await phone.getByTestId("pending-count").getByText("1 pending").waitFor();
     await phone.waitForTimeout(1000);
     check((await serverObservations(sid)).length === 1, "report after withdrawal is not accepted");
+    check(await phone.locator("[data-testid=report-state][data-state=link_refused]").count() === 1
+      && await phone.getByTestId("report-summary").getAttribute("data-tone") === "critical"
+      && /new link/.test(await phone.getByTestId("report-summary").innerText()),
+      "unsent report says the link is not valid and how to recover, not 'offline'");
     check(phoneRequests.slice(before).every((r) => r.path.startsWith("/api/field/")), "the phone did not try another route");
 
     // 6. A new link for the same operation sends the kept report.

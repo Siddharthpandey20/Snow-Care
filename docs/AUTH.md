@@ -43,6 +43,11 @@ An operator chooses **Share with field crew** in the console. SnowCare creates a
 operation that is open, labelled with a crew code and valid for 4 to 72 hours. A crew member scans the code with
 a phone camera; no account is needed. Implementation: `backend/src/snowcare/domain/sharing.py`.
 
+The operator can also attach up to 20 roads for the crew to check. The console suggests the recommended road, its
+alternatives and roads whose condition is in doubt. The phone lists them first under *Your roads*. This is guidance,
+not a restriction: the crew can report any road of the operation, and unknown road IDs are refused when the link is
+created. The audit entry for the link records the roads.
+
 | Property | How |
 |---|---|
 | **One operation only** | The key is checked against the links stored inside the operation named in the request. A key for one operation never opens another (`test_field_links.py`). |

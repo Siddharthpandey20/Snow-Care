@@ -220,7 +220,7 @@ def field_view(session: Session, engine: SessionEngine, conditions: dict[str, Se
         "latest_update": latest,
         "field_links": [],
         "field_link": {"id": link.id, "label": link.label,
-                       "expires_at": link.expires_at.isoformat(timespec="seconds")},
+                       "expires_at": link.expires_at.isoformat(timespec="seconds"), "segments": list(link.segments)},
         "simulated": True,
     }
 
@@ -535,7 +535,7 @@ def create_app() -> FastAPI:
     # ---------------------------------------------------------------- field links (operator side)
     @app.post("/api/sessions/{session_id}/field-links", status_code=201)
     def create_field_link(session_id: str, body: sharing.LinkRequest):
-        s, eng, (link, token) = _mutate(session_id, lambda e: e.create_field_link(body.label, body.hours, utcnow()))
+        s, eng, (link, token) = _mutate(session_id, lambda e: e.create_field_link(body.label, body.hours, utcnow(), body.segments))
         return {"link": link.public(utcnow()), "token": token, "session": full_view(s, eng)}
 
     @app.post("/api/sessions/{session_id}/field-links/{link_id}/revoke")

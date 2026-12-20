@@ -20,6 +20,7 @@ import hmac
 import re
 import secrets
 from datetime import datetime, timedelta
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
@@ -27,6 +28,7 @@ TOKEN_PATTERN = re.compile(r"^([0-9a-f]{8})\.([A-Za-z0-9_-]{43})$")
 LABEL_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$"  # crew codes such as "Crew 7" or "PWD-Kralpora"
 MIN_HOURS, MAX_HOURS, DEFAULT_HOURS = 1, 72, 12
 MAX_ACTIVE = 20
+MAX_SEGMENTS = 20  # roads assigned to one link
 HEADER = "x-snowcare-field-key"
 
 
@@ -39,6 +41,9 @@ class FieldLink(BaseModel):
     revoked_at: datetime | None = None
     created_by: str | None = None
     created_by_verified: bool = False
+    #: Roads the control room asked this crew to check, shown first on the phone. Advisory only: a crew can
+    #: still report any road of the operation.
+    segments: list[str] = Field(default_factory=list)
 
     def active(self, now: datetime) -> bool:
         return self.revoked_at is None and now < self.expires_at
@@ -51,13 +56,14 @@ class FieldLink(BaseModel):
             "expires_at": self.expires_at.isoformat(timespec="seconds"),
             "revoked_at": self.revoked_at.isoformat(timespec="seconds") if self.revoked_at else None,
             "state": state, "reports": reports, "created_by": self.created_by,
-            "created_by_verified": self.created_by_verified,
+            "created_by_verified": self.created_by_verified, "segments": list(self.segments),
         }
 
 
 class LinkRequest(BaseModel):
     label: str = Field(default="Field crew", pattern=LABEL_PATTERN)
     hours: int = Field(default=DEFAULT_HOURS, ge=MIN_HOURS, le=MAX_HOURS)
+    segments: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=MAX_SEGMENTS)
 
 
 class LinkRefused(Exception):
@@ -76,7 +82,7 @@ def _hash(secret: str) -> str:
 
 
 def new_link(label: str, hours: int, now: datetime, existing: list[FieldLink],
-             actor: str | None = None, verified: bool = False) -> tuple[FieldLink, str]:
+             actor: str | None = None, verified: bool = False, segments: list[str] | None = None) -> tuple[FieldLink, str]:
     """A new link and its token. The token is returned once and never stored."""
     taken = {link.id for link in existing}
     link_id = secrets.token_hex(4)
@@ -84,7 +90,8 @@ def new_link(label: str, hours: int, now: datetime, existing: list[FieldLink],
         link_id = secrets.token_hex(4)
     secret = secrets.token_urlsafe(32)
     link = FieldLink(id=link_id, label=label.strip(), secret_sha256=_hash(secret), created_at=now,
-                     expires_at=now + timedelta(hours=hours), created_by=actor, created_by_verified=verified)
+                     expires_at=now + timedelta(hours=hours), created_by=actor, created_by_verified=verified,
+                     segments=list(dict.fromkeys(segments or [])))
     return link, f"{link_id}.{secret}"
 
 

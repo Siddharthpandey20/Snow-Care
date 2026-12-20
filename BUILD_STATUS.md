@@ -3,6 +3,20 @@
 Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). **Nothing has been deployed, and no AWS
 account was used.**
 
+## Current session (handoff checkpoint, updated as work lands)
+
+Working on: field-worker and operator usability for low-connectivity use. Each item below is pushed and tested.
+
+- Field reports state exactly what happened: saved on phone, waiting, sending, link not valid, received, received
+  and awaiting a control-room decision, decided, or not accepted with the reason (`frontend/src/lib/reportState.ts`).
+- Road picker: unnamed roads labelled by nearest place, grouped by place on large networks; "Roads near me" uses
+  the phone's GPS (works offline; nothing sent) (`frontend/src/lib/roads.ts`).
+- Field links can carry up to 20 assigned roads, shown first on the phone. "Roads to check" is capped with
+  "show all" (`frontend/src/lib/roadsToCheck.ts`).
+
+Next, in order: offline and low-bandwidth audit (field link reload offline, bundle size), then plain-language
+"why cut off" in the operator console, then a decision on terrain in the time model.
+
 ## Latest round (continuation)
 
 - **Share with field crew:** per-operation links (crew label, 4–72 h, QR code drawn locally). The key is stored only
