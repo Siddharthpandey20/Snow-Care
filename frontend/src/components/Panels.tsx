@@ -1,26 +1,17 @@
 import { useState } from "react";
-import {
-  ageMinutesText,
-  ageText,
-  CATEGORY_LABEL,
-  CONFIDENCE_STYLE,
-  duration,
-  journeyLabel,
-  km,
-  pct,
-  simTime,
-  SOURCE_LABEL,
-  STATUS_LABEL,
-  URGENCY_STYLE,
-} from "../lib/format";
+import { useI18n } from "../i18n";
+import { ageMinutesText, ageText, clockTime, duration, km, num, pct, simTime } from "../lib/format";
 import { segmentLength } from "../lib/geo";
-import type { AccessView, Selection, SessionView } from "../lib/types";
+import type { AccessView, HistoryEvent, Recommendations, RuntimeStatus, Selection, SessionView } from "../lib/types";
+import { ConfidenceTag, StatusTag, UrgencyTag } from "./ui";
 
-// ------------------------------------------------------------------ operational overview
-export function OpsOverview({ session, pending, offline }: { session: SessionView; pending: number; offline: boolean }) {
+// ------------------------------------------------------------------ status strip
+/** One row of key figures. Scenario figures are simulated; field-report figures are real submissions. */
+export function StatusStrip({ session, pending, offline }: { session: SessionView; pending: number; offline: boolean; recs: Recommendations | null }) {
+  const { t } = useI18n();
   const st = Object.values(session.segment_status);
   const blocked = st.filter((s) => s === "blocked" || s === "in_progress").length;
-  const passable = st.filter((s) => s === "open" || s === "cleared").length;
+  const restricted = st.filter((s) => s === "restricted").length;
   const unknown = st.filter((s) => s === "unknown").length;
   const unmet = session.access.filter((a) => !a.accessible);
   const critical = unmet.filter((a) => a.urgency !== "moderate").length;
@@ -31,43 +22,44 @@ export function OpsOverview({ session, pending, offline }: { session: SessionVie
   const clockVals = avail.map((m) => m.clock_min);
   const clock = clockVals.length ? Math.min(...clockVals) : 0;
 
-  const scenarioItems = [
-    { label: "Blocked", value: blocked, tone: blocked ? "text-red-300" : "text-slate-200" },
-    { label: "Passable", value: passable, tone: "text-slate-200" },
-    { label: "Unknown", value: unknown, tone: unknown ? "text-fuchsia-200" : "text-slate-200" },
-    { label: "Machines avail.", value: `${avail.length}/${session.machines.length}`, sub: `${idle} idle`, tone: avail.length ? "text-slate-200" : "text-red-300" },
-    { label: "Unreachable", value: unmet.length, sub: `needs · ${critical} critical/high`, tone: unmet.length ? "text-red-300" : "text-emerald-300" },
-    { label: "Restored", value: restored, tone: "text-cyan-300" },
+  type Item = { label: string; value: string | number; sub?: string; tone?: string; title?: string; testid?: string };
+  const scenario: Item[] = [
+    { label: t("strip.unreachable"), value: unmet.length, sub: t("strip.criticalHigh", { n: critical }), tone: unmet.length ? "text-critical" : "text-ok" },
+    { label: t("strip.restored"), value: restored, tone: restored ? "text-accent" : undefined },
+    { label: t("strip.blocked"), value: blocked, tone: blocked ? "text-critical" : undefined },
+    { label: t("strip.restricted"), value: restricted, tone: restricted ? "text-warn" : undefined },
+    { label: t("strip.unknown"), value: unknown, tone: unknown ? "text-warn" : undefined },
+    { label: t("strip.machines"), value: `${avail.length}/${session.machines.length}`, sub: t("strip.idle", { n: idle }), tone: avail.length ? undefined : "text-critical" },
   ];
-  const fieldItems = [
-    { label: "Pending", title: "Reports saved on this device, not yet sent", value: pending, tone: pending ? "text-amber-200" : "text-slate-200", testid: "ops-pending" },
-    { label: "Review", title: "Segments whose field reports conflict and need an operator decision", value: ov?.needs_review ?? 0, tone: ov?.needs_review ? "text-amber-300" : "text-slate-200" },
-    { label: "Stale", title: "Segments whose latest report is older than the stale threshold", value: ov?.stale ?? 0, tone: ov?.stale ? "text-amber-200" : "text-slate-200" },
-    { label: "Received", title: "Field reports stored for this operation", value: ov?.total ?? 0, tone: "text-slate-200" },
+  const field: Item[] = [
+    { label: t("strip.pending"), title: t("strip.pendingTitle"), value: pending, tone: pending ? "text-warn" : undefined, testid: "ops-pending" },
+    { label: t("strip.review"), title: t("strip.reviewTitle"), value: ov?.needs_review ?? 0, tone: ov?.needs_review ? "text-warn" : undefined },
+    { label: t("strip.stale"), title: t("strip.staleTitle"), value: ov?.stale ?? 0, tone: ov?.stale ? "text-warn" : undefined },
+    { label: t("strip.received"), title: t("strip.receivedTitle"), value: ov?.total ?? 0 },
   ];
-  const Tile = ({ i }: { i: { label: string; title?: string; value: number | string; sub?: string; tone: string; testid?: string } }) => (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1 sm:px-2.5 sm:py-1.5" data-testid={i.testid} title={i.title ?? i.label}>
-      <div className="truncate text-[10px] uppercase leading-tight tracking-wide text-slate-400">{i.label}</div>
-      <div className={`font-mono text-lg font-bold leading-tight sm:text-xl ${i.tone}`}>{i.value}</div>
-      {i.sub && <div className="text-[10px] text-slate-500">{i.sub}</div>}
+  const Cell = ({ i }: { i: Item }) => (
+    <div className="min-w-0 px-3 py-2" data-testid={i.testid} title={i.title ?? i.label}>
+      <div className="text-[11px] leading-tight text-muted">{i.label}</div>
+      <div className={`seg text-lg font-semibold leading-tight ${i.tone ?? "text-ink"}`}>{i.value}</div>
+      {i.sub && <div className="text-[11px] leading-tight text-muted">{i.sub}</div>}
     </div>
   );
   return (
-    <div className="grid gap-2 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div>
-        <div className="mb-1 flex items-baseline justify-between text-[10px] uppercase tracking-wide text-slate-500">
-          <span>Current scenario state · simulated</span><span className="font-mono normal-case">{simTime(clock)}</span>
+    <section aria-label={t("strip.label")} className="panel grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="min-w-0 border-b border-line xl:border-b-0 xl:border-r">
+        <div className="flex items-baseline justify-between gap-2 px-3 pt-2 text-[11px] text-muted">
+          <span className="eyebrow">{t("strip.scenarioState")}</span><span className="seg">{t("strip.clock")} {simTime(clock)}</span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">{scenarioItems.map((i) => <Tile key={i.label} i={i} />)}</div>
+        <div className="grid grid-cols-3 divide-x divide-line sm:grid-cols-6">{scenario.map((i) => <Cell key={i.label} i={i} />)}</div>
       </div>
-      <div>
-        <div className="mb-1 flex items-baseline justify-between text-[10px] uppercase tracking-wide text-slate-500">
-          <span>Field reports · real time</span>
-          <span className="normal-case">{offline ? "offline · last synced " : "updated "}{session.latest_update ? ageText(session.latest_update) : "—"}</span>
+      <div className="min-w-0">
+        <div className="flex items-baseline justify-between gap-2 px-3 pt-2 text-[11px] text-muted">
+          <span className="eyebrow">{t("strip.fieldReports")}</span>
+          <span>{offline ? t("strip.lastSynced") : t("strip.updated")} {session.latest_update ? ageText(session.latest_update) : "—"}</span>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">{fieldItems.map((i) => <Tile key={i.label} i={i} />)}</div>
+        <div className="grid grid-cols-4 divide-x divide-line">{field.map((i) => <Cell key={i.label} i={i} />)}</div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -78,50 +70,51 @@ export function MachinesPanel({ session, onSelect, onAvailability, busy }: {
   onAvailability: (machineId: string, available: boolean, reason: string) => void;
   busy: boolean;
 }) {
+  const { t } = useI18n();
   const sc = session.scenario;
   const [editing, setEditing] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   return (
-    <section aria-labelledby="mach-h">
-      <h2 id="mach-h" className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-400">Machines</h2>
-      <ul className="space-y-2">
+    <section aria-labelledby="mach-h" className="panel">
+      <div className="panel-head"><h2 id="mach-h" className="h-section">{t("mach.title")}</h2></div>
+      <ul className="divide-y divide-line">
         {session.machines.map((m) => {
           const spec = sc.machines.find((s) => s.id === m.machine_id)!;
           const node = sc.nodes.find((n) => n.id === m.node);
           const share = Math.min(1, m.clock_min / spec.operating_time_min);
           return (
-            <li key={m.machine_id} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm">
+            <li key={m.machine_id} className="px-4 py-3 text-[13px]">
               <button onClick={() => onSelect({ type: "machine", id: m.machine_id })} className="w-full text-left">
-                <div className="flex items-center justify-between">
-                  <span><b className="text-amber-300">{m.machine_id}</b> <span className="text-slate-400">{spec.name}</span></span>
-                  <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${!m.available ? "bg-red-500/20 text-red-200" : m.action_id ? "bg-amber-500/20 text-amber-200" : "bg-emerald-500/15 text-emerald-300"}`}>
-                    {!m.available ? "Unavailable" : m.action_id ? `Working ${m.action_id}` : "Ready"}
+                <div className="flex items-center justify-between gap-2">
+                  <span><b className="seg">{m.machine_id}</b> <span className="text-muted">{spec.name}</span></span>
+                  <span className={`tag ${!m.available ? "tag-critical" : m.action_id ? "tag-info" : "tag-ok"}`}>
+                    {!m.available ? t("mach.unavailable") : m.action_id ? t("mach.working", { action: m.action_id }) : t("mach.ready")}
                   </span>
                 </div>
-                <div className="mt-1 text-xs text-slate-400">At {node?.name ?? m.node} · clock {simTime(m.clock_min)} · {spec.capacity_m3_per_h.toLocaleString()} m³/h</div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded bg-slate-800" aria-label={`Shift used ${pct(share)}`}>
-                  <div className="h-full bg-amber-400" style={{ width: pct(share) }} />
+                <div className="mt-1 text-xs text-muted">{t("mach.line", { at: node?.name ?? m.node, clock: simTime(m.clock_min), cap: num(spec.capacity_m3_per_h) })}</div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-[2px] bg-line" role="img" aria-label={t("mach.shiftUsed", { pct: pct(share) })}>
+                  <div className="h-full bg-navy-2" style={{ width: pct(share) }} />
                 </div>
-                <div className="mt-0.5 flex justify-between text-[10px] text-slate-500">
-                  <span>shift used {pct(share)}</span><span>{duration(spec.operating_time_min)} shift</span>
+                <div className="mt-0.5 flex justify-between text-[11px] text-muted">
+                  <span>{t("mach.shiftUsed", { pct: pct(share) })}</span><span>{t("mach.shift", { d: duration(spec.operating_time_min) })}</span>
                 </div>
               </button>
               {editing === m.machine_id ? (
-                <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); onAvailability(m.machine_id, !m.available, reason); setEditing(null); setReason(""); }}>
-                  <label className="flex-1 text-xs text-slate-300">
-                    Reason
+                <form className="mt-2 space-y-2 rounded-[5px] border border-line bg-subtle p-2.5" onSubmit={(e) => { e.preventDefault(); onAvailability(m.machine_id, !m.available, reason); setEditing(null); setReason(""); }}>
+                  <label className="field-label text-xs">
+                    {t("common.reasonAudit")}
                     <input value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={500}
-                      placeholder={m.available ? "e.g. hydraulic failure" : "e.g. repaired, crew back"}
-                      className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm" />
+                      placeholder={m.available ? t("mach.downPlaceholder") : t("mach.upPlaceholder")} className="field mt-0.5" />
                   </label>
-                  <button disabled={busy} className="rounded bg-sky-500 px-2 py-1 text-xs font-semibold text-sky-950 disabled:opacity-50">Confirm</button>
-                  <button type="button" onClick={() => setEditing(null)} className="px-1 text-xs text-slate-400">Cancel</button>
-                  {m.available && m.action_id && <p className="w-full text-[11px] text-amber-200">Its current job {m.action_id} will be aborted and the road returns to blocked.</p>}
+                  {m.available && m.action_id && <p className="text-xs text-warn">{t("mach.abortWarning", { action: m.action_id })}</p>}
+                  <div className="flex gap-2">
+                    <button disabled={busy} className="btn btn-primary btn-sm">{t("common.confirm")}</button>
+                    <button type="button" onClick={() => setEditing(null)} className="btn btn-ghost btn-sm">{t("common.cancel")}</button>
+                  </div>
                 </form>
               ) : (
-                <button disabled={busy} onClick={() => { setEditing(m.machine_id); setReason(""); }}
-                  className="mt-2 rounded border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-800 disabled:opacity-50">
-                  {m.available ? "Report breakdown…" : "Return to service…"}
+                <button disabled={busy} onClick={() => { setEditing(m.machine_id); setReason(""); }} className={`btn btn-sm mt-2 ${m.available ? "btn-danger" : "btn-secondary"}`}>
+                  {m.available ? t("mach.reportBreakdown") : t("mach.returnToService")}
                 </button>
               )}
             </li>
@@ -147,199 +140,253 @@ export function routeSelection(session: SessionView, a: AccessView): Selection {
 }
 
 export function AccessTable({ session, onSelect }: { session: SessionView; onSelect: (s: Selection) => void }) {
+  const { t, tk } = useI18n();
   const sc = session.scenario;
   const nodeName = (id: string) => sc.nodes.find((n) => n.id === id)?.name ?? id;
   const facName = (id: string) => sc.facilities.find((f) => f.id === id)?.name ?? id;
   const rows = [...session.access].sort((a, b) => Number(a.accessible) - Number(b.accessible) || a.deadline_min - b.deadline_min);
+  if (rows.length === 0) return <p className="text-sm text-muted">{t("access.empty")}</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] text-sm">
-        <thead className="text-left text-[11px] uppercase tracking-wide text-slate-500">
-          <tr><th className="py-1.5">Req.</th><th>Urgency*</th><th>From</th><th>Assigned facility*</th><th>Journey</th><th>Deadline*</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((a) => (
-            <tr key={a.requirement_id} className="border-t border-slate-800 hover:bg-slate-900">
-              <td className="whitespace-nowrap py-1.5 pr-2 font-mono">{a.requirement_id}</td>
-              <td><span className={`rounded px-1.5 py-px text-[10px] font-semibold uppercase ${URGENCY_STYLE[a.urgency]}`}>{a.urgency}</span></td>
-              <td><button className="text-sky-300 hover:underline" onClick={() => onSelect({ type: "node", id: a.origin_node })}>{nodeName(a.origin_node)}</button></td>
-              <td>{facName(a.facility_id)}</td>
-              <td className="capitalize text-slate-400">{journeyLabel(a.journey_type)}</td>
-              <td className="font-mono text-xs">{simTime(a.deadline_min)}</td>
-              <td className="text-xs">
-                {!a.accessible ? <span className="font-semibold text-red-300">No passable route</span>
-                  : (
-                    <span className="inline-flex flex-wrap items-center gap-1">
-                      {a.initially_accessible ? <span className="text-slate-400">Accessible from start</span>
-                        : <span className={a.meets_deadline ? "text-emerald-300" : "text-amber-300"}>
-                            Restored {simTime(a.access_time_min)} · arrive {simTime(a.arrival_min)} {a.meets_deadline ? "✓" : "✗ late"}
+    <div>
+      <div className="overflow-x-auto rounded-[5px] border border-line">
+        <table className="data-table min-w-[720px]">
+          <thead>
+            <tr><th>{t("access.req")}</th><th>{t("access.urgency")}*</th><th>{t("access.from")}</th><th>{t("access.facility")}*</th><th>{t("access.journey")}</th><th>{t("access.deadline")}*</th><th>{t("access.status")}</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((a) => (
+              <tr key={a.requirement_id}>
+                <td className="seg whitespace-nowrap font-medium">{a.requirement_id}</td>
+                <td><UrgencyTag u={a.urgency} /></td>
+                <td><button className="link" onClick={() => onSelect({ type: "node", id: a.origin_node })}>{nodeName(a.origin_node)}</button></td>
+                <td>{facName(a.facility_id)}</td>
+                <td className="text-muted">{tk(`journey.${a.journey_type}`, a.journey_type.replace(/_/g, " "))}</td>
+                <td className="seg whitespace-nowrap text-xs">{simTime(a.deadline_min)}</td>
+                <td className="text-xs">
+                  {!a.accessible ? <span className="font-semibold text-critical">{t("access.noRoute")}</span> : (
+                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {a.initially_accessible ? <span className="text-muted">{t("access.fromStart")}</span>
+                        : <span className={a.meets_deadline ? "text-ok" : "text-warn"}>
+                            {t("access.restoredAt", { at: simTime(a.access_time_min), arrive: simTime(a.arrival_min) })} {a.meets_deadline ? t("access.onTime") : t("access.late")}
                           </span>}
-                      <button onClick={() => onSelect(routeSelection(session, a))} className="rounded border border-emerald-500/40 px-1 text-[10px] text-emerald-300 hover:bg-emerald-500/10">
-                        Show route
-                      </button>
+                      <button onClick={() => onSelect(routeSelection(session, a))} className="link">{t("common.showRoute")}</button>
                     </span>
                   )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 text-[11px] text-slate-500">
-        * Entered by an authorised operator (synthetic scenario data). SnowCare never infers urgency or chooses a facility. Times are simulated.
-      </p>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">{t("access.footnote")}</p>
     </div>
   );
 }
 
-// ------------------------------------------------------------------ history
+// ------------------------------------------------------------------ history (audit log)
+const EVENT_TONE: Record<string, string> = {
+  approved: "tag-ok", overridden: "tag-info", rejected: "tag-critical", completed: "tag-accent", session_created: "tag-neutral",
+  condition_resolved: "tag-warn", machine_unavailable: "tag-critical", machine_available: "tag-ok",
+};
+
+function valueText(tk: (k: string, f?: string) => string, v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "boolean") return tk(v ? "common.yes" : "common.no");
+  const s = String(v);
+  return tk(`status.${s}`, s);
+}
+
 export function HistoryList({ session }: { session: SessionView }) {
-  const items = [...session.history].reverse();
-  const tone: Record<string, string> = {
-    approved: "text-emerald-300", overridden: "text-sky-300", rejected: "text-red-300", completed: "text-cyan-300", session_created: "text-slate-400",
-    condition_resolved: "text-fuchsia-200", machine_unavailable: "text-red-300", machine_available: "text-emerald-300",
-  };
+  const { t, tk } = useI18n();
+  const [filter, setFilter] = useState<string>("all");
+  const items = [...session.history].reverse().filter((h) => filter === "all" || h.type === filter);
+  const types = [...new Set(session.history.map((h) => h.type))];
   return (
-    <ol className="space-y-1.5 text-sm">
-      {items.map((h) => (
-        <li key={h.seq} className="rounded border border-slate-800 bg-slate-900/50 px-3 py-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className={`font-semibold uppercase ${tone[h.type] ?? "text-slate-300"}`}>{h.type.replace(/_/g, " ")}</span>
-            {h.segment_id && <span className="font-mono text-slate-200">{h.segment_id}</span>}
-            {h.machine_id && <span className="text-amber-300">{h.machine_id}</span>}
-            {h.action_id && <span className="text-slate-500">{h.action_id}</span>}
-            <span className="ml-auto font-mono text-slate-500">{simTime(h.sim_time_min)}</span>
-          </div>
-          {h.reason && <div className="mt-1 text-xs text-sky-200">Reason: {h.reason}</div>}
-          {h.detail && <div className="mt-0.5 text-xs text-slate-400">{h.detail}</div>}
-        </li>
-      ))}
-    </ol>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3 text-[13px]">
+        <label className="flex items-center gap-2">
+          <span className="text-muted">{t("hist.show")}</span>
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="field w-auto min-h-0 py-1">
+            <option value="all">{t("hist.all")}</option>
+            {types.map((k) => <option key={k} value={k}>{tk(`event.${k}`, k)}</option>)}
+          </select>
+        </label>
+        <p className="text-xs text-muted">{t("hist.identityNote")}</p>
+      </div>
+      <ol className="divide-y divide-line rounded-[5px] border border-line bg-white">
+        {items.map((h) => <HistoryRow key={h.seq} h={h} />)}
+      </ol>
+    </div>
+  );
+}
+
+function HistoryRow({ h }: { h: HistoryEvent }) {
+  const { t, tk, lang } = useI18n();
+  return (
+    <li className="px-3 py-2.5 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`tag ${EVENT_TONE[h.type] ?? "tag-neutral"}`}>{tk(`event.${h.type}`, h.type.replace(/_/g, " "))}</span>
+        {h.segment_id && <span className="seg">{h.segment_id}</span>}
+        {h.machine_id && <span className="seg text-muted">{h.machine_id}</span>}
+        {h.action_id && <span className="seg text-faint">{h.action_id}</span>}
+        <span className="ml-auto flex items-center gap-3 text-xs text-muted">
+          <span className="seg" title={t("hist.simTime")}>{simTime(h.sim_time_min)}</span>
+          <span className="seg" title={h.at}>{clockTime(h.at)}</span>
+          {h.state_version != null && <span className="seg" title={t("hist.versionTitle")}>v{h.state_version}</span>}
+        </span>
+      </div>
+      <div className="mt-1 text-xs text-muted">
+        {t("hist.by")}{" "}
+        {h.actor ? <span className="text-ink">{h.actor}</span> : <span>{t("hist.unverified")}</span>}
+        {h.actor && (h.actor_verified ? <span className="tag tag-ok ml-1">{t("hist.verified")}</span> : null)}
+      </div>
+      {h.reason && <div className="mt-1"><span className="text-muted">{t("common.reason")}:</span> {h.reason}</div>}
+      {h.changes && h.changes.length > 0 && (
+        <table className="mt-1.5 w-full text-xs">
+          <caption className="sr-only">{t("hist.changes")}</caption>
+          <tbody>
+            {h.changes.map((c, i) => (
+              <tr key={i} className="align-top">
+                <td className="seg w-[45%] py-0.5 pr-2 text-muted">{c.field}</td>
+                <td className="py-0.5"><span className="text-muted line-through decoration-1">{valueText(tk, c.before)}</span> → <b>{valueText(tk, c.after)}</b></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {(h.restored?.length || h.lost?.length) ? (
+        <div className="mt-1 text-xs">
+          {h.restored?.length ? <span className="text-ok">{t("toast.accessRestored", { ids: h.restored.join(", ") })} </span> : null}
+          {h.lost?.length ? <span className="text-critical">{t("toast.accessLost", { ids: h.lost.join(", ") })}</span> : null}
+        </div>
+      ) : null}
+      {h.detail && lang === "en" && <div className="mt-0.5 text-xs text-muted">{h.detail}</div>}
+    </li>
   );
 }
 
 // ------------------------------------------------------------------ inspector
-export function ConfidenceBadge({ confidence, category }: { confidence: string; category: string }) {
-  return (
-    <span className={`rounded px-1.5 py-px text-[10px] font-semibold ${CONFIDENCE_STYLE[confidence] ?? ""}`} title="Rule-based confidence category, not a probability">
-      {CATEGORY_LABEL[category] ?? category} · {confidence}
-    </span>
-  );
-}
-
 interface InspectProps {
   session: SessionView;
   selection: Selection;
   onClose: () => void;
   onReport: (segmentId: string) => void;
-  onResolve: (segmentId: string, b: { status: "open" | "blocked" | "unknown"; reason: string; snow_depth_m?: number; observation_ids: string[] }) => void;
+  onResolve: (segmentId: string, b: { status: "open" | "blocked" | "unknown" | "restricted"; reason: string; snow_depth_m?: number; observation_ids: string[] }) => void;
   readOnly: boolean;
   busy: boolean;
 }
 
+const RESOLVE_STATUSES = ["open", "restricted", "blocked", "unknown"] as const;
+
 export function InspectCard({ session, selection, onClose, onReport, onResolve, readOnly, busy }: InspectProps) {
+  const { t, tk } = useI18n();
   const [resolving, setResolving] = useState(false);
-  const [status, setStatus] = useState<"open" | "blocked" | "unknown">("open");
+  const [status, setStatus] = useState<(typeof RESOLVE_STATUSES)[number]>("open");
   const [depth, setDepth] = useState("");
   const [reason, setReason] = useState("");
   if (!selection) return null;
   const sc = session.scenario;
+  const factor = sc.parameters.restricted_speed_factor ?? 0.4;
   let title = "";
   let body: React.ReactNode = null;
   if (selection.type === "segment") {
     const s = sc.segments.find((x) => x.id === selection.id);
     if (!s) return null;
     const L = segmentLength(s);
-    const st = session.segment_status[s.id];
+    const st = session.segment_status[s.id] as RuntimeStatus;
     const cond = session.conditions?.[s.id];
-    const src = (k: "road_class" | "width_m" | "snow_depth_m" | "status" | "length_m") => SOURCE_LABEL[s.attribute_sources?.[k] ?? "synthetic"];
+    const src = (k: "road_class" | "width_m" | "snow_depth_m" | "status" | "length_m") => tk(`src.${s.attribute_sources?.[k] ?? "synthetic"}`);
     const openIds = [...new Set([...(cond?.conflicting ?? []).map((o) => o.id), ...(cond?.latest ? [cond.latest.id] : [])])];
     title = `${s.id} · ${s.name ?? ""}`;
+    const Row = ({ k, v, source }: { k: string; v: React.ReactNode; source?: string }) => (
+      <tr><th scope="row" className="py-1 pr-2 text-left font-normal text-muted">{k}</th><td className="py-1">{v}</td><td className="py-1 pl-2 text-right text-[11px] text-faint">{source}</td></tr>
+    );
     body = (
-      <div className="space-y-2">
-        <dl className="grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5 text-xs">
-          <dt className="text-slate-400">Status</dt><dd>{STATUS_LABEL[st]}</dd><dd className="text-[10px] text-slate-500">{src("status")}</dd>
-          <dt className="text-slate-400">Road class</dt><dd>{s.road_class}</dd><dd className="text-[10px] text-slate-500">{src("road_class")}</dd>
-          <dt className="text-slate-400">Clearance width</dt><dd>{s.width_m} m</dd><dd className="text-[10px] text-slate-500">{src("width_m")}</dd>
-          <dt className="text-slate-400">Snow depth</dt><dd>{s.snow_depth_m ?? 0} m</dd><dd className="text-[10px] text-slate-500">{src("snow_depth_m")}</dd>
-          <dt className="text-slate-400">Length</dt><dd>{km(L)}</dd><dd className="text-[10px] text-slate-500">{s.length_m ? src("length_m") : "from line (synthetic)"}</dd>
-          <dt className="text-slate-400">Volume</dt><dd>{s.snow_depth_m ? `${Math.round(L * s.width_m * s.snow_depth_m).toLocaleString()} m³` : "—"}</dd><dd />
-          <dt className="text-slate-400">Geometry</dt><dd className="col-span-2">
-            <span className={`rounded px-1 text-[10px] font-semibold ${s.geometry_status === "verified" ? "bg-emerald-500/15 text-emerald-300" : s.geometry_status === "reconstructed" ? "bg-sky-500/15 text-sky-200" : "bg-slate-700 text-slate-200"}`}>
-              {SOURCE_LABEL[s.geometry_status ?? "synthetic"]}
-            </span> <span className="text-[10px] text-slate-500">{s.geometry_status === "reconstructed" ? "documented road, hand-drawn line" : s.geometry_status === "verified" ? "traced from dataset" : "invented for the scenario"}</span>
-          </dd>
-        </dl>
+      <div className="space-y-3">
+        <table className="w-full text-xs">
+          <tbody className="divide-y divide-line">
+            <Row k={t("insp.status")} v={<StatusTag s={st} />} source={src("status")} />
+            <Row k={t("insp.roadClass")} v={s.road_class} source={src("road_class")} />
+            <Row k={t("insp.width")} v={`${s.width_m} m`} source={src("width_m")} />
+            <Row k={t("insp.depth")} v={`${s.snow_depth_m ?? 0} m`} source={src("snow_depth_m")} />
+            <Row k={t("insp.length")} v={km(L)} source={s.length_m ? src("length_m") : t("insp.fromLine")} />
+            <Row k={t("insp.volume")} v={s.snow_depth_m ? `${num(Math.round(L * s.width_m * s.snow_depth_m))} m³` : "—"} />
+            <Row k={t("insp.geometry")} v={tk(`src.${s.geometry_status ?? "synthetic"}`)}
+              source={s.geometry_status === "reconstructed" ? t("insp.geomReconstructed") : s.geometry_status === "verified" ? t("insp.geomVerified") : t("insp.geomSynthetic")} />
+          </tbody>
+        </table>
+        {st === "restricted" && <p className="note note-warn text-xs">{t("insp.restrictedNote", { pct: Math.round(factor * 100) })}</p>}
         {cond && (
-          <div className="rounded border border-slate-800 bg-slate-900/70 p-2 text-xs" data-testid="segment-condition">
+          <div className="rounded-[5px] border border-line bg-subtle p-2.5 text-xs" data-testid="segment-condition">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-slate-400">Field condition</span>
-              <ConfidenceBadge confidence={cond.confidence} category={cond.category} />
-              {cond.needs_review && <span className="rounded bg-amber-400 px-1 text-[10px] font-bold text-amber-950">NEEDS REVIEW</span>}
+              <span className="font-medium">{t("insp.fieldCondition")}</span>
+              <ConfidenceTag confidence={cond.confidence} category={cond.category} />
+              {cond.needs_review && <span className="tag tag-warn">{t("insp.needsReview")}</span>}
             </div>
-            <p className="mt-1 text-slate-300">{cond.explanation}</p>
             {cond.latest && (
-              <p className="mt-1 text-slate-400">
-                Latest: <b className="capitalize text-slate-200">{cond.latest.condition.replace("_", " ")}</b>
-                {cond.latest.snow_depth_range && ` · ${cond.latest.snow_depth_range} cm`} · machine passes: {cond.latest.machine_passable} · {ageMinutesText(cond.latest.age_min)}
-                ({cond.latest.freshness}) · {cond.latest.reporter_id}
+              <p className="mt-1.5 text-muted">
+                {t("insp.latest")} <b className="text-ink">{tk(`cond.${cond.latest.condition}`, cond.latest.condition)}</b>
+                {cond.latest.snow_depth_range && ` · ${cond.latest.snow_depth_range} cm`} · {t("insp.machinePasses")} {tk(cond.latest.machine_passable === "yes" ? "common.yes" : cond.latest.machine_passable === "no" ? "common.no" : "common.dontKnow")}
+                {" · "}{ageMinutesText(cond.latest.age_min)} · {t("insp.reporter")} {cond.latest.reporter_id}
               </p>
             )}
             {cond.conflicting.length > 0 && (
-              <ul className="mt-1 space-y-0.5">
-                {cond.conflicting.map((o) => (
-                  <li key={o.id} className="text-amber-200">• {o.reporter_id}: <span className="capitalize">{o.condition.replace("_", " ")}</span>, {ageMinutesText(o.age_min)}</li>
-                ))}
+              <ul className="mt-1 space-y-0.5 text-warn">
+                {cond.conflicting.map((o) => <li key={o.id}>{o.reporter_id}: {tk(`cond.${o.condition}`, o.condition)}, {ageMinutesText(o.age_min)}</li>)}
               </ul>
             )}
-            {cond.resolved && <p className="mt-1 text-fuchsia-200">Operator set {cond.resolved.status}: “{cond.resolved.reason}” ({ageText(cond.resolved.resolved_at)})</p>}
-            <p className="mt-1 text-[10px] text-slate-500">{cond.observations} report(s) on record. Reports are evidence; only an operator decision changes the plan.</p>
+            {cond.resolved && <p className="mt-1">{t("insp.operatorSet", { status: tk(`status.${cond.resolved.status}`, cond.resolved.status), reason: cond.resolved.reason, age: ageText(cond.resolved.resolved_at) })}</p>}
+            <p className="mt-1 text-[11px] text-muted">{t("insp.reportsOnRecord", { n: cond.observations })}</p>
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => onReport(s.id)} className="rounded border border-sky-500/50 px-2 py-1 text-xs text-sky-200 hover:bg-sky-500/10">Report condition</button>
+          <button onClick={() => onReport(s.id)} className="btn btn-secondary btn-sm">{t("insp.reportCondition")}</button>
           {!readOnly && st !== "in_progress" && (
-            <button onClick={() => { setResolving(!resolving); setStatus(cond?.latest?.implied === "blocked" ? "blocked" : st === "unknown" ? "open" : "open"); }}
-              className="rounded border border-fuchsia-400/50 px-2 py-1 text-xs text-fuchsia-200 hover:bg-fuchsia-500/10">Set condition (operator)…</button>
+            <button onClick={() => { setResolving(!resolving); setStatus(cond?.latest?.implied === "blocked" ? "blocked" : cond?.latest?.implied === "restricted" ? "restricted" : "open"); }}
+              aria-expanded={resolving} className="btn btn-secondary btn-sm">{t("insp.setCondition")}</button>
           )}
         </div>
         {resolving && !readOnly && (
-          <form className="space-y-1.5 rounded border border-slate-700 p-2 text-xs" onSubmit={(e) => {
+          <form className="space-y-2.5 rounded-[5px] border border-line p-2.5 text-xs" onSubmit={(e) => {
             e.preventDefault();
             onResolve(s.id, { status, reason, snow_depth_m: depth ? Number(depth) : undefined, observation_ids: openIds });
             setResolving(false); setReason(""); setDepth("");
           }}>
-            <div className="flex gap-2">
-              {(["open", "blocked", "unknown"] as const).map((v) => (
-                <label key={v} className="flex items-center gap-1 capitalize">
-                  <input type="radio" name="resolve-status" checked={status === v} onChange={() => setStatus(v)} className="accent-fuchsia-400" /> {v}
-                </label>
-              ))}
-            </div>
+            <fieldset>
+              <legend className="field-label text-xs">{t("insp.newCondition")}</legend>
+              <div className="mt-1 grid grid-cols-2 gap-1.5">
+                {RESOLVE_STATUSES.map((v) => (
+                  <label key={v} className={`flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2 py-1.5 ${status === v ? "border-accent bg-accent-soft" : "border-line"}`}>
+                    <input type="radio" name="resolve-status" checked={status === v} onChange={() => setStatus(v)} className="accent-[#0f6e74]" /> {t(`status.${v}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {status === "restricted" && <p className="text-muted">{t("insp.restrictedHelp", { pct: Math.round(factor * 100) })}</p>}
             {status === "blocked" && (
-              <label className="block text-slate-300">Snow depth (m){s.snow_depth_m == null && " — required"}
+              <label className="field-label text-xs">{t("insp.depthM")}{s.snow_depth_m == null && ` — ${t("insp.required")}`}
                 <input type="number" min={0} max={15} step={0.05} value={depth} onChange={(e) => setDepth(e.target.value)} required={s.snow_depth_m == null}
-                  placeholder={s.snow_depth_m != null ? String(s.snow_depth_m) : "e.g. 0.6"} className="mt-0.5 w-28 rounded border border-slate-700 bg-slate-950 px-2 py-1" />
+                  placeholder={s.snow_depth_m != null ? String(s.snow_depth_m) : "0.6"} className="field mt-0.5 w-28" />
               </label>
             )}
-            <label className="block text-slate-300">Reason (audit trail)
-              <input value={reason} onChange={(e) => setReason(e.target.value)} required minLength={5} maxLength={500} placeholder="e.g. crew lead confirmed by radio"
-                className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1" />
+            <label className="field-label text-xs">{t("insp.reasonAudit")}
+              <input value={reason} onChange={(e) => setReason(e.target.value)} required minLength={5} maxLength={500} placeholder={t("insp.reasonPlaceholder")} className="field mt-0.5" />
             </label>
-            {openIds.length > 0 && <p className="text-[10px] text-slate-500">Records that {openIds.length} field report(s) were considered.</p>}
-            <button disabled={busy} className="rounded bg-fuchsia-400 px-2 py-1 font-semibold text-fuchsia-950 disabled:opacity-50">Confirm condition</button>
+            {openIds.length > 0 && <p className="text-[11px] text-muted">{t("insp.considered", { n: openIds.length })}</p>}
+            <button disabled={busy} className="btn btn-primary btn-sm">{t("insp.confirmCondition")}</button>
           </form>
         )}
       </div>
     );
   } else if (selection.type === "route") {
     const nodeName = (id: string) => sc.nodes.find((n) => n.id === id)?.name ?? id;
-    title = `Route for ${selection.requirementId}`;
+    title = t("insp.routeFor", { id: selection.requirementId });
     body = (
-      <div className="space-y-1 text-xs">
-        <div><span className="text-slate-400">From</span> {nodeName(selection.origin)} <span className="text-slate-400">to</span> {nodeName(selection.facility)}</div>
-        <div className="font-mono text-slate-300">{selection.segments.join(" → ") || "—"}</div>
-        {selection.bottleneck.length > 0 && <div><span className="text-slate-400">Bottleneck (clearance that opens it):</span> <b className="text-yellow-300">{selection.bottleneck.join(", ")}</b></div>}
-        <p className="text-[10px] text-slate-500">Green line on the map. Simulated estimate under the current assumptions.</p>
+      <div className="space-y-1.5 text-xs">
+        <div>{t("insp.fromTo", { from: nodeName(selection.origin), to: nodeName(selection.facility) })}</div>
+        <div className="seg text-muted">{selection.segments.join(" → ") || "—"}</div>
+        {selection.bottleneck.length > 0 && <div><span className="text-muted">{t("insp.bottleneck")}</span> <b className="seg">{selection.bottleneck.join(", ")}</b></div>}
+        <p className="text-[11px] text-muted">{t("insp.routeNote")}</p>
       </div>
     );
   } else if (selection.type === "node") {
@@ -349,16 +396,16 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
     const reqs = session.access.filter((a) => a.origin_node === n.id);
     const fac = sc.facilities.find((f) => f.node_id === n.id);
     body = (
-      <div className="space-y-1 text-xs">
-        <div className="capitalize text-slate-400">{n.kind.replace("_", " ")} · {n.lat.toFixed(4)}, {n.lon.toFixed(4)} (approximate)</div>
-        {fac && <div>Facility: <b>{fac.name}</b> ({fac.kind.replace(/_/g, " ")})</div>}
-        {reqs.length === 0 && !fac && <div className="text-slate-400">No active medical-access requirement here.</div>}
+      <div className="space-y-1.5 text-xs">
+        <div className="text-muted">{tk(`kind.${n.kind}`, n.kind)} · {n.lat.toFixed(4)}, {n.lon.toFixed(4)} ({t("insp.approximate")})</div>
+        {fac && <div>{t("insp.facility")} <b>{fac.name}</b> ({tk(`fac.${fac.kind}`, fac.kind.replace(/_/g, " "))})</div>}
+        {reqs.length === 0 && !fac && <div className="text-muted">{t("insp.noReq")}</div>}
         {reqs.map((a) => (
-          <div key={a.requirement_id} className="flex items-center gap-2">
-            <span className="font-mono">{a.requirement_id}</span>
-            <span className={`rounded px-1 text-[10px] uppercase ${URGENCY_STYLE[a.urgency]}`}>{a.urgency}</span>
-            <span className={a.accessible ? "text-emerald-300" : "text-red-300"}>{a.accessible ? "route open" : "no route"}</span>
-            <span className="text-slate-500">deadline {simTime(a.deadline_min)}</span>
+          <div key={a.requirement_id} className="flex flex-wrap items-center gap-2">
+            <span className="seg">{a.requirement_id}</span>
+            <UrgencyTag u={a.urgency} />
+            <span className={a.accessible ? "text-ok" : "text-critical"}>{a.accessible ? t("insp.routeOpen") : t("insp.noRoute")}</span>
+            <span className="text-muted">{t("access.deadline")} {simTime(a.deadline_min)}</span>
           </div>
         ))}
       </div>
@@ -368,24 +415,27 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
     const spec = sc.machines.find((x) => x.id === selection.id);
     if (!m || !spec) return null;
     title = `${spec.id} · ${spec.name}`;
+    const rows: [string, string][] = [
+      [t("insp.availability"), m.available ? (m.action_id ? t("mach.working", { action: m.action_id }) : t("mach.ready")) : t("mach.unavailable")],
+      [t("insp.position"), sc.nodes.find((n) => n.id === m.node)?.name ?? m.node],
+      [t("insp.depot"), sc.nodes.find((n) => n.id === spec.depot_node)?.name ?? spec.depot_node],
+      [t("insp.capacity"), `${num(spec.capacity_m3_per_h)} m³/h (${t("insp.scenarioValue")})`],
+      [t("insp.speed"), `${spec.travel_speed_kmh} km/h`],
+      [t("insp.setupPer"), duration(spec.setup_min)],
+      [t("insp.shiftLen"), duration(spec.operating_time_min)],
+      [t("insp.busySoFar"), `${duration(m.busy_min)} (${t("common.travel")} ${duration(m.travel_min)})`],
+    ];
     body = (
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-        <dt className="text-slate-400">Availability</dt><dd>{m.available ? (m.action_id ? `Busy (${m.action_id})` : "Ready") : "Unavailable"}</dd>
-        <dt className="text-slate-400">Position</dt><dd>{sc.nodes.find((n) => n.id === m.node)?.name}</dd>
-        <dt className="text-slate-400">Depot</dt><dd>{sc.nodes.find((n) => n.id === spec.depot_node)?.name}</dd>
-        <dt className="text-slate-400">Capacity</dt><dd>{spec.capacity_m3_per_h.toLocaleString()} m³/h <i className="text-slate-500">(scenario)</i></dd>
-        <dt className="text-slate-400">Travel speed</dt><dd>{spec.travel_speed_kmh} km/h</dd>
-        <dt className="text-slate-400">Setup / segment</dt><dd>{spec.setup_min} min</dd>
-        <dt className="text-slate-400">Shift</dt><dd>{duration(spec.operating_time_min)}</dd>
-        <dt className="text-slate-400">Busy so far</dt><dd>{duration(m.busy_min)} (travel {duration(m.travel_min)})</dd>
-      </dl>
+      <table className="w-full text-xs"><tbody className="divide-y divide-line">
+        {rows.map(([k, v]) => <tr key={k}><th scope="row" className="py-1 pr-2 text-left font-normal text-muted">{k}</th><td className="py-1">{v}</td></tr>)}
+      </tbody></table>
     );
   }
   return (
-    <div className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-y-auto rounded-lg border border-slate-700 bg-slate-950/95 p-3 shadow-xl" role="dialog" aria-label={title}>
+    <div className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-y-auto rounded-[6px] border border-line bg-white p-3 shadow-[0_4px_16px_rgb(15_37_55/0.14)]" role="dialog" aria-label={title}>
       <div className="mb-2 flex items-start justify-between gap-2">
         <h2 className="text-sm font-semibold">{title}</h2>
-        <button onClick={onClose} aria-label="Close" className="rounded px-1.5 text-slate-400 hover:bg-slate-800">✕</button>
+        <button onClick={onClose} aria-label={t("common.close")} className="btn btn-ghost btn-sm min-h-0 px-1.5 py-0.5">×</button>
       </div>
       {body}
     </div>

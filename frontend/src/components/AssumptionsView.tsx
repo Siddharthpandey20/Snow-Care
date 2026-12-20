@@ -1,109 +1,114 @@
-import { SOURCE_LABEL } from "../lib/format";
+import { useI18n } from "../i18n";
+import { duration } from "../lib/format";
 import type { SessionView } from "../lib/types";
 
 export default function AssumptionsView({ session }: { session: SessionView }) {
+  const { t, tk } = useI18n();
   const sc = session.scenario;
   const p = sc.parameters;
   const prov = sc.meta.provenance;
+  const nq = session.network_quality;
+  const mode = p.planning_mode ?? "lookahead";
+  const factor = p.restricted_speed_factor ?? 0.4;
+  const warnings: string[] = nq ? [
+    ...(nq.components > 1 ? [t("assume.wComponents", { n: nq.components })] : []),
+    ...(nq.isolated_nodes.length ? [t("assume.wIsolated", { ids: nq.isolated_nodes.join(", ") })] : []),
+    ...(nq.unservable_requirements.length ? [t("assume.wUnservable", { ids: nq.unservable_requirements.join(", ") })] : []),
+    ...(nq.unknown_dependent_requirements.length ? [t("assume.wUnknownDependent", { ids: nq.unknown_dependent_requirements.join(", ") })] : []),
+    ...(nq.possible_duplicates.length ? [t("assume.wDuplicates", { n: nq.possible_duplicates.length })] : []),
+  ] : [];
+  const H = ({ children }: { children: React.ReactNode }) => <h2 className="h-section mb-2 mt-5 first:mt-0">{children}</h2>;
+
   return (
-    <div className="grid gap-4 text-sm lg:grid-cols-2">
-      <section className="space-y-2">
-        <h2 className="font-semibold text-slate-200">Clearance-time model (engineering estimate)</h2>
-        <pre tabIndex={0} aria-label="Clearance-time formulas" className="overflow-x-auto rounded-md bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-300">{`V        = L × W × D            [m³]   length × clearance width × snow depth
-T_clear  = V ÷ C × 60           [min]  C = effective machine capacity (m³/h)
-T_travel = route ÷ speed × 60   [min]  over currently passable roads only
-T_total  = T_travel + T_setup + T_clear`}</pre>
-        <p className="text-xs text-slate-400">
-          Not a validated snow-removal performance model. Real rates depend on snow density, ice, gradient, avalanche debris, operator skill and weather.
-          Operators can record the actual duration when marking work complete.
-        </p>
-        <table className="w-full text-xs">
-          <thead className="text-left text-slate-500"><tr><th className="py-1">Machine</th><th>Capacity</th><th>Speed</th><th>Setup</th><th>Shift</th></tr></thead>
-          <tbody>
-            {sc.machines.map((m) => (
-              <tr key={m.id} className="border-t border-slate-800">
-                <td className="py-1">{m.id} {m.name}</td><td>{m.capacity_m3_per_h} m³/h</td><td>{m.travel_speed_kmh} km/h</td>
-                <td>{m.setup_min} min</td><td>{m.operating_time_min} min</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h2 className="pt-2 font-semibold text-slate-200">Ranking (deterministic greedy, not globally optimal)</h2>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-slate-300">
-          <li>Only segments the machine can reach over passable roads, finishing within its shift, are candidates. Machines never share a segment.</li>
-          <li>A patient counts only when a complete passable route to the <b>assigned</b> facility exists; patients already served or being served are never counted again.</li>
-          <li>Score = Σ over affected patients of (urgency weight × deadline factor) ÷ hours until that patient’s route is open.</li>
-          <li>When no single clearance restores a route, credit goes to a reachable step of the cheapest restoration route (labelled “step 1, +N more”), timed to when the whole route would open with this machine alone.</li>
-          <li>If the machine cannot reach the patient’s blocked road at all, the clearances that open its way there are credited instead (labelled “machine access, then …”). Unreachable roads list the clearances needed first.</li>
-          <li>A machine does not claim a patient for a multi-step plan when another free machine can restore that patient sooner with one clearance.</li>
-          <li>Roads the operator rejected are avoided when planning restoration routes for that decision.</li>
-          <li>Urgency weights {Object.entries(p.urgency_weights).map(([k, v]) => `${k} ${v}`).join(", ")} · late access counts {p.late_access_value} of the weight · patient travel {p.patient_travel_speed_kmh} km/h.</li>
-          <li>Ties → road class ({p.road_class_priority.join(" > ")}) → shorter time → segment ID. With no medical benefit available, falls back to road-class order.</li>
-          <li><b>Consequences over the shift</b> replays the rest of the shift for the recommendation and up to three alternatives, so a one-step greedy choice can be checked against what follows.</li>
-          <li>Baseline: road class first, then nearest by machine travel time — a transparent proxy for fixed-priority ordering, not any agency’s actual dispatch rules.</li>
+    <div className="grid gap-x-8 gap-y-2 text-[13px] lg:grid-cols-2">
+      <section>
+        <H>{t("assume.modelTitle")}</H>
+        <pre tabIndex={0} aria-label={t("assume.formulas")} className="overflow-x-auto rounded-[5px] border border-line bg-subtle p-3 font-mono text-xs leading-relaxed text-ink">{`V        = L × W × D            [m³]   ${t("assume.fV")}
+T_clear  = V ÷ C × 60           [min]  ${t("assume.fClear")}
+T_travel = route ÷ speed × 60   [min]  ${t("assume.fTravel")}
+T_total  = T_travel + T_setup + T_clear
+${t("assume.fRestricted", { f: factor })}`}</pre>
+        <p className="mt-2 text-muted">{t("assume.modelNote")}</p>
+        <div className="mt-3 overflow-x-auto rounded-[5px] border border-line">
+          <table className="data-table">
+            <thead><tr><th>{t("common.machine")}</th><th>{t("insp.capacity")}</th><th>{t("insp.speed")}</th><th>{t("common.setup")}</th><th>{t("insp.shiftLen")}</th></tr></thead>
+            <tbody>
+              {sc.machines.map((m) => (
+                <tr key={m.id}>
+                  <td><span className="seg">{m.id}</span> <span className="text-muted">{m.name}</span></td><td className="seg">{m.capacity_m3_per_h} m³/h</td>
+                  <td className="seg">{m.travel_speed_kmh} km/h</td><td className="seg">{duration(m.setup_min)}</td><td className="seg">{duration(m.operating_time_min)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <H>{t("assume.rankTitle")}</H>
+        <p className="mb-2"><span className="tag tag-accent">{mode === "lookahead" ? t("assume.modeLookahead") : t("assume.modeGreedy")}</span></p>
+        <ul className="list-disc space-y-1.5 pl-5 text-ink">
+          <li>{t("assume.r1")}</li>
+          <li>{t("assume.r2")}</li>
+          <li>{t("assume.r3")}</li>
+          <li>{t("assume.r4")}</li>
+          <li>{t("assume.r5")}</li>
+          <li>{t("assume.r6")}</li>
+          <li>{t("assume.r7")}</li>
+          {mode === "lookahead" && <li>{t("assume.rLookahead")}</li>}
+          <li>{t("assume.rRestricted", { pct: Math.round(factor * 100) })}</li>
+          <li>{t("assume.rWeights", { weights: Object.entries(p.urgency_weights).map(([k, v]) => `${tk(`urgency.${k}`, k)} ${v}`).join(", "), late: p.late_access_value, speed: p.patient_travel_speed_kmh })}</li>
+          <li>{t("assume.rTies", { order: p.road_class_priority.join(" > ") })}</li>
+          <li>{t("assume.rBaseline")}</li>
         </ul>
       </section>
-      <section className="space-y-2">
-        <h2 className="font-semibold text-slate-200">Network checks</h2>
-        {session.network_quality ? (
-          <div className="text-xs" data-testid="network-checks">
-            <p className="text-slate-300">
-              {session.network_quality.components === 1 ? "One connected road network" : `${session.network_quality.components} disconnected road networks`}
-              {" · "}{sc.segments.length} segments · {sc.nodes.length} places
-            </p>
-            {session.network_quality.warnings.length === 0 ? (
-              <p className="text-emerald-300">No structural problems found: every active requirement could reach its assigned facility if the blocked roads were cleared.</p>
-            ) : (
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-amber-200">
-                {session.network_quality.warnings.map((w) => <li key={w}>{w}</li>)}
-              </ul>
+
+      <section>
+        <H>{t("assume.networkTitle")}</H>
+        {nq ? (
+          <div data-testid="network-checks">
+            <p>{nq.components === 1 ? t("assume.oneNetwork") : t("assume.manyNetworks", { n: nq.components })} · {t("assume.counts", { segs: sc.segments.length, places: sc.nodes.length })}</p>
+            {warnings.length === 0 ? <p className="mt-1 text-ok">{t("assume.noProblems")}</p> : (
+              <ul className="note note-warn mt-2 list-disc space-y-1 pl-6">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
             )}
           </div>
-        ) : (
-          <p className="text-xs text-slate-500">Not available offline.</p>
-        )}
-        <h2 className="font-semibold text-slate-200">Road provenance by segment</h2>
-        <table className="w-full text-xs" data-testid="provenance-table">
-          <thead className="text-left text-slate-500"><tr><th className="py-1">Kind</th><th>Geometry</th><th>Road class</th><th>Width</th><th>Snow depth</th><th>Status</th></tr></thead>
-          <tbody>
-            {(["verified", "operator", "reconstructed", "synthetic", "unknown"] as const).map((k) => {
-              const n = (attr: "road_class" | "width_m" | "snow_depth_m" | "status") => sc.segments.filter((s) => (s.attribute_sources?.[attr] ?? "synthetic") === k).length;
-              const g = sc.segments.filter((s) => (s.geometry_status ?? "synthetic") === k).length;
-              return (
-                <tr key={k} className="border-t border-slate-800">
-                  <td className="py-1 text-slate-300">{SOURCE_LABEL[k]}</td>
-                  <td>{k === "operator" || k === "unknown" ? "—" : g}</td><td>{n("road_class")}</td><td>{n("width_m")}</td><td>{n("snow_depth_m")}</td><td>{n("status")}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p className="text-xs text-slate-400">
-          Counts of {sc.segments.length} segments. <b>Verified</b>: traced from a cited dataset (none yet). <b>Reconstructed</b>: a road documented in
-          published sources, drawn by hand. <b>Synthetic</b>: a scenario assumption. <b>Operator-entered</b>: set during this operation. Open a road on the
-          map to see the source of each value.
-        </p>
-        <h2 className="pt-2 font-semibold text-slate-200">Field-report freshness</h2>
-        <p className="text-xs text-slate-300">
-          Fresh up to {p.observation_fresh_min} min · aging up to {p.observation_stale_min} min · stale after that (wall-clock age). Stale reports lower
-          confidence and never count as the current condition. Reports never change the plan on their own; an operator sets the condition.
-          Confidence categories are explicit rules, not probabilities.
-        </p>
-        <h2 className="pt-2 font-semibold text-slate-200">Data provenance</h2>
-        <dl className="space-y-1.5 text-xs">
-          <div><dt className="text-slate-500">Road data</dt><dd className="text-slate-300">{prov.road_data_source}</dd></div>
-          <div><dt className="text-slate-500">Geometry status</dt><dd className="font-semibold uppercase text-amber-300">{prov.geometry_status}</dd></div>
-          <div><dt className="text-slate-500">Licence</dt><dd className="text-slate-300">{prov.licence}</dd></div>
-          <div><dt className="text-slate-500">Medical data</dt><dd className="text-slate-300">{prov.medical_data}</dd></div>
-          <div><dt className="text-slate-500">Transformations</dt><dd><ul className="list-disc pl-4 text-slate-300">{prov.transformations.map((t) => <li key={t}>{t}</li>)}</ul></dd></div>
+        ) : <p className="text-muted">{t("assume.offlineChecks")}</p>}
+
+        <H>{t("assume.provTitle")}</H>
+        <div className="overflow-x-auto rounded-[5px] border border-line">
+          <table className="data-table" data-testid="provenance-table">
+            <thead><tr><th>{t("assume.kind")}</th><th>{t("insp.geometry")}</th><th>{t("insp.roadClass")}</th><th>{t("insp.width")}</th><th>{t("insp.depth")}</th><th>{t("insp.status")}</th></tr></thead>
+            <tbody>
+              {(["verified", "operator", "reconstructed", "synthetic", "unknown"] as const).map((k) => {
+                const n = (attr: "road_class" | "width_m" | "snow_depth_m" | "status") => sc.segments.filter((s) => (s.attribute_sources?.[attr] ?? "synthetic") === k).length;
+                const g = sc.segments.filter((s) => (s.geometry_status ?? "synthetic") === k).length;
+                return (
+                  <tr key={k}>
+                    <td>{t(`src.${k}`)}</td>
+                    <td className="seg">{k === "operator" || k === "unknown" ? "—" : g}</td><td className="seg">{n("road_class")}</td><td className="seg">{n("width_m")}</td><td className="seg">{n("snow_depth_m")}</td><td className="seg">{n("status")}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-muted">{t("assume.provNote", { n: sc.segments.length })}</p>
+
+        <H>{t("assume.freshTitle")}</H>
+        <p>{t("assume.fresh", { fresh: p.observation_fresh_min, stale: p.observation_stale_min })}</p>
+
+        <H>{t("assume.dataTitle")}</H>
+        <p className="mb-2 text-xs text-muted">{t("assume.dataLang")}</p>
+        <dl className="space-y-2">
+          <div><dt className="text-xs text-muted">{t("assume.roadData")}</dt><dd>{prov.road_data_source}</dd></div>
+          <div><dt className="text-xs text-muted">{t("assume.geomStatus")}</dt><dd className="font-semibold uppercase text-warn">{prov.geometry_status}</dd></div>
+          <div><dt className="text-xs text-muted">{t("assume.licence")}</dt><dd>{prov.licence}</dd></div>
+          <div><dt className="text-xs text-muted">{t("assume.medical")}</dt><dd>{prov.medical_data}</dd></div>
+          <div><dt className="text-xs text-muted">{t("assume.transform")}</dt><dd><ul className="list-disc pl-4">{prov.transformations.map((x) => <li key={x}>{x}</li>)}</ul></dd></div>
         </dl>
-        {sc.meta.historical_anchor && <p className="rounded-md border border-slate-700 bg-slate-900 p-3 text-xs text-slate-300">{sc.meta.historical_anchor}</p>}
-        <p className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-100">{prov.disclaimer}</p>
-        <h2 className="pt-2 font-semibold text-slate-200">What SnowCare is not</h2>
-        <p className="text-xs text-slate-400">
-          Not a replacement for JKSDMA or district control rooms, not clinical triage, not ambulance dispatch, not an autonomous controller,
-          not patient tracking and not a source of live data. Every recommendation needs explicit human approval.
-        </p>
+        {sc.meta.historical_anchor && <p className="note mt-3">{sc.meta.historical_anchor}</p>}
+        <p className="note note-warn mt-3">{prov.disclaimer}</p>
+
+        <H>{t("assume.notTitle")}</H>
+        <p className="text-muted">{t("assume.not")}</p>
       </section>
     </div>
   );

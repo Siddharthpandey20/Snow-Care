@@ -61,7 +61,7 @@ export const api = {
   simulate: (id: string) => request<{ runner: string; comparison: Comparison }>("POST", `/api/sessions/${id}/simulate`),
   submitObservations: (id: string, observations: ObservationPayload[]) =>
     request<{ results: SyncResult[]; session: SessionView }>("POST", `/api/sessions/${id}/observations`, { observations }),
-  resolve: (id: string, segmentId: string, b: { status: "open" | "blocked" | "unknown"; reason: string; state_version: number; snow_depth_m?: number; observation_ids?: string[] }) =>
+  resolve: (id: string, segmentId: string, b: { status: "open" | "blocked" | "unknown" | "restricted"; reason: string; state_version: number; snow_depth_m?: number; observation_ids?: string[] }) =>
     request<{ session: SessionView; newly_accessible: string[]; lost_access: string[] }>("POST", `/api/sessions/${id}/segments/${encodeURIComponent(segmentId)}/resolve`, b),
   machineAvailability: (id: string, machineId: string, b: { available: boolean; reason: string; state_version: number }) =>
     request<{ session: SessionView; aborted_action: string | null }>("POST", `/api/sessions/${id}/machines/${encodeURIComponent(machineId)}/availability`, b),

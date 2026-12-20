@@ -1,6 +1,8 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { simTime } from "../lib/format";
-import type { Comparison } from "../lib/types";
+import { useI18n } from "../i18n";
+import { comparisonVerdict, lookaheadNote } from "../lib/explain";
+import { COLORS, num, simTime } from "../lib/format";
+import type { Comparison, SimulationResult } from "../lib/types";
 
 interface Props {
   comparison: Comparison | null;
@@ -9,110 +11,138 @@ interface Props {
   onRun: () => void;
 }
 
-const BASE_COLOR = "#94a3b8";
-const SHORT: Record<string, string> = {
-  restored_access: "Restored",
-  restored_before_deadline: "On time",
-  time_critical_before_deadline: "Critical on time",
-  still_unreachable: "Unreachable",
-};
-const SC_COLOR = "#22d3ee";
+const CHART_METRICS = ["restored_access", "restored_before_deadline", "time_critical_before_deadline", "still_unreachable"];
+const AXIS = { fill: "#52606d", fontSize: 11 };
+const TOOLTIP = { background: "#fff", border: "1px solid #d9dee2", borderRadius: 5, fontSize: 12, color: "#13212e" };
 
 export default function ComparisonView({ comparison, runner, busy, onRun }: Props) {
+  const { t } = useI18n();
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <button onClick={onRun} disabled={busy}
-          className="rounded-md bg-sky-500 px-3 py-1.5 text-sm font-semibold text-sky-950 hover:bg-sky-400 disabled:opacity-50">
-          {busy ? "Running…" : comparison ? "Re-run comparison" : "Run baseline vs SnowCare"}
+        <button onClick={onRun} disabled={busy} className="btn btn-primary">
+          {busy ? t("compare.running") : comparison ? t("compare.rerun") : t("compare.run")}
         </button>
-        <p className="text-xs text-slate-400">
-          Replays both strategies automatically from this session's starting conditions with identical machines, shifts, blockages and time model.
-          {runner && <> Ran via <b className="text-slate-300">{runner === "step-functions" ? "AWS Step Functions" : "in-process engine"}</b>.</>}
+        <p className="max-w-3xl text-[13px] text-muted">
+          {t("compare.intro")}{" "}
+          {runner && <>{t("compare.ranVia")} <b className="text-ink">{runner === "step-functions" ? "AWS Step Functions" : t("compare.inProcess")}</b>.</>}
         </p>
       </div>
-      {!comparison && <p className="text-sm text-slate-400">No comparison yet.</p>}
+      {!comparison && <p className="text-sm text-muted">{t("compare.none")}</p>}
       {comparison && <Body c={comparison} />}
     </div>
   );
 }
 
 function Body({ c }: { c: Comparison }) {
-  const bars = c.summary
-    .filter((r) => ["restored_access", "restored_before_deadline", "time_critical_before_deadline", "still_unreachable"].includes(r.metric))
-    .map((r) => ({ name: SHORT[r.metric] ?? r.metric, Baseline: r.baseline, SnowCare: r.snowcare }));
-  const times = Array.from(new Set([...c.baseline.timeline, ...c.snowcare.timeline].map((p) => p.time_min))).sort((a, b) => a - b);
-  const stepAt = (tl: Comparison["baseline"]["timeline"], t: number) => {
+  const i18n = useI18n();
+  const { t, tk } = i18n;
+  const greedy = c.greedy ?? null;
+  const nameA = t("compare.baseline");
+  const nameB = t("compare.snowcare");
+  const nameG = t("compare.greedy");
+  const short = (m: string) => tk(`compare.short.${m}`, m);
+  const bars = c.summary.filter((r) => CHART_METRICS.includes(r.metric)).map((r) => ({
+    name: short(r.metric), [nameA]: r.baseline, [nameB]: r.snowcare, ...(greedy ? { [nameG]: r.greedy ?? 0 } : {}),
+  }));
+  const series: [string, SimulationResult, string, string | undefined][] = [
+    [nameA, c.baseline, COLORS.baseline, "6 4"],
+    ...(greedy ? [[nameG, greedy, COLORS.greedy, "2 3"] as [string, SimulationResult, string, string]] : []),
+    [nameB, c.snowcare, COLORS.snowcare, undefined],
+  ];
+  const times = Array.from(new Set(series.flatMap(([, r]) => r.timeline.map((p) => p.time_min)))).sort((a, b) => a - b);
+  const stepAt = (tl: SimulationResult["timeline"], at: number) => {
     let v = 0;
-    for (const p of tl) if (p.time_min <= t) v = p.accessible_on_time;
+    for (const p of tl) if (p.time_min <= at) v = p.accessible_on_time;
     return v;
   };
-  const line = times.map((t) => ({ t, Baseline: stepAt(c.baseline.timeline, t), SnowCare: stepAt(c.snowcare.timeline, t) }));
+  const line = times.map((at) => Object.fromEntries([["t", at], ...series.map(([n, r]) => [n, stepAt(r.timeline, at)])]));
+  const fmt = (metric: string, v: number | undefined) => v === undefined ? "—" : metric === "machine_utilisation" ? `${Math.round(v * 100)}%` : num(v, Number.isInteger(v) ? 0 : 1);
+  const note = lookaheadNote(i18n, c);
+
   return (
     <>
-      <div className="rounded-md border border-slate-700 bg-slate-900/70 p-3 text-sm text-slate-200">{c.verdict}</div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-[11px] uppercase tracking-wide text-slate-500">
-              <tr><th className="py-1">Metric</th><th className="text-right">A. Road-class baseline</th><th className="text-right">B. SnowCare</th></tr>
+      <div className="note note-info text-sm">{comparisonVerdict(i18n, c)}</div>
+      {note && <p className="text-[13px] text-muted" data-testid="lookahead-compare">{note}</p>}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="overflow-x-auto rounded-[5px] border border-line">
+          <table className="data-table">
+            <caption className="sr-only">{t("compare.caption")}</caption>
+            <thead>
+              <tr>
+                <th>{t("compare.metric")}</th>
+                <th className="text-right">A. {nameA}</th>
+                {greedy && <th className="text-right">{nameG}</th>}
+                <th className="text-right">B. {nameB}</th>
+              </tr>
             </thead>
             <tbody>
               {c.summary.map((r) => {
                 const diff = r.snowcare - r.baseline;
                 const good = r.better === "neutral" || diff === 0 ? null : (diff > 0) === (r.better === "higher");
-                const fmt = (v: number) => (r.metric === "machine_utilisation" ? `${Math.round(v * 100)}%` : Number.isInteger(v) ? v : v.toFixed(1));
                 return (
-                  <tr key={r.metric} className="border-t border-slate-800">
-                    <td className="py-1.5 pr-2 text-slate-300">{r.label}</td>
-                    <td className="text-right font-mono">{fmt(r.baseline)}</td>
-                    <td className={`text-right font-mono ${good === null ? "" : good ? "text-emerald-300" : "text-red-300"}`}>{fmt(r.snowcare)}</td>
+                  <tr key={r.metric}>
+                    <td>{tk(`metric.${r.metric}`, r.label)}</td>
+                    <td className="seg text-right">{fmt(r.metric, r.baseline)}</td>
+                    {greedy && <td className="seg text-right text-muted">{fmt(r.metric, r.greedy)}</td>}
+                    <td className={`seg text-right font-medium ${good === null ? "" : good ? "text-ok" : "text-critical"}`}>
+                      {fmt(r.metric, r.snowcare)}
+                      {good !== null && <span className="sr-only"> ({good ? t("compare.better") : t("compare.worse")})</span>}
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <div className="h-56" aria-label="Access outcome bar chart">
+        <figure className="rounded-[5px] border border-line p-3">
+          <figcaption className="mb-2 text-xs font-medium text-muted">{t("compare.barTitle")}</figcaption>
+          <div className="h-56">
+            <ResponsiveContainer>
+              <BarChart data={bars} margin={{ top: 4, right: 4, left: -22, bottom: 0 }}>
+                <CartesianGrid stroke="#e7eaec" vertical={false} />
+                <XAxis dataKey="name" tick={AXIS} interval={0} height={30} />
+                <YAxis allowDecimals={false} tick={AXIS} />
+                <Tooltip contentStyle={TOOLTIP} cursor={{ fill: "#f4f5f2" }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey={nameA} fill={COLORS.baseline} radius={[2, 2, 0, 0]} />
+                {greedy && <Bar dataKey={nameG} fill={COLORS.greedy} radius={[2, 2, 0, 0]} />}
+                <Bar dataKey={nameB} fill={COLORS.snowcare} radius={[2, 2, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </figure>
+      </div>
+      <figure className="rounded-[5px] border border-line p-3">
+        <figcaption className="mb-2 text-xs font-medium text-muted">{t("compare.lineTitle")}</figcaption>
+        <div className="h-56">
           <ResponsiveContainer>
-            <BarChart data={bars} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-              <CartesianGrid stroke="#1e293b" vertical={false} />
-              <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 10 }} interval={0} height={28} />
-              <YAxis allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-              <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }} />
+            <LineChart data={line} margin={{ top: 4, right: 12, left: -22, bottom: 0 }}>
+              <CartesianGrid stroke="#e7eaec" />
+              <XAxis dataKey="t" type="number" domain={[0, "dataMax"]} tickFormatter={(v) => simTime(v)} tick={AXIS} />
+              <YAxis allowDecimals={false} tick={AXIS} />
+              <Tooltip labelFormatter={(v) => simTime(Number(v))} contentStyle={TOOLTIP} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="Baseline" fill={BASE_COLOR} radius={[3, 3, 0, 0]} />
-              <Bar dataKey="SnowCare" fill={SC_COLOR} radius={[3, 3, 0, 0]} />
-            </BarChart>
+              {series.map(([n, , color, dash]) => (
+                <Line key={n} type="stepAfter" dataKey={n} stroke={color} strokeWidth={2} strokeDasharray={dash} dot={false} />
+              ))}
+            </LineChart>
           </ResponsiveContainer>
         </div>
-      </div>
-      <div className="h-56" aria-label="On-time access over simulated time">
-        <div className="mb-1 text-xs text-slate-400">Medical requirements with on-time access over simulated time (incl. initially accessible)</div>
-        <ResponsiveContainer>
-          <LineChart data={line} margin={{ top: 4, right: 12, left: -18, bottom: 0 }}>
-            <CartesianGrid stroke="#1e293b" />
-            <XAxis dataKey="t" type="number" domain={[0, "dataMax"]} tickFormatter={(v) => simTime(v)} tick={{ fill: "#94a3b8", fontSize: 10 }} />
-            <YAxis allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-            <Tooltip labelFormatter={(v) => simTime(Number(v))} contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }} />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Line type="stepAfter" dataKey="Baseline" stroke={BASE_COLOR} strokeWidth={2} strokeDasharray="6 4" dot={false} />
-            <Line type="stepAfter" dataKey="SnowCare" stroke={SC_COLOR} strokeWidth={2} dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {[c.baseline, c.snowcare].map((r) => (
-          <div key={r.policy} className="rounded-md border border-slate-800 p-2">
-            <div className="mb-1 text-xs font-semibold uppercase text-slate-400">{r.policy === "baseline" ? "A. Road-class baseline" : "B. SnowCare"} clearance order</div>
-            <ol className="space-y-0.5 text-xs">
+      </figure>
+      <div className={`grid gap-3 ${greedy ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
+        {series.map(([n, r]) => (
+          <div key={n} className="rounded-[5px] border border-line">
+            <div className="border-b border-line bg-subtle px-3 py-1.5 text-xs font-semibold">{t("compare.order", { name: n })}</div>
+            <ol className="divide-y divide-line text-xs">
+              {r.actions.length === 0 && <li className="px-3 py-1.5 text-muted">—</li>}
               {r.actions.map((a) => (
-                <li key={a.id} className="flex gap-2">
-                  <span className="font-mono text-slate-300">{a.segment_id}</span>
-                  <span className="text-amber-300">{a.machine_id}</span>
-                  <span className="font-mono text-slate-500">{simTime(a.start_time_min)} → {simTime(a.finish_time_min)}</span>
+                <li key={a.id} className="flex flex-wrap gap-x-2 px-3 py-1.5">
+                  <span className="seg font-medium">{a.segment_id}</span>
+                  <span className="seg text-muted">{a.machine_id}</span>
+                  <span className="seg text-muted">{simTime(a.start_time_min)} → {simTime(a.finish_time_min)}</span>
                   {a.beneficiaries.some((b) => b.restores_now) && (
-                    <span className="text-emerald-300">restores {a.beneficiaries.filter((b) => b.restores_now).map((b) => b.requirement_id).join(", ")}</span>
+                    <span className="text-ok">{t("compare.restores", { ids: a.beneficiaries.filter((b) => b.restores_now).map((b) => b.requirement_id).join(", ") })}</span>
                   )}
                 </li>
               ))}
@@ -120,7 +150,7 @@ function Body({ c }: { c: Comparison }) {
           </div>
         ))}
       </div>
-      <p className="text-[11px] leading-snug text-slate-500">{c.disclaimer}</p>
+      <p className="text-xs leading-relaxed text-muted">{t("compare.disclaimer")}</p>
     </>
   );
 }

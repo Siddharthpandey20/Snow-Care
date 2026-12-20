@@ -187,6 +187,9 @@ class InfeasibleCandidate(BaseModel):
     code: ReasonCode | None = None
     # For UNREACHABLE: the blocked segments on this machine's cheapest way to the segment.
     prerequisites: list[str] = Field(default_factory=list)
+    # For EXCEEDS_SHIFT: when the work would finish and when the shift ends (minutes), so clients can localise.
+    finish_min: float | None = None
+    shift_end_min: float | None = None
 
 
 class DataGap(BaseModel):
@@ -635,6 +638,8 @@ def evaluate_candidates(
                     segment_id=seg_id,
                     reason=f"exceeds shift: would finish at {finish:.0f} min, shift ends at {spec.operating_time_min:.0f} min",
                     code=ReasonCode.EXCEEDS_SHIFT,
+                    finish_min=round(finish, 1),
+                    shift_end_min=spec.operating_time_min,
                 )
             )
             continue
@@ -844,10 +849,10 @@ def _assign_reasons(feasible: list[ClearanceAction], tol: float) -> None:
         if c.rank and c.rank > 1 and c.policy == Policy.snowcare and not c.fallback:
             codes.append(ReasonCode.LOWER_BENEFIT if c.score < top.score - max(tol, EPS) else ReasonCode.TIE_BROKEN)
         c.reason_codes = codes
-        c.not_selected = None if c.rank == 1 else _why_not(c, top, tol)
+        c.not_selected = None if c.rank == 1 else why_not(c, top, tol)
 
 
-def _why_not(c: ClearanceAction, top: ClearanceAction, tol: float) -> str:
+def why_not(c: ClearanceAction, top: ClearanceAction, tol: float) -> str:
     if c.policy == Policy.baseline:
         return f"Not selected: the baseline ranks it below {top.segment_id} by road class, then machine travel time."
     if c.fallback:

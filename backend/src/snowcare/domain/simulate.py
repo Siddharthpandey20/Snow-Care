@@ -15,6 +15,7 @@ from snowcare.domain.engine import complete_action, start_action
 from snowcare.domain.models import Scenario, Urgency
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.planner import (
+    EPS,
     AccessRecord,
     CandidateSet,
     ClearanceAction,
@@ -25,7 +26,9 @@ from snowcare.domain.planner import (
     Selection,
     active_requirements,
     evaluate_candidates,
+    explain,
     initial_state,
+    why_not,
 )
 
 MAX_STEPS = 10_000
@@ -246,20 +249,31 @@ def apply_lookahead(
     feasible = [c.model_copy(deep=True) for c in cands.feasible]
     chosen = feasible.pop(best_i)
     ordered = [chosen, *feasible]
+    for i, c in enumerate(ordered, start=1):
+        c.rank = i
     if best_i != 0:
-        displaced = feasible[0]
-        cv, dv = values[best_i], values[0]
+        cv = values[best_i]
+        by_seg = {v.segment_id: v for v in values}
+        tol = scenario.parameters.score_tie_tolerance
         chosen.reason_codes = [c for c in chosen.reason_codes if c not in (ReasonCode.LOWER_BENEFIT, ReasonCode.TIE_BROKEN)]
         chosen.reason_codes.append(ReasonCode.LOOKAHEAD_BEST)
         chosen.not_selected = None
-        displaced.reason_codes = [*displaced.reason_codes, ReasonCode.LOOKAHEAD_LOWER]
-        displaced.not_selected = (
-            f"Not selected: higher immediate score ({displaced.score:.2f} vs {chosen.score:.2f}), but over the rest of the "
-            f"shift starting with {chosen.segment_id} gives more urgency-weighted access "
-            f"({cv.weighted_access} vs {dv.weighted_access})."
-        )
-    for i, c in enumerate(ordered, start=1):
-        c.rank = i
+        for c in ordered[1:]:
+            ov = by_seg.get(c.segment_id)
+            if ov is not None and c.score > chosen.score + max(tol, EPS):
+                # Ranked above the choice by immediate score, displaced by the whole-shift outcome.
+                c.reason_codes = [k for k in c.reason_codes if k not in (ReasonCode.LOWER_BENEFIT, ReasonCode.TIE_BROKEN, ReasonCode.HIGHEST_BENEFIT)]
+                c.reason_codes.append(ReasonCode.LOOKAHEAD_LOWER)
+                c.not_selected = (
+                    f"Not selected: higher immediate score ({c.score:.2f} vs {chosen.score:.2f}), but over the rest of the "
+                    f"shift starting with {chosen.segment_id} gives more urgency-weighted access "
+                    f"({cv.weighted_access} vs {ov.weighted_access})."
+                )
+            else:
+                c.not_selected = why_not(c, chosen, tol)
+    # Ranks changed, so the rank-dependent wording ("Selected ..." / "Alternative #n") is rebuilt.
+    for c in ordered:
+        c.explanation = explain(c, network, scenario)
     return cands.model_copy(update={
         "feasible": ordered,
         "selection": Selection(greedy_top=cands.feasible[0].segment_id, chosen=chosen.segment_id, options=values),

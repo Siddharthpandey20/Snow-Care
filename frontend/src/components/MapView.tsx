@@ -1,6 +1,7 @@
 import maplibregl, { type GeoJSONSource, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useI18n, type Key } from "../i18n";
 import { COLORS } from "../lib/format";
 import { bounds, patientRouteGeoJSON, routeGeoJSON, segmentsGeoJSON } from "../lib/geo";
 import type { ClearanceAction, Selection, SessionView } from "../lib/types";
@@ -10,6 +11,7 @@ interface Props {
   recommendation: ClearanceAction | null;
   selection: Selection;
   onSelect: (s: Selection) => void;
+  compact?: boolean;
 }
 
 const BASE_STYLE: StyleSpecification = {
@@ -24,41 +26,34 @@ const BASE_STYLE: StyleSpecification = {
     },
   },
   layers: [
-    { id: "bg", type: "background", paint: { "background-color": "#0b1220" } },
-    {
-      id: "osm",
-      type: "raster",
-      source: "osm",
-      paint: { "raster-saturation": -0.85, "raster-brightness-max": 0.55, "raster-contrast": 0.1, "raster-opacity": 0.9 },
-    },
+    { id: "bg", type: "background", paint: { "background-color": "#eef0ec" } },
+    // A quiet, desaturated basemap so operational symbology carries the meaning.
+    { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.9, "raster-contrast": -0.15, "raster-brightness-min": 0.18, "raster-opacity": 0.85 } },
   ],
 };
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
-function nodeMarker(kind: string, unmet: number, label: string, selected: boolean, hideLabel = false): HTMLElement {
+type T = (k: Key, p?: Record<string, string | number>) => string;
+
+function nodeMarker(t: T, kind: string, unmet: number, label: string, selected: boolean, hideLabel = false): HTMLElement {
   const el = document.createElement("button");
   el.type = "button";
-  el.setAttribute("aria-label", label);
   el.className = "sc-marker";
-  const ring = selected ? "outline outline-2 outline-yellow-300 outline-offset-2" : "";
+  const ring = selected ? "outline outline-2 outline-[#1d5c96] outline-offset-2" : "";
   if (kind === "facility_access") {
-    el.innerHTML = `<span class="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-400 text-[15px] font-black leading-none text-emerald-950 shadow ${ring}">+</span>`;
+    el.innerHTML = `<span class="flex h-6 w-6 items-center justify-center rounded-[4px] border-2 border-white bg-[#1f6f43] text-[16px] font-semibold leading-none text-white shadow-sm ${ring}">+</span>`;
+    el.setAttribute("aria-label", `+ ${label}, ${t("map.facility")}`);
   } else if (kind === "depot") {
-    el.innerHTML = `<span class="flex h-5 w-5 items-center justify-center rounded-sm border-2 border-slate-300 bg-slate-700 text-[9px] font-bold text-slate-100 ${ring}">D</span>`;
+    el.innerHTML = `<span class="flex h-5 w-5 items-center justify-center rounded-[3px] border-2 border-white bg-[#3f4c5a] text-[9px] font-semibold text-white ${ring}">D</span>`;
+    el.setAttribute("aria-label", `D ${label}, ${t("map.depot")}`);
   } else {
-    const fill = unmet > 0 ? "bg-red-500 text-white" : "bg-slate-100 text-slate-900";
-    el.innerHTML = `<span class="flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-slate-900 px-1 text-[10px] font-bold ${fill} ${ring}">${unmet > 0 ? unmet : ""}</span>`;
+    const fill = unmet > 0 ? "bg-[#b42318] text-white" : "bg-white text-[#13212e]";
+    el.innerHTML = `<span class="flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#13212e] px-1 text-[10px] font-semibold ${fill} ${ring}">${unmet > 0 ? unmet : ""}</span>`;
+    // The accessible name starts with the visible text (count, then place name) so speech input matches what is seen.
+    el.setAttribute("aria-label", unmet > 0 ? `${unmet} ${hideLabel ? "" : label}`.trim() + `, ${t("map.unmetNeeds", { n: unmet })}` : label);
   }
   el.title = label;
-  // The accessible name starts with the visible text (count, then place name) so speech input matches what is seen.
-  if (kind !== "facility_access" && kind !== "depot" && unmet > 0) {
-    el.setAttribute("aria-label", `${unmet} ${hideLabel ? "" : label}`.trim() + `, ${unmet} unmet medical need${unmet === 1 ? "" : "s"}`);
-  } else if (kind === "facility_access") {
-    el.setAttribute("aria-label", `+ ${label}, medical facility`);
-  } else if (kind === "depot") {
-    el.setAttribute("aria-label", `D ${label}, machine depot`);
-  }
   if (!hideLabel) {
     const tag = document.createElement("span");
     tag.className = "sc-label";
@@ -69,19 +64,20 @@ function nodeMarker(kind: string, unmet: number, label: string, selected: boolea
   return el;
 }
 
-function machineMarker(id: string, busy: boolean, available: boolean, selected: boolean): HTMLElement {
+function machineMarker(t: T, id: string, busy: boolean, available: boolean, selected: boolean): HTMLElement {
   const el = document.createElement("button");
   el.type = "button";
-  el.setAttribute("aria-label", `Machine ${id}`);
+  el.setAttribute("aria-label", `${t("common.machine")} ${id}`);
   el.className = "sc-marker";
-  const tone = !available ? "bg-slate-500" : busy ? "bg-amber-400" : "bg-amber-300";
-  el.innerHTML = `<span class="flex h-7 items-center gap-1 rounded-md border-2 border-slate-950 px-1.5 text-[11px] font-bold text-slate-950 shadow-lg ${tone} ${
-    selected ? "outline outline-2 outline-yellow-200 outline-offset-2" : ""
-  }"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 17h13l3-6h-6V7H6v10"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>${id}</span>`;
+  const tone = !available ? "bg-[#8a97a5] text-white" : busy ? "bg-[#1d5c96] text-white" : "bg-[#0f2537] text-white";
+  el.innerHTML = `<span class="flex h-6 items-center gap-1 rounded-[4px] border-2 border-white px-1.5 text-[11px] font-semibold shadow-sm ${tone} ${
+    selected ? "outline outline-2 outline-[#e0a800] outline-offset-2" : ""
+  }"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 17h13l3-6h-6V7H6v10"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>${id}</span>`;
   return el;
 }
 
-export default function MapView({ session, recommendation, selection, onSelect }: Props) {
+export default function MapView({ session, recommendation, selection, onSelect, compact = false }: Props) {
+  const { t } = useI18n();
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
@@ -109,7 +105,7 @@ export default function MapView({ session, recommendation, selection, onSelect }
       style: BASE_STYLE,
       bounds: bounds(scenario),
       fitBoundsOptions: {
-        padding: container.current.clientWidth < 640 ? { top: 30, bottom: 40, left: 20, right: 20 } : { top: 40, bottom: 40, left: 50, right: 190 },
+        padding: container.current.clientWidth < 640 ? { top: 30, bottom: 40, left: 20, right: 20 } : { top: 40, bottom: 40, left: 50, right: 210 },
       },
       attributionControl: { compact: true },
       dragRotate: false,
@@ -121,24 +117,27 @@ export default function MapView({ session, recommendation, selection, onSelect }
       map.addSource("segments", { type: "geojson", data: EMPTY });
       map.addSource("route", { type: "geojson", data: EMPTY });
       map.addSource("patient", { type: "geojson", data: EMPTY });
+      const width = ["match", ["get", "road_class"], "NH", 6, "SH", 5.5, "MDR", 4.5, "ODR", 4, 3.5] as unknown as number;
+      const casing = ["match", ["get", "road_class"], "NH", 10, "SH", 9.5, "MDR", 8.5, "ODR", 8, 7.5] as unknown as number;
       map.addLayer({ id: "seg-casing", type: "line", source: "segments", layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#020617", "line-width": ["match", ["get", "road_class"], "SH", 9, "NH", 10, "MDR", 8, 7] } });
+        paint: { "line-color": "#ffffff", "line-width": casing } });
       map.addLayer({ id: "seg-recommended", type: "line", source: "segments", filter: ["==", ["get", "recommended"], true],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": COLORS.recommended, "line-width": 16, "line-opacity": 0.45, "line-blur": 2 } });
+        paint: { "line-color": COLORS.recommended, "line-width": 18, "line-opacity": 0.55 } });
       map.addLayer({ id: "patient-route", type: "line", source: "patient", layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": ["case", ["get", "bottleneck"], COLORS.recommended, COLORS.patientRoute], "line-width": 14, "line-opacity": 0.55 } });
-      const width = ["match", ["get", "road_class"], "NH", 6, "SH", 5.5, "MDR", 4.5, "ODR", 4, 3.5] as unknown as number;
+        paint: { "line-color": ["case", ["get", "bottleneck"], COLORS.recommended, COLORS.patientRoute], "line-width": 13, "line-opacity": 0.45 } });
       map.addLayer({ id: "seg-open", type: "line", source: "segments", filter: ["==", ["get", "status"], "open"],
         layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLORS.open, "line-width": width } });
       map.addLayer({ id: "seg-cleared", type: "line", source: "segments", filter: ["==", ["get", "status"], "cleared"],
         layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLORS.cleared, "line-width": width } });
+      map.addLayer({ id: "seg-restricted", type: "line", source: "segments", filter: ["==", ["get", "status"], "restricted"],
+        layout: { "line-join": "round" }, paint: { "line-color": COLORS.restricted, "line-width": width, "line-dasharray": [2.4, 1] } });
       map.addLayer({ id: "seg-blocked", type: "line", source: "segments", filter: ["==", ["get", "status"], "blocked"],
-        layout: { "line-join": "round" }, paint: { "line-color": COLORS.blocked, "line-width": width, "line-dasharray": [1.2, 0.9] } });
+        layout: { "line-join": "round" }, paint: { "line-color": COLORS.blocked, "line-width": width, "line-dasharray": [1.1, 0.8] } });
       map.addLayer({ id: "seg-progress", type: "line", source: "segments", filter: ["==", ["get", "status"], "in_progress"],
         layout: { "line-join": "round" }, paint: { "line-color": COLORS.in_progress, "line-width": width, "line-dasharray": [3, 1] } });
       map.addLayer({ id: "seg-unknown", type: "line", source: "segments", filter: ["==", ["get", "status"], "unknown"],
-        layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLORS.unknown, "line-width": width, "line-dasharray": [0.1, 1.6] } });
+        layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLORS.unknown, "line-width": width, "line-dasharray": [0.1, 1.7] } });
       map.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": COLORS.route, "line-width": 3, "line-dasharray": [0.4, 1.6], "line-offset": 6 } });
       map.addLayer({ id: "seg-hit", type: "line", source: "segments", paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 } });
@@ -202,9 +201,9 @@ export default function MapView({ session, recommendation, selection, onSelect }
       if (n.kind === "junction" || n.kind === "endpoint") continue;
       const selected = (selection?.type === "node" && selection.id === n.id) || routeEnds.has(n.id);
       const label = facilityAt.get(n.id) ?? (n.kind === "depot" ? "" : n.name.replace(" (illustrative placement)", "*"));
-      add(nodeMarker(n.kind, unmet.get(n.id) ?? 0, label || n.name, selected, !label), [n.lon, n.lat], { type: "node", id: n.id });
+      add(nodeMarker(t, n.kind, unmet.get(n.id) ?? 0, label || n.name, selected, !label), [n.lon, n.lat], { type: "node", id: n.id });
     }
-    // Tags on blocked / in-progress segments, so operators can match the map to the panel.
+    // Tags on roads that are not simply open, so operators can match the map to the panel.
     for (const s of scenario.segments) {
       const st = session.segment_status[s.id];
       const flagged = review.has(s.id);
@@ -214,17 +213,18 @@ export default function MapView({ session, recommendation, selection, onSelect }
       el.type = "button";
       const rec = s.id === recId;
       const tone =
-        rec ? "bg-yellow-300 text-slate-950 border-yellow-100" :
-        st === "blocked" ? "bg-slate-950/90 text-red-300 border-red-500/60" :
-        flagged ? "bg-amber-400 text-amber-950 border-amber-100" :
-        st === "in_progress" ? "bg-slate-950/90 text-amber-300 border-amber-500/60" :
-        st === "unknown" ? "bg-slate-950/90 text-slate-100 border-slate-300 border-dotted" :
-        "bg-slate-950/90 text-cyan-300 border-cyan-500/50";
-      el.className = `rounded border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
-      const visible = s.id.replace("KUP-", "") + (flagged ? " !" : st === "unknown" ? " ?" : "");
+        rec ? "bg-[#e0a800] text-[#13212e] border-[#13212e]" :
+        flagged ? "bg-[#fdf3e1] text-[#8a5300] border-[#d99a2b]" :
+        st === "blocked" ? "bg-white text-[#b42318] border-[#b42318]" :
+        st === "in_progress" ? "bg-white text-[#1d5c96] border-[#1d5c96]" :
+        st === "restricted" ? "bg-white text-[#8a5300] border-[#b7791f]" :
+        st === "unknown" ? "bg-white text-[#3f4c5a] border-[#3f4c5a] border-dotted" :
+        "bg-white text-[#0f6e74] border-[#0f6e74]";
+      el.className = `rounded-[3px] border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
+      const visible = s.id.replace("KUP-", "") + (flagged ? " !" : st === "unknown" ? " ?" : st === "restricted" ? " ~" : "");
       el.textContent = visible;
-      // Name contains the visible tag text, then what it means.
-      el.setAttribute("aria-label", `${visible} segment ${s.id}` + (flagged ? ", field reports need review" : st === "unknown" ? ", condition unknown" : `, ${st.replace("_", " ")}`));
+      // The name contains the visible tag text, then what it means.
+      el.setAttribute("aria-label", `${visible} ${t("map.segmentAria", { id: s.id })}, ` + (flagged ? t("map.needsReview") : t(`status.${st}`).toLowerCase()));
       add(el, mid as [number, number], { type: "segment", id: s.id });
     }
     const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));
@@ -233,53 +233,56 @@ export default function MapView({ session, recommendation, selection, onSelect }
       if (!n) return;
       const off = [[0, -0.0035], [0.0035, -0.0035], [-0.0035, -0.0035]][i % 3];
       const selected = selection?.type === "machine" && selection.id === m.machine_id;
-      add(machineMarker(m.machine_id, m.action_id !== null, m.available, selected), [n.lon + off[0], n.lat + off[1]],
+      add(machineMarker(t, m.machine_id, m.action_id !== null, m.available, selected), [n.lon + off[0], n.lat + off[1]],
         { type: "machine", id: m.machine_id });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, scenario, session.access, session.machines, session.segment_status, selection, recId, review]);
+  }, [ready, scenario, session.access, session.machines, session.segment_status, selection, recId, review, t]);
 
   return (
     <div className="relative h-full w-full">
       <div className="absolute inset-0">
-        <div ref={container} className="h-full w-full" role="region" aria-label="Operational road map" />
+        <div ref={container} className="h-full w-full" role="region" aria-label={t("map.region")} />
       </div>
       <div className="pointer-events-none absolute right-2 top-2 flex flex-col items-end gap-2">
-        <details open={typeof window === "undefined" || window.innerWidth >= 640}
-          className="pointer-events-auto rounded-md border border-slate-700 bg-slate-950/90 px-3 py-2 text-[11px] text-slate-300 shadow-lg">
-          <summary className="mb-1 cursor-pointer font-semibold uppercase tracking-wide text-slate-400">Legend</summary>
-          <LegendLine color={COLORS.blocked} dash label="Blocked (snow)" />
-          <LegendLine color={COLORS.in_progress} dash label="Being cleared" />
-          <LegendLine color={COLORS.cleared} label="Cleared" />
-          <LegendLine color={COLORS.open} label="Open" />
-          <LegendLine color={COLORS.recommended} label="Recommended next" thick />
-          <LegendLine color={COLORS.route} dash label="Machine route" />
-          <LegendLine color={COLORS.unknown} dash label="Condition unknown (?)" />
-          <LegendLine color={COLORS.patientRoute} label="Patient route (selected)" thick />
-          <div className="mt-1 flex items-center gap-2"><span className="rounded bg-amber-400 px-1 font-mono text-[9px] font-bold text-amber-950">01 !</span> Field reports need review</div>
-          <div className="mt-1 flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full bg-red-500 ring-2 ring-slate-900" /> Village with unmet need</div>
-          <div className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full bg-slate-100 ring-2 ring-slate-900" /> Village</div>
-          <div className="flex items-center gap-2"><span className="inline-flex h-3 w-3 items-center justify-center rounded-sm bg-emerald-400 text-[9px] font-black text-emerald-950">+</span> Medical facility</div>
-          <div className="flex items-center gap-2"><span className="inline-block h-3 w-4 rounded-sm bg-amber-300" /> Machine</div>
+        <details open={!compact && (typeof window === "undefined" || window.innerWidth >= 640)}
+          className="pointer-events-auto max-w-[15rem] rounded-[5px] border border-line bg-white/95 px-3 py-2 text-[11.5px] text-ink shadow-sm">
+          <summary className="cursor-pointer font-semibold">{t("map.legend")}</summary>
+          <div className="mt-1.5 space-y-0.5">
+            <LegendLine color={COLORS.blocked} dash="3 2" label={t("map.lBlocked")} />
+            <LegendLine color={COLORS.in_progress} dash="7 2" label={t("map.lProgress")} />
+            <LegendLine color={COLORS.restricted} dash="6 3" label={t("map.lRestricted")} />
+            <LegendLine color={COLORS.cleared} label={t("map.lCleared")} />
+            <LegendLine color={COLORS.open} label={t("map.lOpen")} />
+            <LegendLine color={COLORS.unknown} dash="1 3" label={t("map.lUnknown")} />
+            <LegendLine color={COLORS.recommended} label={t("map.lRecommended")} thick />
+            <LegendLine color={COLORS.route} dash="1 3" label={t("map.lMachineRoute")} />
+            <LegendLine color={COLORS.patientRoute} label={t("map.lPatientRoute")} thick />
+            <div className="flex items-center gap-2 pt-1"><span className="rounded-[3px] border border-[#d99a2b] bg-[#fdf3e1] px-1 font-mono text-[9px] font-semibold text-[#8a5300]">01 !</span> {t("map.lReview")}</div>
+            <div className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-critical" /> {t("map.lVillageUnmet")}</div>
+            <div className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-white" /> {t("map.lVillage")}</div>
+            <div className="flex items-center gap-2"><span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] bg-ok text-[10px] font-semibold text-white">+</span> {t("map.facility")}</div>
+            <div className="flex items-center gap-2"><span className="inline-block h-3 w-4 rounded-[2px] bg-navy" /> {t("map.lMachine")}</div>
+          </div>
         </details>
-        <label className="pointer-events-auto flex items-center gap-2 rounded-md border border-slate-700 bg-slate-950/90 px-2 py-1 text-[11px] text-slate-300">
-          <input type="checkbox" checked={basemap} onChange={(e) => setBasemap(e.target.checked)} className="accent-sky-400" />
-          OSM basemap
+        <label className="pointer-events-auto flex items-center gap-2 rounded-[5px] border border-line bg-white/95 px-2 py-1 text-[11.5px]">
+          <input type="checkbox" checked={basemap} onChange={(e) => setBasemap(e.target.checked)} className="accent-[#0f6e74]" />
+          {t("map.basemap")}
         </label>
       </div>
-      <div className="pointer-events-none absolute bottom-7 right-2 rounded bg-slate-950/85 px-2 py-1 text-[10px] text-slate-400">
-        Road lines reconstructed or synthetic · not surveyed · *illustrative placement
+      <div className="pointer-events-none absolute bottom-7 right-2 max-w-[60%] rounded-[3px] bg-white/90 px-2 py-1 text-[10.5px] text-muted">
+        {t("map.disclaimer")}
       </div>
     </div>
   );
 }
 
-function LegendLine({ color, label, dash, thick }: { color: string; label: string; dash?: boolean; thick?: boolean }) {
+function LegendLine({ color, label, dash, thick }: { color: string; label: string; dash?: string; thick?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <svg width="26" height="8" aria-hidden>
-        <line x1="1" y1="4" x2="25" y2="4" stroke={color} strokeWidth={thick ? 6 : 3} strokeDasharray={dash ? "4 3" : undefined}
-          strokeLinecap="round" opacity={thick ? 0.7 : 1} />
+      <svg width="26" height="8" aria-hidden className="shrink-0">
+        <line x1="1" y1="4" x2="25" y2="4" stroke={color} strokeWidth={thick ? 6 : 3} strokeDasharray={dash}
+          strokeLinecap={dash ? "butt" : "round"} opacity={thick ? 0.7 : 1} />
       </svg>
       {label}
     </div>

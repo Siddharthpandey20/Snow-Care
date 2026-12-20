@@ -1,102 +1,84 @@
-import type { RuntimeStatus, Urgency } from "./types";
+// Number, time and distance formatting. Labels live in src/i18n; this module only needs to know the
+// language for unit names. Digits stay Latin (as on Indian government dashboards) in both languages.
+type Lang = "en" | "hi";
+let LANG: Lang = "en";
+
+export function setFormatLang(l: Lang) {
+  LANG = l;
+}
+
+const UNITS = {
+  en: { h: "h", m: "m", min: "min", hours: "h", km: "km", metre: "m", now: "just now", ago: "ago", old: "old", d: "d" },
+  hi: { h: "घं", m: "मि", min: "मिनट", hours: "घंटे", km: "किमी", metre: "मी", now: "अभी", ago: "पहले", old: "पुरानी", d: "दिन" },
+};
 
 /** Simulation time as "T+2h 05m" (minutes after scenario start). */
 export function simTime(min: number | null | undefined): string {
   if (min === null || min === undefined || !Number.isFinite(min)) return "—";
+  const u = UNITS[LANG];
   const total = Math.round(min);
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return `T+${h}h ${String(m).padStart(2, "0")}m`;
+  return LANG === "en" ? `T+${h}h ${String(m).padStart(2, "0")}m` : `T+${h} ${u.h} ${String(m).padStart(2, "0")} ${u.m}`;
 }
 
 /** Duration as "45 min" or "2.4 h". */
 export function duration(min: number | null | undefined): string {
   if (min === null || min === undefined || !Number.isFinite(min)) return "—";
-  if (min >= 120) return `${(min / 60).toFixed(1)} h`;
-  return `${Math.round(min)} min`;
+  const u = UNITS[LANG];
+  if (min >= 120) return `${(min / 60).toFixed(1)} ${u.hours}`;
+  return `${Math.round(min)} ${u.min}`;
 }
 
 export function km(m: number): string {
-  return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`;
+  const u = UNITS[LANG];
+  return m >= 1000 ? `${(m / 1000).toFixed(2)} ${u.km}` : `${Math.round(m)} ${u.metre}`;
 }
 
 export function pct(x: number): string {
   return `${Math.round(x * 100)}%`;
 }
 
-export const URGENCY_STYLE: Record<Urgency, string> = {
-  critical: "bg-red-500/15 text-red-300 ring-1 ring-red-500/40",
-  high: "bg-amber-500/15 text-amber-200 ring-1 ring-amber-500/40",
-  moderate: "bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/40",
-};
+export function num(x: number, digits = 0): string {
+  return x.toLocaleString("en-IN", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+}
 
-export const STATUS_LABEL: Record<RuntimeStatus, string> = {
-  open: "Open",
-  blocked: "Blocked",
-  in_progress: "Clearing",
-  cleared: "Cleared",
-  unknown: "Unknown",
-};
+function ago(min: number, suffix: "ago" | "old"): string {
+  const u = UNITS[LANG];
+  if (min < 1) return u.now;
+  const tail = u[suffix];
+  if (min < 90) return `${Math.round(min)} ${u.min} ${tail}`;
+  if (min < 48 * 60) return `${(min / 60).toFixed(1)} ${u.hours} ${tail}`;
+  return `${Math.round(min / 1440)} ${u.d} ${tail}`;
+}
 
 /** Wall-clock age, e.g. "12 min ago", "3.5 h ago". */
 export function ageText(iso: string, now = new Date()): string {
-  const min = Math.max(0, (now.getTime() - new Date(iso).getTime()) / 60000);
-  if (min < 1) return "just now";
-  if (min < 90) return `${Math.round(min)} min ago`;
-  if (min < 48 * 60) return `${(min / 60).toFixed(1)} h ago`;
-  return `${Math.round(min / 1440)} d ago`;
+  return ago(Math.max(0, (now.getTime() - new Date(iso).getTime()) / 60000), "ago");
 }
 
 export function ageMinutesText(min: number): string {
-  if (min < 1) return "just now";
-  if (min < 90) return `${Math.round(min)} min old`;
-  if (min < 48 * 60) return `${(min / 60).toFixed(1)} h old`;
-  return `${Math.round(min / 1440)} d old`;
+  return ago(min, "old");
 }
 
-export const CONFIDENCE_STYLE: Record<string, string> = {
-  high: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40",
-  medium: "bg-sky-500/15 text-sky-200 ring-1 ring-sky-500/40",
-  low: "bg-amber-500/15 text-amber-200 ring-1 ring-amber-500/40",
-  none: "bg-slate-700 text-slate-200 ring-1 ring-slate-500",
-};
+/** Wall-clock time of day for audit entries, e.g. "14:05:09". */
+export function clockTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("en-GB", { hour12: false });
+}
 
-export const CATEGORY_LABEL: Record<string, string> = {
-  observed_fresh: "Fresh field report",
-  observed_aging: "Aging field report",
-  stale: "Stale report",
-  unobserved: "Scenario assumption",
-  operator_resolved: "Operator decision",
-  conflicting: "Conflicting reports",
-  contradicted: "Report contradicts plan",
-  reported_unknown: "Reported unknown",
-  unknown: "Unknown",
-};
-
-export const SOURCE_LABEL: Record<string, string> = {
-  verified: "Verified dataset",
-  operator: "Operator-entered",
-  reconstructed: "Reconstructed",
-  synthetic: "Synthetic (scenario)",
-  unknown: "Unknown",
-};
-
-// High-contrast map palette; status is also encoded by dash pattern for colour-blind readers.
+/** Map and chart palette, chosen for a light basemap. Status is also encoded by dash pattern, so colour is never the only cue. */
 export const COLORS = {
-  open: "#94a3b8",
-  blocked: "#ef4444",
-  in_progress: "#f59e0b",
-  cleared: "#22d3ee",
-  unknown: "#e2e8f0",
-  patientRoute: "#34d399",
-  recommended: "#facc15",
-  route: "#a78bfa",
-  village: "#f8fafc",
-  facility: "#34d399",
-  depot: "#64748b",
-  machine: "#f59e0b",
+  open: "#7C8B99",
+  blocked: "#B42318",
+  in_progress: "#1D5C96",
+  restricted: "#B7791F",
+  cleared: "#0F6E74",
+  unknown: "#3F4C5A",
+  patientRoute: "#1F7A45",
+  recommended: "#E0A800",
+  route: "#6B46A8",
+  baseline: "#7C8B99",
+  snowcare: "#0F6E74",
+  greedy: "#1D5C96",
 };
-
-export function journeyLabel(j: string): string {
-  return j.replace(/_/g, " ");
-}

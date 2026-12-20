@@ -2,7 +2,7 @@
 
 export type RoadClass = "NH" | "SH" | "MDR" | "ODR" | "VR";
 export type Urgency = "critical" | "high" | "moderate";
-export type RuntimeStatus = "open" | "blocked" | "in_progress" | "cleared" | "unknown";
+export type RuntimeStatus = "open" | "blocked" | "in_progress" | "cleared" | "unknown" | "restricted";
 export type AttributeSource = "verified" | "operator" | "reconstructed" | "synthetic" | "unknown";
 export type GeometryStatus = "verified" | "reconstructed" | "synthetic";
 
@@ -23,7 +23,7 @@ export interface RoadSegment {
   road_class: RoadClass;
   width_m: number;
   snow_depth_m: number | null;
-  status: "open" | "blocked" | "cleared" | "unknown";
+  status: "open" | "blocked" | "cleared" | "unknown" | "restricted";
   length_m: number | null;
   geometry_source: string;
   geometry_status?: GeometryStatus;
@@ -74,6 +74,8 @@ export interface Parameters {
   score_tie_tolerance: number;
   observation_fresh_min: number;
   observation_stale_min: number;
+  planning_mode?: "lookahead" | "greedy";
+  restricted_speed_factor?: number;
 }
 
 export interface Scenario {
@@ -175,7 +177,7 @@ export interface Estimate {
 export interface ClearanceAction {
   id: string | null;
   candidate_id: string;
-  policy: "baseline" | "snowcare";
+  policy: "baseline" | "snowcare" | "lookahead";
   machine_id: string;
   segment_id: string;
   start_node: string;
@@ -228,6 +230,12 @@ export interface HistoryEvent {
   action_id: string | null;
   reason: string | null;
   detail: string | null;
+  changes?: { field: string; before: unknown; after: unknown }[];
+  restored?: string[];
+  lost?: string[];
+  actor?: string | null;
+  actor_verified?: boolean;
+  state_version?: number | null;
 }
 
 export interface SessionView {
@@ -350,6 +358,9 @@ export interface SensitivityReport {
   label_reason: string;
   statement: string;
   note: string;
+  unknown_roads?: string[];
+  unknown_if_passable_top?: string | null;
+  unknown_changes_top?: boolean;
 }
 
 export interface WhatIfOption {
@@ -378,12 +389,23 @@ export interface Recommendations {
   clock_min?: number;
   recommendation: ClearanceAction | null;
   alternatives: ClearanceAction[];
-  infeasible: { segment_id: string; reason: string; code?: string | null; prerequisites?: string[] }[];
+  infeasible: { segment_id: string; reason: string; code?: string | null; prerequisites?: string[]; finish_min?: number | null; shift_end_min?: number | null }[];
   medical_benefit_available?: boolean;
   data_gaps?: { segment_id: string; requirement_ids: string[]; reason: string }[];
   reason_text?: Record<string, string>;
+  selection?: LookaheadSelection | null;
   message: string | null;
   state_version: number;
+  computed_at?: string;
+  observations_as_of?: string | null;
+  observation_count?: number;
+}
+
+export interface LookaheadSelection {
+  method: string;
+  greedy_top: string;
+  chosen: string;
+  options: { segment_id: string; greedy_rank: number; weighted_access: number; time_critical_on_time: number; restored: number }[];
 }
 
 export interface TimelinePoint {
@@ -395,7 +417,7 @@ export interface TimelinePoint {
 
 export interface SimulationResult {
   scenario_id: string;
-  policy: "baseline" | "snowcare";
+  policy: "baseline" | "snowcare" | "lookahead";
   actions: ClearanceAction[];
   access: Omit<AccessView, "urgency" | "facility_id" | "deadline_min" | "origin_node" | "journey_type">[];
   timeline: TimelinePoint[];
@@ -407,13 +429,15 @@ export interface Comparison {
   scenario_id: string;
   baseline: SimulationResult;
   snowcare: SimulationResult;
-  summary: { metric: string; label: string; better: "higher" | "lower" | "neutral"; baseline: number; snowcare: number }[];
+  greedy?: SimulationResult | null;
+  lookahead_note?: string | null;
+  summary: { metric: string; label: string; better: "higher" | "lower" | "neutral"; baseline: number; snowcare: number; greedy?: number }[];
   verdict: string;
   disclaimer: string;
 }
 
 export interface SessionEdits {
-  segment_overrides?: { segment_id: string; status?: "open" | "blocked" | "unknown"; snow_depth_m?: number }[];
+  segment_overrides?: { segment_id: string; status?: "open" | "blocked" | "unknown" | "restricted"; snow_depth_m?: number }[];
   machine_overrides?: { machine_id: string; available?: boolean; capacity_m3_per_h?: number; operating_time_min?: number }[];
   requirement_overrides?: { requirement_id: string; deadline_min?: number; active?: boolean }[];
   added_requirements?: Omit<Requirement, "synthetic" | "active" | "notes">[];

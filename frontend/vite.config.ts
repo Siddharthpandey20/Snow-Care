@@ -29,7 +29,10 @@ function serviceWorker(): Plugin {
       const publicDir = join(__dirname, "public");
       const fromPublic = walk(publicDir).map((p) => "/" + relative(publicDir, p).split("\\").join("/"));
       const built = Object.keys(bundle).map((f) => "/" + f);
-      const files = [...new Set(["/", "/index.html", ...built, ...fromPublic])].filter((f) => !f.endsWith(".map")).sort();
+      // .woff duplicates of the .woff2 fonts are only for very old browsers: not worth precaching on field devices.
+      const files = [...new Set(["/", "/index.html", ...built, ...fromPublic])]
+        .filter((f) => !f.endsWith(".map") && !f.endsWith(".woff"))
+        .sort();
       const version = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 12);
       const source = readFileSync(join(__dirname, "pwa", "sw.js"), "utf8")
         .replace("__VERSION__", version)
