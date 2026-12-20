@@ -143,24 +143,24 @@ async function axe(page) {
     await phone.close();
 
     // The smallest phones still in use (320 px wide): no page in either language scrolls sideways.
-    const small = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
-    const sp = await small.newPage();
-    sp.on("pageerror", (e) => errors.push(e.message));
+    // Each route in a fresh page with the language set before load: no reload racing the app's own navigation.
     const fits = [];
     for (const lang of ["hi", "en"]) {
-      await sp.goto(`${BASE}/`);
-      await sp.evaluate((l) => localStorage.setItem("snowcare.lang", l), lang);
+      const small = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+      await small.addInitScript((l) => localStorage.setItem("snowcare.lang", l), lang);
       for (const [route, text] of [["/", lang === "hi" ? "संचालन कंसोल" : "Operations console"],
         ["/#/field", lang === "hi" ? "फ़ील्ड सड़क रिपोर्ट" : "Field road report"],
         ["/#/console", lang === "hi" ? "अगली अनुशंसित सफ़ाई" : "Next recommended clearance"]]) {
+        const sp = await small.newPage();
+        sp.on("pageerror", (e) => errors.push(e.message));
         await sp.goto(`${BASE}${route}`);
-        await sp.reload();
         await sp.getByText(text).first().waitFor();
         if (!(await noOverflow(sp))) fits.push(`${lang} ${route}`);
+        await sp.close();
       }
+      await small.close();
     }
     check(fits.length === 0, `landing, field mode and console fit a 320 px screen in Hindi and English (${fits.join(", ") || "all fit"})`);
-    await small.close();
 
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("LANGUAGE/MOBILE/A11Y FLOW: PASS");

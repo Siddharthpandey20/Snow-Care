@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+import { useDialogFocus } from "../lib/useDialogFocus";
 import { authConfig } from "../lib/auth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
@@ -65,6 +66,7 @@ export default function ShareDialog({ session, online, onClose, onSession, onToa
   };
   const toggleRoad = (id: string) => setRoads((r) => (r.includes(id) ? r.filter((x) => x !== id) : r.length < MAX_ROADS ? [...r, id] : r));
   const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialog);
   const links = session.field_links ?? [];
   const labelOk = LABEL.test(label.trim());
 

@@ -59,13 +59,20 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     const urgentCut = start.access.filter((a) => !a.accessible && a.urgency !== "moderate").map((a) => a.requirement_id);
     check(urgentCut.every((id) => smsText.includes(`- ${id} `)) && /SIMULATED/.test(smsText.split("\n")[0]),
       `short SMS summary lists the ${urgentCut.length} urgent cut-off patients (${smsText.length} characters)`);
+    const size = await page.getByTestId("summary-size").innerText();
+    check(new RegExp(`${smsText.length} characters · about ${Math.ceil(smsText.length / 153)} SMS`).test(size) && !/[^\x0a\x20-\x7e]/.test(smsText),
+      `the short summary is plain GSM text and says how many SMS it takes (${size})`);
     await page.getByText("Full, for a messaging group").click();
     const sumText = await page.getByTestId("summary-text").inputValue();
     check(sumText.includes(`CUT OFF FROM CARE: ${cutIds.length} (`) && cutIds.every((id) => sumText.includes(`- ${id} `))
       && sumText.includes(`Next: approve ${r0.segment_id}`) && /SIMULATED/.test(sumText.split("\n")[0]),
       `text summary lists the ${cutIds.length} cut-off patients and the next decision, labelled simulated`);
+    for (let i = 0; i < 8; i += 1) await page.keyboard.press("Tab");
+    const inDialog = await page.evaluate(() => !!document.activeElement?.closest('[aria-modal="true"]'));
     await page.keyboard.press("Escape");
     await page.getByTestId("summary-text").waitFor({ state: "detached" });
+    check(inDialog && await page.evaluate(() => document.activeElement?.getAttribute("data-testid")) === "summary-open",
+      "keyboard focus stays in the summary dialog and returns to its link when it closes");
 
     // A field report of avalanche risk on the recommended road shows on the recommendation before approval.
     {

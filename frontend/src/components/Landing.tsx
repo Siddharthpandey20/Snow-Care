@@ -134,7 +134,12 @@ export default function Landing() {
           </div>
           <figure className="mx-auto mt-12 max-w-7xl px-4 pb-14 sm:px-8 lg:pb-20">
             <div className="border border-ink bg-white p-1 shadow-[8px_8px_0_#12171e]">
-              <img src="/images/console.jpg" width={1440} height={900} alt={t("land.shotAlt")} className="block h-auto w-full" loading="eager" decoding="async" />
+              <picture>
+                {/* WebP where supported: about half the JPEG, and a 720 px copy for phones. */}
+                <source type="image/webp" srcSet="/images/console-720.webp 720w, /images/console.webp 1440w"
+                  sizes="(min-width: 1280px) 1248px, calc(100vw - 2rem)" />
+                <img src="/images/console.jpg" width={1440} height={900} alt={t("land.shotAlt")} className="block h-auto w-full" loading="eager" decoding="async" />
+              </picture>
             </div>
             <figcaption className="mt-4 max-w-3xl text-[12.5px] text-muted">{t("land.shotCaption")}</figcaption>
           </figure>

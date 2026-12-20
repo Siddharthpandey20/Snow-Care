@@ -76,8 +76,32 @@ async function settle(page) {
     // Mapped network; Hindi console.
     page = await console_(browser, "kupwara-mapped");
     await shot(page, "console-mapped.png");
-    await page.screenshot({ path: path.join(__dirname, "..", "public", "images", "console.jpg"), type: "jpeg", quality: 82, scale: "css" });
+    const jpg = await page.screenshot({ path: path.join(__dirname, "..", "public", "images", "console.jpg"), type: "jpeg", quality: 82, scale: "css" });
     shots.push("public/images/console.jpg");
+    // WebP copies for the landing page (full width and a 720 px one for phones), encoded by the browser itself so
+    // regenerating them needs no image library.
+    {
+      const enc = await browser.newPage();
+      const out = await enc.evaluate(async (b64) => {
+        const img = new Image();
+        img.src = `data:image/jpeg;base64,${b64}`;
+        await img.decode();
+        const at = (w) => {
+          const c = document.createElement("canvas");
+          c.width = w; c.height = Math.round(img.height * w / img.width);
+          const g = c.getContext("2d");
+          g.imageSmoothingQuality = "high";
+          g.drawImage(img, 0, 0, c.width, c.height);
+          return c.toDataURL("image/webp", 0.78).split(",")[1];
+        };
+        return { full: at(img.width), small: at(720) };
+      }, jpg.toString("base64"));
+      await enc.close();
+      for (const [name, data] of [["console.webp", out.full], ["console-720.webp", out.small]]) {
+        require("fs").writeFileSync(path.join(__dirname, "..", "public", "images", name), Buffer.from(data, "base64"));
+        shots.push(`public/images/${name}`);
+      }
+    }
 
     // Why each patient is cut off: the summary and the first rows of the patient table.
     await page.getByTestId("cutoff-summary").scrollIntoViewIfNeeded();

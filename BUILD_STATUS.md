@@ -48,13 +48,19 @@ chrome above step 1 of the phone form with two drop-downs.
 - Machines panel names the road being cleared and its estimated finish instead of an action id.
 - **Text summary (SMS / messaging group)** from the situation board: cut-off patients with reasons, reconnected
   patients (route open), what waits on the control room; short and full versions; IDs and place names only;
-  labelled simulated (`lib/summary.ts`, 6 vitest; `operator-flow.cjs` checks it against the API).
+  labelled simulated (`lib/summary.ts`, 9 vitest; `operator-flow.cjs` checks it against the API). The short version
+  keeps to the GSM SMS alphabet, so English goes 160 characters per part (704 characters = 5 SMS on `kupwara-2m`;
+  Hindi is Unicode, 11 SMS), and the dialog shows the count.
 - **Benchmarking:** winning-project pages (devpost.com, builder.aws.com) are not reachable from this environment's
   network, so products could not be inspected directly; only search summaries were read. The principles taken from
   them (one-screen status and alerts summary; clarity over volume; design for rural phones on unreliable signal)
   are what the changes above apply.
+- **Dialogs keep keyboard focus**: Tab stays inside the share, scenario and summary dialogs, and focus returns to
+  the opener on close (`lib/useDialogFocus.ts`; `operator-flow.cjs` checks it on the summary dialog).
+- **Landing screenshot as WebP**, in full width and a 720 px phone copy, encoded by Chromium in `e2e/screenshots.cjs`
+  (no image library): 237 KB JPEG → 136 KB, or 47 KB on a 2× phone. The JPEG remains the fallback.
 - Not done (judged lower value than the risk this close to the deadline): loading Hindi messages on demand (the
-  shared bundle is 173 kB, 63 kB gzipped); a smaller landing screenshot (256 kB, landing page only).
+  shared bundle is 173 kB, 63 kB gzipped).
 
 ## Previous round: field-worker and low-connectivity work
 
@@ -164,11 +170,11 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 - **Optimality gap measured:** exhaustive single-machine branch-and-bound; the lookahead reaches the proven optimum on 88 of 91 random instances and on `kupwara-1m` (`docs/OPTIMALITY.md`, checked in CI).
 - **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
-## Current test status (all run locally, 2026-12-20 ~12:25 UTC, on `2e466b6`)
+## Current test status (all run locally on `95e155a`, 2026-12-20 ~12:35 UTC; smoke test against the local stack PASS)
 
 `pytest` 320 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 104 passed · `vite build` OK · e2e: `operator-flow` 38 checks, `offline-flow` 32,
+`tsc` clean · `vitest` 107 passed · `vite build` OK · e2e: `operator-flow` 40 checks, `offline-flow` 32,
 `field-link` 35, `low-bandwidth` 19, `language-mobile-a11y` 23, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)

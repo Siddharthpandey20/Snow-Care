@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDialogFocus } from "../lib/useDialogFocus";
 import { useI18n } from "../i18n";
 import type { Scenario, SessionEdits, Urgency } from "../lib/types";
 
@@ -28,6 +29,7 @@ export default function SetupDialog({ scenario, onClose, onStart, busy }: Props)
   const villages = scenario.nodes.filter((n) => n.kind === "village");
   const [draft, setDraft] = useState({ origin: villages[0]?.id ?? "", urgency: "high" as Urgency, facility: scenario.facilities[0]?.id ?? "", deadline: 480 });
   const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialog);
 
   useEffect(() => {
     dialog.current?.querySelector<HTMLElement>("button, input, select")?.focus();

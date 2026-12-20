@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { wallTime } from "../lib/format";
-import { textSummary } from "../lib/summary";
+import { smsParts, textSummary } from "../lib/summary";
+import { useDialogFocus } from "../lib/useDialogFocus";
 import type { Recommendations, SessionView } from "../lib/types";
 
 /** The situation as plain text, for SMS or a messaging group where the console cannot be opened. */
@@ -14,6 +15,8 @@ export default function SummaryDialog({ session, recs, pending, onClose }: {
   const text = useMemo(() => textSummary(i18n, session, recs, pending, wallTime(new Date().toISOString()), short), [i18n, session, recs, pending, short]);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(box);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -32,7 +35,7 @@ export default function SummaryDialog({ session, recs, pending, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgb(15_37_55/0.45)] p-2 sm:p-6"
       role="dialog" aria-modal="true" aria-labelledby="summary-h">
-      <div className="w-full max-w-2xl border border-ink bg-white">
+      <div ref={box} className="w-full max-w-2xl border border-ink bg-white">
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <h2 id="summary-h" className="display text-xl">{t("sum.title")}</h2>
@@ -54,7 +57,7 @@ export default function SummaryDialog({ session, recs, pending, onClose }: {
             data-testid="summary-text" className="field font-mono text-[12.5px] leading-snug" />
           <div className="flex flex-wrap items-center gap-3">
             <button onClick={() => void copy()} className="btn btn-dark" data-testid="summary-copy">{t("sum.copy")}</button>
-            <span className="text-xs text-muted">{t("sum.chars", { n: text.length })}</span>
+            <span className="text-xs text-muted" data-testid="summary-size">{t("sum.chars", { n: text.length })} · {t("sum.sms", { n: smsParts(text).parts })}</span>
             <span role="status" className="text-[13px]">{copied === "ok" ? t("sum.copied") : copied === "failed" ? t("sum.copyFailed") : ""}</span>
           </div>
         </div>

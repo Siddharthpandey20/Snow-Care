@@ -3,7 +3,7 @@ import { translate, translatePlural } from "../i18n";
 import { messages } from "../i18n/messages";
 import fixtures from "./__fixtures__/recommendations.json";
 import { setFormatLang } from "./format";
-import { textSummary } from "./summary";
+import { smsParts, textSummary } from "./summary";
 import type { Recommendations, Scenario, SessionView } from "./types";
 
 const fx = fixtures as unknown as { scenarios: Record<string, Scenario>; cases: Record<string, { scenario_id: string; recs: Recommendations }> };
@@ -78,11 +78,33 @@ describe("text summary", () => {
 
   it("has a short SMS version: urgent patients only, counts for the rest, at most three waiting items", () => {
     const sms = textSummary(i18n("en"), session, first.recs, 0, "20 Dec 11:40", true);
-    expect(sms.split("\n")[0]).toBe("SnowCare · operation v4 · T+0h 00m · SIMULATED");
+    expect(sms.split("\n")[0]).toBe("SnowCare, operation v4, T+0h 00m, SIMULATED");
     expect(sms).toContain("- P-04 critical Upper hamlet U1, deadline T+7h 00m: 4 blocked roads");
     expect(sms).not.toContain("- P-03 moderate");
     expect(sms).toContain("+ 1 moderate-urgency patient cut off");
     expect(sms).toContain("RECONNECTED, ROUTE OPEN (1): P-01");
     expect(sms.length).toBeLessThan(text.length);
+    // Plain GSM characters only, so an English SMS is sent 160 characters a part, not 70.
+    expect(smsParts(sms).encoding).toBe("gsm7");
+    expect(smsParts(text).encoding).toBe("ucs2"); // the full version keeps its typography
+  });
+});
+
+describe("SMS parts", () => {
+  it("counts GSM 03.38 text at 160 per single part and 153 per part when split", () => {
+    expect(smsParts("a".repeat(160))).toEqual({ parts: 1, encoding: "gsm7" });
+    expect(smsParts("a".repeat(161))).toEqual({ parts: 2, encoding: "gsm7" });
+    expect(smsParts("a".repeat(306))).toEqual({ parts: 2, encoding: "gsm7" });
+    expect(smsParts("a".repeat(307))).toEqual({ parts: 3, encoding: "gsm7" });
+  });
+  it("counts extension characters twice", () => {
+    expect(smsParts("[".repeat(80))).toEqual({ parts: 1, encoding: "gsm7" });
+    expect(smsParts("[".repeat(81))).toEqual({ parts: 2, encoding: "gsm7" });
+  });
+  it("falls back to UCS-2 for any other character, including Devanagari and the middle dot", () => {
+    expect(smsParts("a".repeat(69) + "·")).toEqual({ parts: 1, encoding: "ucs2" });
+    expect(smsParts("a".repeat(70) + "·")).toEqual({ parts: 2, encoding: "ucs2" });
+    expect(smsParts("स".repeat(134))).toEqual({ parts: 2, encoding: "ucs2" });
+    expect(smsParts("स".repeat(135))).toEqual({ parts: 3, encoding: "ucs2" });
   });
 });

@@ -78,5 +78,29 @@ export function textSummary(
     lines.push("");
     lines.push(t("sum.footer"));
   }
-  return lines.join("\n");
+  const out = lines.join("\n");
+  // SMS: one character outside the GSM 03.38 alphabet sends the whole message as UCS-2, 70 characters per part
+  // instead of 160. Typographic characters from the console's wording are swapped for plain ones.
+  return short ? out.replace(/ · /g, ", ").replace(/→/g, "->").replace(/[–—]/g, "-").replace(/…/g, "...").replace(/[‘’]/g, "'").replace(/[“”]/g, '"') : out;
+}
+
+const GSM_BASIC = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+const GSM_EXTENSION = "^{}\\[~]|€\f";
+
+/**
+ * How many SMS parts a text needs, as phones split it: GSM 03.38 (7-bit) when every character is in that alphabet
+ * (extension characters count twice), 160 characters in one part or 153 per part when longer; otherwise UCS-2, 70
+ * in one part or 67 per part (Devanagari is always UCS-2).
+ */
+export function smsParts(text: string): { parts: number; encoding: "gsm7" | "ucs2" } {
+  let units = 0;
+  for (const ch of text) {
+    if (GSM_BASIC.includes(ch)) units += 1;
+    else if (GSM_EXTENSION.includes(ch)) units += 2;
+    else {
+      const n = text.length; // UTF-16 code units
+      return { parts: n <= 70 ? 1 : Math.ceil(n / 67), encoding: "ucs2" };
+    }
+  }
+  return { parts: units <= 160 ? 1 : Math.ceil(units / 153), encoding: "gsm7" };
 }
