@@ -19,12 +19,13 @@ account was used.**
 - **Optional sign-in:** `AuthMode=cognito` with operator and field roles enforced by the API from verified claims.
   The default stack is unchanged (`docs/AUTH.md`).
 - **Hindi:** glossary with a test that enforces it (`docs/HINDI_GLOSSARY.md`).
+- **Optimality gap measured:** exhaustive single-machine branch-and-bound; the lookahead reaches the proven optimum on 88 of 91 random instances and on `kupwara-1m` (`docs/OPTIMALITY.md`, checked in CI).
 - **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
 ## Current test status (all run locally on the final commit)
 
-`pytest` 178 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
-`build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `tsc` clean · `vitest` 61
+`pytest` 200 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` · `tsc` clean · `vitest` 61
 passed · `vite build` OK · e2e: `operator-flow` 22 checks, `offline-flow` 25, `language-mobile-a11y` 22,
 `signin-ui` 13: all PASS.
 

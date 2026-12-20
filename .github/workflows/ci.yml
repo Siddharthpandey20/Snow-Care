@@ -25,6 +25,8 @@ jobs:
         run: python scripts/build_scenarios.py --check
       - name: Landing-page results table is up to date
         run: python scripts/results_table.py --check
+      - name: Optimality-gap report is up to date (exhaustive single-machine search)
+        run: python scripts/optimality_gap.py --check
       - name: Lint
         run: ruff check backend/src backend/tests scripts --select E,F,W,I --ignore E501
       - name: Validate SAM template

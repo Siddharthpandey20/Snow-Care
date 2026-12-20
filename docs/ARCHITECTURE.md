@@ -24,6 +24,7 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | `domain/sensitivity.py` | Deterministic sensitivity analysis over 11 fixed input configurations. |
 | `domain/whatif.py` | Shift what-if: forces one first clearance, replays the rest of the shift with the SnowCare policy, and diffs every requirement's outcome against the recommended choice. |
 | `api/auth.py` | Optional sign-in: reads the caller and their `operator`/`field` role from claims API Gateway has verified, and decides which requests each role may make. Enforced only with `AUTH_MODE=cognito`. |
+| `domain/exact.py` | Exhaustive branch-and-bound over one machine's clearance orders under the planner's model and objective; measures the heuristics' optimality gap (`scripts/optimality_gap.py` → `docs/OPTIMALITY.md`). Never used for live recommendations. |
 | `stress.py` | Stress scenarios D–H, run through the real API (`docs/STRESS.md` is generated from it). |
 
 ## Key decisions

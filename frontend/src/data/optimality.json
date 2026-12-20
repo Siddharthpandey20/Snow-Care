@@ -1,0 +1,15 @@
+{
+  "generated_by": "scripts/optimality_gap.py",
+  "scored": 91,
+  "optimal": {
+    "baseline": 29,
+    "greedy": 81,
+    "lookahead": 88
+  },
+  "worst_share": {
+    "baseline": 0.0,
+    "greedy": 0.655,
+    "lookahead": 0.85
+  },
+  "kupwara_1m_snowcare_optimal": true
+}

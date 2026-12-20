@@ -1,3 +1,4 @@
+import optimality from "../data/optimality.json";
 import results from "../data/results.json";
 import { useI18n, type Key } from "../i18n";
 import TopBar from "./TopBar";
@@ -200,6 +201,23 @@ export default function Landing() {
             </table>
           </div>
           <p className="mt-4 max-w-4xl text-[12.5px] leading-relaxed text-muted">{t("land.resFoot")}</p>
+          <div className="mt-8 max-w-4xl border-l-[3px] border-ink pl-5" data-testid="optimality">
+            <h3 className="text-[15px] font-semibold text-ink">{t("land.optTitle")}</h3>
+            <p className="mt-2 text-[14px] leading-relaxed text-ink">
+              {t("land.opt", {
+                n: optimality.scored,
+                la: optimality.optimal.lookahead,
+                g: optimality.optimal.greedy,
+                b: optimality.optimal.baseline,
+                worst: `${Math.round(optimality.worst_share.lookahead * 100)}%`,
+              })}
+              {optimality.kupwara_1m_snowcare_optimal ? ` ${t("land.optK")}` : ""}
+            </p>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+              {t("land.optLimit")}{" "}
+              <a className="link" href={`${REPO}/blob/main/docs/OPTIMALITY.md`} target="_blank" rel="noreferrer">{t("land.optLink")}</a>
+            </p>
+          </div>
         </Section>
 
         {/* How it works */}
