@@ -52,7 +52,7 @@ Every line should read `PASS`, and the comparison line should read `runner=step-
 
 | Where | What to show |
 |---|---|
-| Step Functions console → state machine `ComparisonStateMachine…` → Executions → open the latest one | Parallel `RoadClassBaseline ‖ SnowCarePlanner` → `Compare`. Express executions appear under *Logs*, because logging is enabled. |
+| Step Functions console → state machine `ComparisonStateMachine…` → Executions → open the latest one | Parallel `RoadClassBaseline ‖ SnowCarePlanner ‖ GreedyReference` → `Compare`. Express executions appear under *Logs*, because logging is enabled. |
 | DynamoDB console → table → Explore items | `SESSION#…` items: `STATE`, one `EVENT#…` per decision, and one `OBS#…` per field report |
 | CloudFront | The distribution serving both the site and `/api` |
 | Lambda | The two functions. Use *Monitor* for invocations. |

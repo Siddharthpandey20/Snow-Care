@@ -11,15 +11,15 @@ This file records what road data was sought, what could be obtained, and what th
 
 **Context, Kupwara Times (20 November 2020):** "Budnumbal: the unornamented crown of Kupwara", https://www.kupwaratimes.com/budnumbal-the-unornamented-crown-of-kupwara/ (fetched 2026-12-20). The article describes Budnumbal as about **21 km from Chowkibal**, reached by a single-track PMGSY road via Manchatter and Manzpathar, with no mobile network and roughly six months of winter isolation. SnowCare uses this for context and for one length attribute only (see below). It is a news feature, not survey data.
 
-## Road-data sources attempted (2026-12-19 and 2026-12-20)
+## Road-data sources attempted (2026-12-19 and 2026-12-20, three rounds)
 
 Each source got a bounded attempt (about 30–45 minutes in total for the second round).
 
 | # | Source | Result |
 |---|---|---|
-| 1 | PMGSY GeoSadak open data, https://geosadak-pmgsy.nic.in/opendata | **Not retrievable.** First attempt: refused by the build environment's network policy. After the host was allowed, two further attempts failed at the site's side (HTTPS: `CONNECT tunnel failed, response 502`; HTTP: no response). No format, coverage or attribute inspection was possible. |
+| 1 | PMGSY GeoSadak open data, https://geosadak-pmgsy.nic.in/opendata | **Not retrievable.** First attempt: refused by the build environment's network policy. After the host was allowed, two further attempts failed at the site's side (HTTPS: `CONNECT tunnel failed, response 502`; HTTP: no response). A third attempt at 05:37 UTC on 2026-12-20 again returned 502. No format, coverage or attribute inspection was possible. |
 | 2 | DataMeet PMGSY, https://github.com/datameet/pmgsy | **Not available.** GitHub reported that the repository was not found or not accessible. |
-| 3 | OpenStreetMap (Overpass API), bbox 34.50,74.10,34.66,74.32 | **Not retrievable.** First refused by the network policy; after the host was allowed, the server reset the connection twice. |
+| 3 | OpenStreetMap (Overpass API), bbox 34.50,74.10,34.66,74.32 | **Not retrievable.** First refused by the network policy; after the host was allowed, the server reset the connection twice, and again on a third attempt at 05:37 UTC on 2026-12-20. |
 | 4 | OpenStreetMap raster tiles | Blocked in the build environment only. Tiles load normally in a user's browser and serve only as a basemap. |
 | 5 | NIC road-network MapServer (webgis1.nic.in, layer service 14) | **Not retrievable.** After the host was allowed, the TLS connection was reset mid-handshake on every attempt, including the services root. |
 | 6 | J&K State GIS portal (stategisportal.nic.in) | **Not retrievable.** No response after the host was allowed. |

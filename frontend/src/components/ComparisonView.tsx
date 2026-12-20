@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
 import { useI18n } from "../i18n";
 import { comparisonVerdict, lookaheadNote } from "../lib/explain";
 import { COLORS, num, simTime } from "../lib/format";
@@ -13,6 +13,10 @@ interface Props {
 
 const CHART_METRICS = ["restored_access", "restored_before_deadline", "time_critical_before_deadline", "still_unreachable"];
 const AXIS = { fill: "#52606d", fontSize: 11 };
+/** Category labels wrap onto two lines instead of overlapping (long Hindi labels too). */
+function WrapTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: string } }) {
+  return <Text x={x} y={(y ?? 0) + 2} width={72} textAnchor="middle" verticalAnchor="start" fill={AXIS.fill} fontSize={AXIS.fontSize}>{payload?.value ?? ""}</Text>;
+}
 const TOOLTIP = { background: "#fff", border: "1px solid #d9dee2", borderRadius: 5, fontSize: 12, color: "#13212e" };
 
 export default function ComparisonView({ comparison, runner, busy, onRun }: Props) {
@@ -101,7 +105,7 @@ function Body({ c }: { c: Comparison }) {
             <ResponsiveContainer>
               <BarChart data={bars} margin={{ top: 4, right: 4, left: -22, bottom: 0 }}>
                 <CartesianGrid stroke="#e7eaec" vertical={false} />
-                <XAxis dataKey="name" tick={AXIS} interval={0} height={30} />
+                <XAxis dataKey="name" tick={<WrapTick />} interval={0} height={38} />
                 <YAxis allowDecimals={false} tick={AXIS} />
                 <Tooltip contentStyle={TOOLTIP} cursor={{ fill: "#f4f5f2" }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />

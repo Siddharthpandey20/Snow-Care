@@ -163,6 +163,9 @@ export function sensitivityText(T: T, s: SensitivityReport, gaps: string[]): { r
   return { reason, statement };
 }
 
+/** Counts print as whole numbers, other metrics with up to two decimals. */
+const metricNum = (v: number) => num(v, Number.isInteger(v) ? 0 : Math.round(v * 10) === v * 10 ? 1 : 2);
+
 export function comparisonVerdict(T: T, c: Comparison): string {
   const { t } = T;
   const better: string[] = [];
@@ -170,7 +173,7 @@ export function comparisonVerdict(T: T, c: Comparison): string {
   for (const r of c.summary) {
     if (r.better === "neutral" || r.baseline === r.snowcare) continue;
     const good = (r.snowcare > r.baseline) === (r.better === "higher");
-    (good ? better : worse).push(`${T.tk(`metric.${r.metric}`, r.label)} (${num(r.baseline, 2)} → ${num(r.snowcare, 2)})`);
+    (good ? better : worse).push(`${T.tk(`metric.${r.metric}`, r.label)} (${metricNum(r.baseline)} → ${metricNum(r.snowcare)})`);
   }
   if (!better.length && !worse.length) return t("verdict.same");
   if (better.length && !worse.length) return t("verdict.better", { items: better.join("; ") });

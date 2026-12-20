@@ -51,7 +51,7 @@ async function serverObservations(sid) {
     await context.setOffline(true);
     await page.reload();
     await page.getByTestId("offline-banner").waitFor();
-    check(await page.getByTestId("net-status").innerText() === "● Offline", "offline indicator shown");
+    check((await page.getByTestId("net-status").innerText()).trim() === "Offline", "offline indicator shown");
     check(await page.getByRole("region", { name: "Operational road map" }).isVisible(), "map renders offline from the saved copy");
     check(await page.getByRole("button", { name: /^Approve/ }).count() === 0, "approval is not offered offline");
 
@@ -98,7 +98,7 @@ async function serverObservations(sid) {
     await flag.waitFor();
     check(true, "map flags KUP-013 for operator review");
     await flag.click();
-    await page.getByTestId("segment-condition").getByText("NEEDS REVIEW").waitFor();
+    await page.getByTestId("segment-condition").getByText("Needs review").waitFor();
     check(true, "inspector shows the condition needs review");
 
     // 8. Operator resolves the condition; recommendations recalculate.

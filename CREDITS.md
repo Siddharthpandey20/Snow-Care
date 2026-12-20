@@ -13,7 +13,9 @@ SnowCare's own code is MIT-licensed (see `LICENSE`). It depends on the following
 | [Vite](https://vitejs.dev) and @vitejs/plugin-react | Build tooling | MIT |
 | [TypeScript](https://www.typescriptlang.org) | Language | Apache-2.0 |
 | [Vitest](https://vitest.dev) | Tests | MIT |
-| [Playwright](https://playwright.dev), @types/node (development only) | Offline browser test, Node typings for the build config | Apache-2.0 / MIT |
+| [IBM Plex Sans, IBM Plex Sans Devanagari, IBM Plex Mono](https://github.com/IBM/plex) via [Fontsource](https://fontsource.org) | Typefaces for English and Hindi, bundled with the app | SIL Open Font License 1.1 (fonts), MIT (Fontsource packages) |
+| [Playwright](https://playwright.dev), @types/node (development only) | Browser tests, Node typings for the build config | Apache-2.0 / MIT |
+| [axe-core](https://github.com/dequelabs/axe-core) (development only) | Automated accessibility scan in the browser tests | MPL-2.0 |
 
 ## Backend
 

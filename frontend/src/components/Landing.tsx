@@ -1,4 +1,3 @@
-import { go } from "../App";
 import { useI18n, type Key } from "../i18n";
 import TopBar from "./TopBar";
 
@@ -38,8 +37,8 @@ export default function Landing() {
               <h1 className="mt-3 text-[32px] font-semibold leading-[1.15] tracking-tight sm:text-[40px]">{t("land.title")}</h1>
               <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-white/85">{t("land.lead")}</p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <button onClick={() => go("console")} className="btn bg-white px-5 text-navy hover:bg-white/90">{t("land.ctaConsole")}</button>
-                <button onClick={() => go("field")} className="btn btn-on-dark px-5">{t("land.ctaField")}</button>
+                <a href="#/console" className="btn bg-white px-5 text-navy no-underline hover:bg-white/90">{t("land.ctaConsole")}</a>
+                <a href="#/field" className="btn btn-on-dark px-5 no-underline">{t("land.ctaField")}</a>
               </div>
               <p className="mt-5 max-w-xl border-l-2 border-[#f2b84b] pl-3 text-[13px] leading-relaxed text-white/75">{t("land.heroDisclosure")}</p>
             </div>
@@ -110,7 +109,7 @@ export default function Landing() {
             </div>
           </div>
           <p className="mt-5 text-[13px] text-muted">
-            {t("land.limitsLink")} <a className="link" href={`${REPO}#limitations`} target="_blank" rel="noreferrer">{t("land.limitsAnchor")}</a>
+            {t("land.limitsLink")} <a className="link" href={`${REPO}#limitations-and-what-was-done-about-them`} target="_blank" rel="noreferrer">{t("land.limitsAnchor")}</a>
           </p>
         </Section>
 
@@ -122,8 +121,8 @@ export default function Landing() {
               <p className="mt-1 max-w-2xl text-white/80">{t("land.finalBody")}</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <button onClick={() => go("console")} className="btn bg-white px-5 text-navy hover:bg-white/90">{t("land.ctaConsole")}</button>
-              <button onClick={() => go("field")} className="btn btn-on-dark px-5">{t("land.ctaField")}</button>
+              <a href="#/console" className="btn bg-white px-5 text-navy no-underline hover:bg-white/90">{t("land.ctaConsole")}</a>
+              <a href="#/field" className="btn btn-on-dark px-5 no-underline">{t("land.ctaField")}</a>
             </div>
           </div>
         </section>

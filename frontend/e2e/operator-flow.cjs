@@ -110,13 +110,13 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     check(/P-01/.test(await page.getByRole("dialog").first().innerText()), "village inspector lists its medical requirement");
 
     // 7. History shows the reasons.
-    await page.getByRole("tab", { name: /Clearance history/ }).click();
+    await page.getByRole("tab", { name: /Audit history/ }).click();
     const hist = await page.locator("main").innerText();
     check(hist.includes("District engineer requests the eastern road first") && hist.includes("Avalanche risk, awaiting survey") && hist.includes("Hydraulic failure"),
       "audit history shows override, rejection and breakdown reasons");
 
-    // 8. Baseline comparison and network checks.
-    await page.getByRole("tab", { name: "Baseline comparison" }).click();
+    // 8. Strategy comparison and network checks.
+    await page.getByRole("tab", { name: "Strategy comparison" }).click();
     await page.getByRole("button", { name: /^Run|^Re-run/ }).first().click();
     await page.getByText(/simulated scenario|same medical-access outcome/).first().waitFor({ timeout: 20000 });
     check(true, "baseline comparison runs and reports a verdict");

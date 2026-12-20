@@ -116,7 +116,7 @@ html[lang="hi"] .uppercase { text-transform: none; letter-spacing: 0; }
 }
 
 /* Map attribution links must not rely on colour alone. */
-.maplibregl-ctrl-attrib a { text-decoration: underline; }
+.maplibregl-ctrl.maplibregl-ctrl-attrib a { text-decoration: underline; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
 
 .sc-marker {
