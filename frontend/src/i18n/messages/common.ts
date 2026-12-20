@@ -104,6 +104,7 @@ export default section(
     "reason.LOOKAHEAD_LOWER": "Higher immediate score, but a worse outcome over the shift",
 
     "error.network_error": "Cannot reach the SnowCare server. Check the connection and try again.",
+    "error.timeout": "The SnowCare server did not answer in time; the signal may be weak. If you were changing something, reload to check whether it was recorded before trying again.",
     "error.bad_response": "The server sent an unexpected response.",
     "error.conflict": "The operation changed since this screen was loaded (another operator or device acted). The latest state has been loaded; review it and try again.",
     "error.not_found": "Not found on the server. It may have expired or been reset.",
@@ -216,6 +217,7 @@ export default section(
     "reason.LOOKAHEAD_LOWER": "तत्काल स्कोर अधिक, पर पाली भर का परिणाम कमज़ोर",
 
     "error.network_error": "SnowCare सर्वर से संपर्क नहीं हो पा रहा। कनेक्शन जाँचें और फिर प्रयास करें।",
+    "error.timeout": "SnowCare सर्वर ने समय पर जवाब नहीं दिया; सिग्नल कमज़ोर हो सकता है। अगर आप कुछ बदल रहे थे, तो फिर से कोशिश करने से पहले पेज दोबारा लोड करके देखें कि वह दर्ज हुआ या नहीं।",
     "error.bad_response": "सर्वर से अप्रत्याशित उत्तर मिला।",
     "error.conflict": "यह स्क्रीन लोड होने के बाद ऑपरेशन बदल गया (किसी अन्य ऑपरेटर या डिवाइस ने कार्रवाई की)। नवीनतम स्थिति लोड कर दी गई है; उसे देखकर फिर प्रयास करें।",
     "error.not_found": "सर्वर पर नहीं मिला। हो सकता है यह समाप्त या रीसेट हो गया हो।",

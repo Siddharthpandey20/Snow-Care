@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { go, type Route } from "./App";
 import AssumptionsView from "./components/AssumptionsView";
 import FieldReport, { RoadsToCheck } from "./components/FieldReport";
-import MapView from "./components/MapView";
+import MapView from "./components/MapSlot";
 import { AccessTable, HistoryList, InspectCard, MachinesPanel, StatusStrip } from "./components/Panels";
 import RecommendationPanel from "./components/RecommendationPanel";
 import SetupDialog from "./components/SetupDialog";
@@ -16,6 +16,7 @@ import { ageText, simTime } from "./lib/format";
 import { currentLink, forgetLink, isLinkRefusal, linkFromLocation, markRefused, rememberLink, scrubbedHash, storedLink } from "./lib/fieldLink";
 import { wallTime } from "./lib/format";
 import { loadSnapshot, saveSnapshot, useFieldQueue, useOnline } from "./lib/useFieldQueue";
+import { useOfflineReady } from "./lib/useOfflineReady";
 import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, Selection, SensitivityReport, SessionEdits, SessionView, WhatIfReport, ScenarioSummary } from "./lib/types";
 
 const ComparisonView = lazy(() => import("./components/ComparisonView"));
@@ -26,6 +27,8 @@ type Toast = { kind: "ok" | "error"; text: string } | null;
 
 const SESSION_KEY = "snowcare.session";
 const POLL_MS = 20_000;
+const SAVED_COPY_AFTER_MS = 1_500; // field page: show this phone's saved copy if the live one takes longer
+const RETRY_SAVED_COPY_MS = 45_000;
 
 const EMPTY_METRICS: SessionView["metrics"] = {
   requirements_total: 0, initially_accessible: 0, restored_access: 0, restored_before_deadline: 0, time_critical_total: 0,
@@ -121,6 +124,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
   const [toast, setToast] = useState<Toast>(null);
   const [setupBase, setSetupBase] = useState<Scenario | null>(null);
   const [snapshotAt, setSnapshotAt] = useState<string | null>(null); // set while showing last-known state offline
+  const [loadingLive, setLoadingLive] = useState(false); // a saved copy is shown while the live operation loads
   const [fieldOpen, setFieldOpen] = useState(false);
   const [fieldSegment, setFieldSegment] = useState<string | null>(null);
   const [remoteVersion, setRemoteVersion] = useState<number | null>(null); // a newer version seen on the server
@@ -130,7 +134,10 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
   const [shareOpen, setShareOpen] = useState(false);
   const [linkEpoch, setLinkEpoch] = useState(0); // changes each time a field link's key is accepted
   const online = useOnline();
+  const readiness = useOfflineReady(online);
   const offline = !online || snapshotAt !== null;
+  const shown = useRef<SessionView | null>(null);
+  shown.current = session;
 
   const setSession = useCallback((s: SessionView) => {
     setSessionState(s);
@@ -240,7 +247,21 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     if (!quiet) setBusy(true);
     setFatal(null);
     try {
-      const s = fieldLinkView(await api.fieldSession(op, link.key));
+      const live = api.fieldSession(op, link.key);
+      // Weak signal: if the live copy is slow and this phone has its own saved copy of this operation,
+      // show that straight away (labelled as such) so the crew can start reporting.
+      if (!quiet && !shown.current) {
+        const settled = await Promise.race([live.then(() => true, () => true), new Promise<boolean>((r) => setTimeout(() => r(false), SAVED_COPY_AFTER_MS))]);
+        if (!settled) {
+          const snap = await loadSnapshot().catch(() => undefined);
+          if (snap && snap.session.id === op && !shown.current) {
+            setSessionState(snap.session);
+            setSnapshotAt(snap.savedAt);
+            setLoadingLive(true);
+          }
+        }
+      }
+      const s = fieldLinkView(await live);
       setSessionState(s);
       setSnapshotAt(null);
       void saveSnapshot(s).catch(() => undefined);
@@ -258,6 +279,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
         setFatal(e instanceof ApiError ? { code: e.code, message: e.message } : { code: "", message: e instanceof Error ? e.message : String(e) });
       }
     } finally {
+      setLoadingLive(false);
       if (!quiet) setBusy(false);
     }
   }, [showSnapshot]);
@@ -315,6 +337,17 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
       else if (snapshotAt || !session) void openSession(scenarioId);
     }
   }, [online, snapshotAt, session, scenarioId, openSession, linkOp, openFieldLink]);
+  // Showing a saved copy although the device reports a connection (the server did not answer, often a
+  // weak signal): keep trying in the background. Coming back "online" never fires in this case.
+  useEffect(() => {
+    if (!online || !snapshotAt || loadingLive || (linkOp && linkRefused)) return;
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (linkOp) void openFieldLink(linkOp, true);
+      else void openSession(scenarioId);
+    }, RETRY_SAVED_COPY_MS);
+    return () => clearInterval(id);
+  }, [online, snapshotAt, loadingLive, linkOp, linkRefused, scenarioId, openFieldLink, openSession]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), toast.kind === "error" ? 9000 : 5000);
@@ -465,9 +498,13 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     <>
       {offline && session && !(linkOp && linkRefused && online) && (
         <div role="status" data-testid="offline-banner" className="border-b border-warn-line bg-warn-soft px-4 py-2 text-sm text-[#5c3800]">
-          <b>{t("common.offline")}.</b>{" "}
+          <b>{!online ? t("common.offline") : loadingLive ? t("app.slowLoading") : t("app.noAnswer")}.</b>{" "}
           {snapshotAt === "bundled" ? t("app.offlineBundled") : snapshotAt ? t("app.offlineSnapshot", { age: ageText(snapshotAt) }) : ""}{" "}
-          {t("app.offlineExplain")}
+          {t(mode === "field" ? "app.offlineExplainField" : "app.offlineExplain")}
+          {online && !loadingLive && (
+            <button onClick={() => (linkOp ? openFieldLink(linkOp) : openSession(scenarioId))} disabled={busy}
+              className="btn btn-secondary btn-sm ml-2" data-testid="offline-retry">{t("common.retry")}</button>
+          )}
         </div>
       )}
       {stale && !offline && (
@@ -523,6 +560,13 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
             <div className="flex flex-wrap items-center justify-between gap-2 border-l-[3px] border-ink bg-subtle px-3 py-2 text-[13px]" data-testid="link-banner">
               <span>{t("link.banner", { label: linkInfo.label, time: linkInfo.expires_at ? wallTime(linkInfo.expires_at) : "—" })}</span>
             </div>
+          )}
+          {session && !linkRefused && !offline && readiness.state !== "development" && (
+            <p role="status" data-testid="offline-ready" data-state={readiness.state} data-map={readiness.map ? "yes" : "no"}
+              className={`note ${readiness.state === "ready" ? "note-ok" : "note-warn"} text-[13px]`}>
+              <b>{t(`ready.${readiness.state}` as Key)}</b>{" "}
+              {t(readiness.state === "ready" ? (readiness.map ? "ready.readyHelp" : "ready.readyNoMap") : `ready.${readiness.state}Help` as Key)}
+            </p>
           )}
           {!session && !fatal && !linkRefused && <p className="text-muted" role="status">{t("app.loadingScenario")}</p>}
           {!session && linkOp && linkRefused && (

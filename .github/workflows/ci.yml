@@ -96,6 +96,9 @@ jobs:
       - name: Field links (share with a crew, QR, withdraw, offline queue)
         working-directory: frontend
         run: node e2e/field-link.cjs http://localhost:4173
+      - name: Poor connection (download budget, map unavailable, slow and unanswered API)
+        working-directory: frontend
+        run: node e2e/low-bandwidth.cjs http://localhost:4173
       - name: Optional sign-in screens (Cognito answered by the test; enforcement is in backend/tests/test_auth.py)
         working-directory: frontend
         run: node e2e/signin-ui.cjs http://localhost:4173

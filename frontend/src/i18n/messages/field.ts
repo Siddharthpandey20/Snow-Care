@@ -3,6 +3,13 @@ import { section } from "../define";
 /** Field reporting (console panel and phone field mode). */
 export default section(
   {
+    "ready.preparing": "Getting this phone ready to work without signal…",
+    "ready.preparingHelp": "Keep this page open with signal for a moment. Reports you save now are kept on the phone either way.",
+    "ready.ready": "Ready to work without signal.",
+    "ready.readyHelp": "You can close this page and open the same link again with no signal; reports are saved on the phone and sent when signal returns.",
+    "ready.readyNoMap": "You can reopen this page with no signal. The map is still downloading; the road list works without it.",
+    "ready.unsupported": "This browser cannot keep SnowCare for use without signal.",
+    "ready.unsupportedHelp": "Keep this page open. Reports you save are still kept on the phone and sent when signal returns.",
     "field.title": "Field road report",
     "field.close": "Close field report",
     "field.operation": "Operation",
@@ -81,6 +88,13 @@ export default section(
     "check.note": "Ordered by what helps the control room most: disputed roads first, then unknown, contradicted and stale ones.",
   },
   {
+    "ready.preparing": "यह फ़ोन बिना सिग्नल के काम के लिए तैयार हो रहा है…",
+    "ready.preparingHelp": "कुछ देर सिग्नल रहते यह पेज खुला रखें। अभी सहेजी गई रिपोर्ट हर हाल में फ़ोन पर रहती हैं।",
+    "ready.ready": "बिना सिग्नल के काम के लिए तैयार।",
+    "ready.readyHelp": "आप यह पेज बंद करके बिना सिग्नल के वही लिंक फिर खोल सकते हैं; रिपोर्ट फ़ोन पर सहेजी जाती हैं और सिग्नल लौटने पर भेजी जाती हैं।",
+    "ready.readyNoMap": "आप बिना सिग्नल के यह पेज फिर खोल सकते हैं। मानचित्र अभी डाउनलोड हो रहा है; सड़क सूची उसके बिना भी काम करती है।",
+    "ready.unsupported": "यह ब्राउज़र SnowCare को बिना सिग्नल के उपयोग के लिए नहीं रख सकता।",
+    "ready.unsupportedHelp": "यह पेज खुला रखें। सहेजी गई रिपोर्ट फिर भी फ़ोन पर रहती हैं और सिग्नल लौटने पर भेजी जाती हैं।",
     "field.title": "फ़ील्ड सड़क रिपोर्ट",
     "field.close": "फ़ील्ड रिपोर्ट बंद करें",
     "field.operation": "ऑपरेशन",

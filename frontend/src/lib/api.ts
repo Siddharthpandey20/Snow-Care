@@ -4,6 +4,9 @@ import type { Comparison, ObservationPayload, Recommendations, ScenarioSummary, 
 
 export const FIELD_KEY_HEADER = "x-snowcare-field-key";
 
+/** Request time limits. API Gateway stops a request at 30 s, so waiting longer than that gains nothing. */
+export const TIMEOUT_MS = { read: 20_000, write: 30_000 };
+
 // Same-origin by default (CloudFront routes /api to API Gateway; Vite proxies it in dev).
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
@@ -28,16 +31,27 @@ async function request<T>(method: string, path: string, body?: unknown, fieldKey
     const token = await accessToken(); // null unless sign-in is configured and the user is signed in
     if (token) headers.authorization = `Bearer ${token}`;
   }
+  // A weak signal often means requests that neither succeed nor fail. Give up after a bound, so the
+  // page can fall back to its saved copy and the report queue can retry (uploads are idempotent by id).
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), method === "GET" ? TIMEOUT_MS.read : TIMEOUT_MS.write);
+  let text: string;
   try {
     resp = await fetch(`${BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
     });
+    text = await resp.text();
   } catch {
+    if (controller.signal.aborted) {
+      throw new ApiError(0, "timeout", "The SnowCare server did not answer in time. If you were changing something, reload to check whether it was recorded before trying again.");
+    }
     throw new ApiError(0, "network_error", "Cannot reach the SnowCare API. Check your connection and try again.");
+  } finally {
+    clearTimeout(timer);
   }
-  const text = await resp.text();
   let data: unknown = {};
   try {
     data = text ? JSON.parse(text) : {};

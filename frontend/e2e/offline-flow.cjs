@@ -39,6 +39,16 @@ async function serverObservations(sid) {
     await page.goto(`${BASE}/?scenario=kupwara-1m`);
     await page.getByText("Next recommended clearance").waitFor();
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    // The worker caches the core first and the map library afterwards; wait until it reports both stored.
+    const stored = await page.evaluate(() => new Promise((resolve) => {
+      const sw = navigator.serviceWorker;
+      const done = setTimeout(() => resolve(null), 20000);
+      sw.addEventListener("message", (e) => { if (e.data?.type === "snowcare-offline" && e.data.core && e.data.rest) { clearTimeout(done); resolve(e.data); } });
+      const ask = () => (sw.controller ? sw.controller.postMessage("snowcare-offline?") : setTimeout(ask, 200));
+      ask();
+      setInterval(ask, 1000);
+    }));
+    check(stored !== null, "service worker reports the core and the map library stored for offline use");
     await page.reload();
     await page.getByText("Next recommended clearance").waitFor();
     const controlled = await page.evaluate(() => Boolean(navigator.serviceWorker.controller));

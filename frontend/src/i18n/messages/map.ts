@@ -3,6 +3,10 @@ import { section } from "../define";
 export default section(
   {
     "map.region": "Operational road map",
+    "map.loading": "Loading the map…",
+    "map.unavailable": "The map could not be loaded.",
+    "map.unavailableField": "It has not been downloaded to this phone yet and there is no signal. Choose the road from the list below instead; reports work without the map.",
+    "map.unavailableConsole": "Check the connection and try again. The tables and recommendations below do not need the map.",
     "map.facility": "Medical facility",
     "map.depot": "machine depot",
     "map.unmetNeeds": "{n} unmet medical need(s)",
@@ -29,6 +33,10 @@ export default section(
   },
   {
     "map.region": "संचालन सड़क मानचित्र",
+    "map.loading": "मानचित्र लोड हो रहा है…",
+    "map.unavailable": "मानचित्र लोड नहीं हो सका।",
+    "map.unavailableField": "यह अभी इस फ़ोन पर डाउनलोड नहीं हुआ है और सिग्नल नहीं है। नीचे की सूची से सड़क चुनें; रिपोर्ट मानचित्र के बिना भी भेजी जा सकती है।",
+    "map.unavailableConsole": "कनेक्शन जाँचें और फिर से कोशिश करें। नीचे की तालिकाएँ और अनुशंसाएँ मानचित्र के बिना भी काम करती हैं।",
     "map.facility": "स्वास्थ्य केंद्र",
     "map.depot": "मशीन डिपो",
     "map.unmetNeeds": "{n} अधूरी चिकित्सा ज़रूरत",

@@ -20,7 +20,7 @@ planner on 2026-12-20.
 Before you record:
 - [ ] Say "inspired by", not "replaying". The Budnamal scenarios are schematic, and the mapped scenario is third-party mapping, not verified roads.
 - [ ] Do not say SnowCare is optimal, deployed by any department, or better than real dispatch.
-- [ ] Scan the QR code and let the field page load once online, so the service worker installs, before turning on airplane mode. The QR code encodes the URL the console is open on, so create it from the deployed CloudFront URL, not localhost. Without sign-in, mention only that the link limits what the phone shows; it is not presented as access control (`docs/AUTH.md`). The offline path is covered by `frontend/e2e/offline-flow.cjs`; rerun it if anything changed.
+- [ ] Scan the QR code and wait until the phone shows "Ready to work without signal" before turning on airplane mode. The QR code encodes the URL the console is open on, so create it from the deployed CloudFront URL, not localhost. Without sign-in, mention only that the link limits what the phone shows; it is not presented as access control (`docs/AUTH.md`). The offline path is covered by `frontend/e2e/offline-flow.cjs`; rerun it if anything changed.
 - [ ] Optional, if time allows in 0:15–0:30: click a mapped road to show its terrain profile from the Copernicus DEM ("terrain context, not used in the time estimate").
 - [ ] Run the comparison once beforehand so a Step Functions execution exists to show.
 - [ ] If time is short, cut the sensitivity and what-if segment (1:05–1:20) first, then the mapped-network segment.

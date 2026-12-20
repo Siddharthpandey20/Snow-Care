@@ -107,8 +107,20 @@ async function fileReport(phone, segment) {
     check(await phone.getByLabel("Road segment").inputValue() === "KUP-013", "choosing a nearby road fills in the form");
     check(phoneRequests.length === beforeNear, "finding nearby roads makes no network request");
 
-    // 3. A report filed offline is queued, then synced through the link route.
+    // 3. The phone says when it is safe to lose signal; then signal goes AND the page is reloaded (a crew
+    // reopening the link from the home screen out of coverage). The page, the operation and the assigned
+    // roads must still be there, from this phone's own copy, and a report filed then is queued and synced.
+    await phone.locator('[data-testid="offline-ready"][data-state="ready"]').waitFor({ timeout: 20000 });
+    check(/Ready to work without signal/.test(await phone.getByTestId("offline-ready").innerText()), "phone says it is ready to work without signal");
+    check(!(await phone.evaluate(() => performance.getEntriesByType("resource").some((e) => /maplibre/.test(e.name)))),
+      "the map library is not downloaded by the field page until the map is asked for");
     await phoneCtx.setOffline(true);
+    await phone.reload();
+    await phone.getByTestId("offline-banner").waitFor();
+    check(/saved on this phone and sent automatically/.test(await phone.getByTestId("offline-banner").innerText()),
+      "offline banner on the phone speaks to the crew (no approvals or planning)");
+    check((await phone.getByTestId("assigned-roads").locator("li .seg").allInnerTexts()).join(",") === "KUP-012,KUP-013",
+      "after an offline reload the operation and the assigned roads are still shown");
     await fileReport(phone, "KUP-013");
     await phone.getByTestId("pending-count").getByText("1 pending").waitFor();
     check((await serverObservations(sid)).length === 0, "nothing reaches the server while offline");

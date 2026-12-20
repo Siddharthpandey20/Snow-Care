@@ -14,8 +14,18 @@ Working on: field-worker and operator usability for low-connectivity use. Each i
 - Field links can carry up to 20 assigned roads, shown first on the phone. "Roads to check" is capped with
   "show all" (`frontend/src/lib/roadsToCheck.ts`).
 
-Next, in order: offline and low-bandwidth audit (field link reload offline, bundle size), then plain-language
-"why cut off" in the operator console, then a decision on terrain in the time model.
+- Offline and poor-connection audit, tested in a real browser. Found and fixed: (1) a field link reloaded with no
+  signal showed a **blank page**: the service worker stored files without an Origin header and the server answered
+  `Vary: Origin`, so lookups missed (the console test only passed because of an extra online reload); (2) the
+  precache was all-or-nothing and 1.1 MB compressed, so a crew leaving coverage soon after opening a link had
+  nothing; (3) the field page downloaded the 800 KB map library although the map is hidden; (4) API requests had
+  no time limit, so a weak signal left the page on "Loading" and the report queue stuck on "sending"; (5) a page
+  showing its saved copy while the phone still reports "online" never retried. Now: core-first precache with a
+  "Ready to work without signal" indicator, lazy map with a fallback, 20/30 s request limits, the phone's saved copy
+  shown after 1.5 s on a slow connection, background retry and a Retry button, crew-specific offline wording.
+  New `frontend/e2e/low-bandwidth.cjs` (14 checks, in CI); `field-link.cjs` now reloads offline.
+
+Next, in order: plain-language "why cut off" in the operator console, then a decision on terrain in the time model.
 
 ## Latest round (continuation)
 
@@ -57,10 +67,10 @@ Next, in order: offline and low-bandwidth audit (field link reload offline, bund
 
 ## Current test status (all run locally on the final commit)
 
-`pytest` 235 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`pytest` 237 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 69 passed · `vite build` OK · e2e: `operator-flow` 25 checks, `offline-flow` 25,
-`field-link` 23, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
+`tsc` clean · `vitest` 84 passed · `vite build` OK · e2e: `operator-flow` 25 checks, `offline-flow` 27,
+`field-link` 34, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 
