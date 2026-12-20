@@ -16,3 +16,6 @@ infra/outputs.json
 .DS_Store
 e2e-failure*.png
 .cache/
+
+# Internal documentation (kept locally)
+docs/*.md
