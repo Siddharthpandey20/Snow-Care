@@ -27,9 +27,14 @@ class NetworkValidationError(ValueError):
 
 @dataclass(frozen=True)
 class Route:
-    distance_m: float
+    distance_m: float  # time-equivalent: a partially passable segment counts as length / speed factor
     node_ids: tuple[str, ...]
     segment_ids: tuple[str, ...]
+    physical_m: float | None = None  # actual length along the route; equals distance_m without slow roads
+
+    @property
+    def length_m(self) -> float:
+        return self.distance_m if self.physical_m is None else self.physical_m
 
 
 @dataclass
@@ -48,13 +53,14 @@ EdgeCost = Callable[[RoadSegment], float | None]
 class LazyRoutes(Mapping[str, "Route"]):
     """Shortest-path results from one source; a Route object is built only when it is read."""
 
-    def __init__(self, network: RoadNetwork, paths: dict[str, list[str]], cost: EdgeCost):
-        self._network, self._paths, self._cost = network, paths, cost
+    def __init__(self, network: RoadNetwork, paths: dict[str, list[str]], cost: EdgeCost,
+                 slow: dict[str, float] | None = None):
+        self._network, self._paths, self._cost, self._slow = network, paths, cost, slow
         self._built: dict[str, Route] = {}
 
     def __getitem__(self, node: str) -> Route:
         if node not in self._built:
-            self._built[node] = self._network._route(self._paths[node], self._cost)
+            self._built[node] = self._network._route(self._paths[node], self._cost, self._slow)
         return self._built[node]
 
     def __contains__(self, node: object) -> bool:
@@ -112,10 +118,12 @@ class RoadNetwork:
                 options.append((c, key))
         return min(options)[1]
 
-    def _route(self, node_path: list[str], cost: EdgeCost) -> Route:
+    def _route(self, node_path: list[str], cost: EdgeCost, slow: dict[str, float] | None = None) -> Route:
         seg_ids = tuple(self._best_key(node_path[i], node_path[i + 1], cost) for i in range(len(node_path) - 1))
-        dist = sum(self.segments[k].effective_length_m for k in seg_ids)
-        return Route(distance_m=dist, node_ids=tuple(node_path), segment_ids=seg_ids)
+        physical = sum(self.segments[k].effective_length_m for k in seg_ids)
+        slow = slow or {}
+        dist = sum(self.segments[k].effective_length_m / slow.get(k, 1.0) for k in seg_ids)
+        return Route(distance_m=dist, node_ids=tuple(node_path), segment_ids=seg_ids, physical_m=physical)
 
     def components(self, passable: Collection[str]) -> dict[str, str]:
         """Map each node to a representative of its connected part over ``passable`` segments (union-find).
@@ -141,7 +149,10 @@ class RoadNetwork:
         return {n: find(n) for n in parent}
 
     def passable_cost(self, passable: Collection[str]) -> EdgeCost:
-        return lambda s: s.effective_length_m if s.id in passable else None
+        slow: dict[str, float] = getattr(passable, "slow", None) or {}
+        if not slow:
+            return lambda s: s.effective_length_m if s.id in passable else None
+        return lambda s: (s.effective_length_m / slow.get(s.id, 1.0)) if s.id in passable else None
 
     def shortest_route(self, source: str, target: str, passable: Collection[str]) -> Route | None:
         """Shortest route using only passable segments, or ``None`` if none exists."""
@@ -152,13 +163,13 @@ class RoadNetwork:
             path = nx.dijkstra_path(self.graph, source, target, weight=self._weight(cost))
         except nx.NetworkXNoPath:
             return None
-        return self._route(path, cost)
+        return self._route(path, cost, getattr(passable, "slow", None))
 
     def routes_from(self, source: str, passable: Collection[str]) -> Mapping[str, Route]:
         """Shortest passable routes from ``source`` to every reachable node (built on access)."""
         cost = self.passable_cost(passable)
         _, paths = nx.single_source_dijkstra(self.graph, source, weight=self._weight(cost))
-        return LazyRoutes(self, paths, cost)
+        return LazyRoutes(self, paths, cost, getattr(passable, "slow", None))
 
     def cheapest_route(self, source: str, target: str, cost: EdgeCost) -> Route | None:
         """Route minimising an arbitrary per-segment cost (``None`` = impassable)."""

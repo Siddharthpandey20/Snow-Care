@@ -114,7 +114,8 @@ def test_broken_s3_falls_back_to_bundled(aws_env, monkeypatch):
 def test_workflow_tasks_match_in_process_result():
     sc = scenarios.get("kupwara-2m")
     payload = {"scenario": sc.model_dump(mode="json")}
-    results = [handle_task({"task": "simulate", "policy": p, **payload}) for p in ("baseline", "snowcare")]
+    results = [handle_task({"task": "simulate", "role": r, **payload}) for r in ("baseline", "planner", "greedy")]
+    assert [r["policy"] for r in results] == ["baseline", "lookahead", "snowcare"]
     via_tasks = handle_task({"task": "compare", "results": results})
     direct, runner = run_comparison(sc)
     assert runner == "in-process"
@@ -127,6 +128,16 @@ def test_workflow_rejects_bad_tasks():
     r = handle_task({"task": "simulate", "policy": "baseline", "scenario": scenarios.get("kupwara-1m").model_dump(mode="json")})
     with pytest.raises(WorkflowError):
         handle_task({"task": "compare", "results": [r, r]})
+    with pytest.raises(WorkflowError):
+        handle_task({"task": "simulate", "role": "teleport", "scenario": scenarios.get("kupwara-1m").model_dump(mode="json")})
+    # In greedy planning mode the reference run is skipped (it would duplicate the planner run).
+    sc = scenarios.get("kupwara-1m")
+    greedy_sc = sc.model_copy(update={"parameters": sc.parameters.model_copy(update={"planning_mode": "greedy"})})
+    payload = {"scenario": greedy_sc.model_dump(mode="json")}
+    res = [handle_task({"task": "simulate", "role": x, **payload}) for x in ("baseline", "planner", "greedy")]
+    assert res[2] == {"role": "greedy", "skipped": True}
+    comp = handle_task({"task": "compare", "results": res})
+    assert comp["greedy"] is None and comp["snowcare"]["policy"] == "snowcare"
 
 
 class _FakeSfn:

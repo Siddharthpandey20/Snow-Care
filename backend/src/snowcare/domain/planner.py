@@ -31,6 +31,7 @@ EPS = 1e-9
 class Policy(str, Enum):
     baseline = "baseline"
     snowcare = "snowcare"
+    lookahead = "lookahead"  # SnowCare greedy with a one-decision rollout over the rest of the shift
 
 
 class RuntimeStatus(str, Enum):
@@ -39,6 +40,7 @@ class RuntimeStatus(str, Enum):
     in_progress = "in_progress"
     cleared = "cleared"
     unknown = "unknown"  # never routed over, never planned for clearance
+    restricted = "restricted"  # partially passable: routed over at reduced speed, not a clearance candidate
 
 
 class ReasonCode(str, Enum):
@@ -58,6 +60,8 @@ class ReasonCode(str, Enum):
     REJECTED = "REJECTED"
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
     MACHINE_UNAVAILABLE = "MACHINE_UNAVAILABLE"
+    LOOKAHEAD_BEST = "LOOKAHEAD_BEST"  # best whole-shift outcome among the top candidates (shift lookahead)
+    LOOKAHEAD_LOWER = "LOOKAHEAD_LOWER"  # higher immediate score, but a worse whole-shift outcome
 
 
 REASON_TEXT: dict[str, str] = {
@@ -75,10 +79,34 @@ REASON_TEXT: dict[str, str] = {
     "REJECTED": "Rejected by the operator at this decision",
     "INSUFFICIENT_DATA": "Insufficient input data",
     "MACHINE_UNAVAILABLE": "Machine unavailable",
+    "LOOKAHEAD_BEST": "Best outcome over the rest of the shift among the top candidates",
+    "LOOKAHEAD_LOWER": "Higher immediate score, but a worse outcome over the shift",
 }
 
 
-PASSABLE = {RuntimeStatus.open.value, RuntimeStatus.cleared.value}
+PASSABLE = {RuntimeStatus.open.value, RuntimeStatus.cleared.value, RuntimeStatus.restricted.value}
+
+
+class PassableSet(frozenset):
+    """Passable segment IDs, plus the speed factor of those that are only partially passable.
+
+    Routing divides a slow segment's length by its factor, so route "distances" are time-equivalent and
+    every travel-time formula stays unchanged. A union with other segments (in-progress or hypothetically
+    cleared ones) drops them from ``slow``: once cleared, a road is driven at normal speed.
+    """
+
+    slow: dict[str, float]
+
+    def __new__(cls, ids, slow: dict[str, float] | None = None):
+        obj = super().__new__(cls, ids)
+        obj.slow = {k: v for k, v in (slow or {}).items() if k in obj}
+        return obj
+
+    def __or__(self, other):  # type: ignore[override]
+        other = set(other)
+        return PassableSet(set(self) | other, {k: v for k, v in self.slow.items() if k not in other})
+
+    __ror__ = __or__
 
 
 # --------------------------------------------------------------------- state
@@ -169,6 +197,23 @@ class DataGap(BaseModel):
     reason: str
 
 
+class OptionValue(BaseModel):
+    segment_id: str
+    greedy_rank: int  # 1 = highest marginal score
+    weighted_access: float
+    time_critical_on_time: int
+    restored: int
+
+
+class Selection(BaseModel):
+    """How the first-ranked action was chosen when a shift lookahead was used."""
+
+    method: str = "lookahead"
+    greedy_top: str
+    chosen: str
+    options: list[OptionValue]
+
+
 class CandidateSet(BaseModel):
     machine_id: str
     policy: Policy
@@ -177,6 +222,7 @@ class CandidateSet(BaseModel):
     infeasible: list[InfeasibleCandidate]
     medical_benefit_available: bool = False
     data_gaps: list[DataGap] = Field(default_factory=list)
+    selection: Selection | None = None  # set when the order was decided by a shift lookahead
 
     @property
     def best(self) -> ClearanceAction | None:
@@ -190,8 +236,12 @@ class PlanState(BaseModel):
     in_progress_finish: dict[str, float] = Field(default_factory=dict)
     cleared_at: dict[str, float] = Field(default_factory=dict)
 
-    def passable(self) -> set[str]:
-        return {k for k, v in self.status.items() if v.value in PASSABLE}
+    restricted_speed_factor: float = 0.4
+
+    def passable(self) -> PassableSet:
+        ids = {k for k, v in self.status.items() if v.value in PASSABLE}
+        slow = {k: self.restricted_speed_factor for k, v in self.status.items() if v == RuntimeStatus.restricted}
+        return PassableSet(ids, slow)
 
     def in_progress(self) -> set[str]:
         return {k for k, v in self.status.items() if v == RuntimeStatus.in_progress}
@@ -232,7 +282,10 @@ def initial_state(scenario: Scenario, network: RoadNetwork) -> PlanState:
         m.id: MachineState(machine_id=m.id, node=m.depot_node, available=m.available)
         for m in sorted(scenario.machines, key=lambda m: m.id)
     }
-    state = PlanState(status=status, machines=machines, access={})
+    state = PlanState(
+        status=status, machines=machines, access={},
+        restricted_speed_factor=scenario.parameters.restricted_speed_factor,
+    )
     routes = requirement_routes(scenario, network, state.passable())
     speed = scenario.parameters.patient_travel_speed_kmh
     for req in active_requirements(scenario):
@@ -370,6 +423,13 @@ class _Context:
         est = estimate_clearance(seg, self.spec, 0.0)
         return est.setup_min + est.clear_min
 
+    def eq_len(self, seg_id: str) -> float:
+        """Time-equivalent length: a partially passable road counts as length / speed factor."""
+        seg = self.network.segments[seg_id]
+        if self.state.status[seg_id] == RuntimeStatus.restricted:
+            return seg.effective_length_m / self.state.restricted_speed_factor
+        return seg.effective_length_m
+
     def _blocked_cost(self, seg) -> float:
         est = estimate_clearance(seg, self.spec, 0.0)
         return est.setup_min + est.clear_min + travel_minutes(seg.effective_length_m, self.spec.travel_speed_kmh)
@@ -385,7 +445,7 @@ class _Context:
             def cost(seg) -> float | None:
                 st = status[seg.id]
                 if st.value in PASSABLE:
-                    return travel_minutes(seg.effective_length_m, self.spec.travel_speed_kmh)
+                    return travel_minutes(self.eq_len(seg.id), self.spec.travel_speed_kmh)
                 if st == RuntimeStatus.blocked and seg.id not in self.excluded:
                     return self._blocked_cost(seg)
                 return None
@@ -429,7 +489,7 @@ class _Context:
                     continue
                 c = sum(
                     self._blocked_cost(self.network.segments[k]) if status[k] == RuntimeStatus.blocked
-                    else travel_minutes(self.network.segments[k].effective_length_m, self.spec.travel_speed_kmh)
+                    else travel_minutes(self.eq_len(k), self.spec.travel_speed_kmh)
                     for k in r.segment_ids
                 )
                 if best is None or c < best[0]:
@@ -478,7 +538,7 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
             plan_route, blocked, access_route = plan
             remaining = [s for s in blocked if s != seg_id]
             travelled = list(plan_route.segment_ids) + (list(access_route.segment_ids) if access_route else [])
-            other_len = sum(ctx.network.segments[s].effective_length_m for s in set(travelled) if s != seg_id)
+            other_len = sum(ctx.eq_len(s) for s in set(travelled) if s != seg_id)
             extra = sum(ctx.segment_work_min(s) for s in remaining) + travel_minutes(
                 other_len, ctx.spec.travel_speed_kmh
             )
@@ -488,7 +548,12 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
             peer = ctx.peer_restore.get(req.id)
             if peer is not None and peer[0] < t_access - EPS:
                 continue  # another free machine can restore this patient sooner with a single clearance
-            patient_travel = travel_minutes(plan_route.distance_m, params.patient_travel_speed_kmh)
+            # Blocked segments on the plan are cleared by then (normal speed); restricted ones stay slow.
+            patient_eq = sum(
+                ctx.network.segments[s].effective_length_m if s in blocked else ctx.eq_len(s)
+                for s in plan_route.segment_ids
+            )
+            patient_travel = travel_minutes(patient_eq, params.patient_travel_speed_kmh)
             restores_now = False
             route_ids = list(plan_route.segment_ids)
             access_ids = [s for s in blocked if s not in plan_route.segment_ids]

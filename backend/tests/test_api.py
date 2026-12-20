@@ -143,7 +143,9 @@ def test_simulate_and_comparison(client):
     r = client.post("/api/scenarios/kupwara-1m/simulate")
     assert r.status_code == 200 and r.json()["runner"] == "in-process"
     comp = client.get("/api/scenarios/kupwara-1m/comparison").json()["comparison"]
-    assert comp["baseline"]["policy"] == "baseline" and comp["snowcare"]["policy"] == "snowcare"
+    assert comp["baseline"]["policy"] == "baseline" and comp["snowcare"]["policy"] == "lookahead"
+    assert comp["greedy"]["policy"] == "snowcare" and comp["lookahead_note"]
+    assert all("greedy" in row for row in comp["summary"])
     assert "identical inputs" in comp["disclaimer"]
 
     sid = new_session(client, "kupwara-2m")["id"]

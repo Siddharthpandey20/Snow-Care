@@ -21,7 +21,15 @@ from snowcare.domain.network import RoadNetwork
 from snowcare.domain.observations import MAX_BATCH, MAX_CLOCK_SKEW, ObservationIn, SegmentCondition, StoredObservation
 from snowcare.domain.planner import REASON_TEXT, CandidateSet, ClearanceAction, network_quality
 from snowcare.domain.sensitivity import DEFAULT_SPREAD, SensitivityError, analyse
-from snowcare.domain.session import NotFoundError, Session, SessionEdits, SessionEngine, SessionError, new_session
+from snowcare.domain.session import (
+    CURRENT_ACTOR,
+    NotFoundError,
+    Session,
+    SessionEdits,
+    SessionEngine,
+    SessionError,
+    new_session,
+)
 from snowcare.domain.simulate import Comparison
 from snowcare.domain.whatif import MAX_OPTIONS, WhatIfError, what_if
 from snowcare.store.base import CREATED, DUPLICATE, MAX_OBSERVATIONS, MemoryStore, SessionStore
@@ -80,7 +88,7 @@ class ObservationBatch(BaseModel):
 
 
 class ResolveBody(BaseModel):
-    status: Literal["open", "blocked", "unknown"]
+    status: Literal["open", "blocked", "unknown", "restricted"]
     reason: str = Field(min_length=5, max_length=500)
     state_version: int = Field(ge=0)
     snow_depth_m: float | None = Field(default=None, ge=0, le=15)
@@ -163,10 +171,37 @@ def session_view(
     }
 
 
+def actor_from_scope(scope: dict) -> tuple[str | None, bool]:
+    """Identity of the caller, only if a verified token vouches for it.
+
+    API Gateway puts the claims of a token it has verified (JWT authorizer) into the Lambda event. With no
+    authorizer configured, as in the demo stack, there is no identity and decisions are recorded as
+    unauthenticated. Request headers are never trusted for identity.
+    """
+    event = scope.get("aws.event") or {}
+    claims = (((event.get("requestContext") or {}).get("authorizer") or {}).get("jwt") or {}).get("claims") or {}
+    subject = claims.get("cognito:username") or claims.get("username") or claims.get("sub")
+    if isinstance(subject, str) and subject.strip():
+        return subject.strip()[:128], True
+    return None, False
+
+
+def freshness_info(session: Session, stored: list[StoredObservation] | None) -> dict:
+    """What the recommendation was computed from, so a client can tell when it has gone out of date."""
+    latest_obs = max((o.received_at for o in stored or []), default=None)
+    return {
+        "computed_at": utcnow().isoformat(timespec="seconds"),
+        "observations_as_of": latest_obs.isoformat(timespec="seconds") if latest_obs else None,
+        "observation_count": len(stored or []),
+    }
+
+
 def recommendations_view(
-    cands: CandidateSet | None, session: Session, limit: int, conditions: dict[str, SegmentCondition] | None = None
+    cands: CandidateSet | None, session: Session, limit: int, conditions: dict[str, SegmentCondition] | None = None,
+    stored: list[StoredObservation] | None = None,
 ) -> dict:
     conditions = conditions or {}
+    fresh = freshness_info(session, stored)
     if cands is None:
         busy = [m.machine_id for m in session.state.machines.values() if m.action_id]
         return {
@@ -178,6 +213,7 @@ def recommendations_view(
             if busy
             else "No machine is available.",
             "state_version": session.version,
+            **fresh,
         }
     best = cands.best
 
@@ -210,9 +246,11 @@ def recommendations_view(
         "infeasible": [i.model_dump(mode="json") for i in cands.infeasible],
         "medical_benefit_available": cands.medical_benefit_available,
         "data_gaps": [g.model_dump() for g in cands.data_gaps],
+        "selection": cands.selection.model_dump() if cands.selection else None,
         "reason_text": REASON_TEXT,
         "message": message,
         "state_version": session.version,
+        **fresh,
     }
 
 
@@ -226,6 +264,14 @@ def create_app() -> FastAPI:
     origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS"],
                        allow_headers=["content-type"])
+
+    @app.middleware("http")
+    async def _actor(request: Request, call_next):
+        token = CURRENT_ACTOR.set(actor_from_scope(request.scope))
+        try:
+            return await call_next(request)
+        finally:
+            CURRENT_ACTOR.reset(token)
 
     @app.exception_handler(SessionError)
     async def _session_error(_req: Request, exc: SessionError):
@@ -323,8 +369,8 @@ def create_app() -> FastAPI:
     def recommendations(session_id: str, machine_id: str | None = Query(default=None, max_length=64),
                         limit: int = Query(default=5, ge=0, le=50)):
         s, eng = load(session_id)
-        _, conds = context(s)
-        return recommendations_view(eng.recommendations(machine_id), s, limit, conds)
+        stored, conds = context(s)
+        return recommendations_view(eng.recommendations(machine_id), s, limit, conds, stored)
 
     def _mutate(session_id: str, fn):
         s, eng = load(session_id)
@@ -459,7 +505,8 @@ def create_app() -> FastAPI:
         cands = eng.recommendations(mid)
         review = obsmod.review_segments(conds, candidate_paths(cands.best)) if cands and cands.best else []
         try:
-            report = analyse(s.scenario, s.state, mid, s.rejected.get(mid, []), spread, review)
+            in_progress = {a.machine_id: a for a in s.actions if a.status == "in_progress"}
+            report = analyse(s.scenario, s.state, mid, s.rejected.get(mid, []), spread, review, in_progress)
         except SensitivityError as exc:
             raise SessionError(str(exc)) from exc
         return report.model_dump(mode="json")

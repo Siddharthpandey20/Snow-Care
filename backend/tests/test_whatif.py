@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from conftest import build, machine, node, req, seg
 
+from snowcare.domain.models import Scenario
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.planner import Policy, evaluate_candidates, initial_state
 from snowcare.domain.session import SessionEngine, new_session
@@ -27,8 +28,12 @@ def _myopic():
     )
 
 
+def _greedy(sc: Scenario) -> Scenario:
+    return sc.model_copy(update={"parameters": sc.parameters.model_copy(update={"planning_mode": "greedy"})})
+
+
 def test_whatif_exposes_greedy_myopia_without_changing_the_recommendation():
-    sc = _myopic()
+    sc = _greedy(_myopic())
     net = RoadNetwork(sc)
     st = initial_state(sc, net)
     assert evaluate_candidates(sc, net, st, "M1", Policy.snowcare).best.segment_id == "s1"
@@ -42,6 +47,7 @@ def test_whatif_exposes_greedy_myopia_without_changing_the_recommendation():
     assert [c.change for c in alt.changes if c.requirement_id == "P2"] == ["now_on_time"]
     assert alt.sequence[0]["segment_id"] == "s2" and alt.sequence[1]["segment_id"] == "s1"
     assert "greedy" in r.statement
+    assert "limited way ahead" in r.statement
     # the input state is untouched
     assert st.status["s1"].value == "blocked" and st.machines["M1"].clock_min == 0
 
@@ -76,11 +82,30 @@ def test_whatif_carries_other_machines_in_progress_work():
     assert s.state.status[top.segment_id].value == "in_progress"  # session untouched
 
 
+def test_lookahead_mode_avoids_the_greedy_trap():
+    """Default planning mode: the session recommends s2 (best over the shift) and says why."""
+    sc = _myopic()
+    s = new_session(sc)
+    eng = SessionEngine(s)
+    cands = eng.recommendations("M1")
+    assert cands.best.segment_id == "s2"
+    assert cands.selection is not None and cands.selection.greedy_top == "s1" and cands.selection.chosen == "s2"
+    by = {o.segment_id: o for o in cands.selection.options}
+    assert by["s2"].weighted_access > by["s1"].weighted_access and by["s1"].greedy_rank == 1
+    best, second = cands.feasible[0], cands.feasible[1]
+    assert (best.rank, second.rank) == (1, 2) and best.not_selected is None
+    assert "LOOKAHEAD_BEST" in best.reason_codes and "LOWER_BENEFIT" not in best.reason_codes
+    assert "LOOKAHEAD_LOWER" in second.reason_codes and "over the rest of the shift" in second.not_selected
+    r = what_if(s.scenario, eng.network, s.state, s.actions, "M1")
+    assert r.recommended_segment_id == "s2" and not r.greedy_differs
+    eng.approve("M1", "s2", s.version)  # approval follows the lookahead recommendation
+
+
 def test_whatif_on_busy_machine_is_refused():
     sc = _myopic()
     s = new_session(sc)
     eng = SessionEngine(s)
-    eng.approve("M1", "s1", s.version)
+    eng.approve("M1", eng.recommendations("M1").best.segment_id, s.version)
     with pytest.raises(WhatIfError):
         what_if(s.scenario, eng.network, s.state, s.actions, "M1")
 

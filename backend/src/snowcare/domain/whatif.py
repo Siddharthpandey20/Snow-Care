@@ -17,7 +17,7 @@ from snowcare.domain.engine import start_action
 from snowcare.domain.models import Scenario, Urgency
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.planner import ClearanceAction, PlanState, Policy, candidate_by_segment, evaluate_candidates
-from snowcare.domain.simulate import Metrics, compute_metrics, run_policy
+from snowcare.domain.simulate import Metrics, apply_lookahead, compute_metrics, run_policy, shift_value
 
 MAX_OPTIONS = 4
 
@@ -135,9 +135,7 @@ def _replay(
     return st, carried, done
 
 
-def _value(m: Metrics) -> tuple:
-    # Same objective the planner uses (urgency x deadline factor), then on-time time-critical, then restored count.
-    return (m.weighted_access_restored, m.time_critical_before_deadline, m.restored_access)
+_value = shift_value
 
 
 def what_if(
@@ -154,6 +152,10 @@ def what_if(
     if state.machines[machine_id].action_id is not None:
         raise WhatIfError(f"machine {machine_id} is busy")
     cands = evaluate_candidates(scenario, network, state, machine_id, Policy.snowcare, excluded or set())
+    if scenario.parameters.planning_mode == "lookahead":
+        # The session recommends the lookahead choice; compare against that, not the raw greedy top.
+        in_progress = {a.machine_id: a for a in actions if a.status == "in_progress"}
+        cands = apply_lookahead(scenario, network, state, cands, in_progress)
     if cands.best is None:
         raise WhatIfError(f"no feasible clearance for machine {machine_id}")
     rec = cands.best
@@ -200,8 +202,9 @@ def what_if(
         statement = (
             f"Over the rest of the shift, starting with {best.segment_id} instead of the recommended "
             f"{rec_opt.segment_id} gives more urgency-weighted access ({best.metrics.weighted_access_restored} vs "
-            f"{rec_opt.metrics.weighted_access_restored}) under these assumptions. The recommendation is a one-step "
-            f"greedy choice; consider the alternative and record a reason if you override."
+            f"{rec_opt.metrics.weighted_access_restored}) under these assumptions. The recommendation looks only a "
+            f"limited way ahead (greedy, or the best of the top few); consider the alternative and record a reason "
+            f"if you override."
         )
     else:
         statement = (

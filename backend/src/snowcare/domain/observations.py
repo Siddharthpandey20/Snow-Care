@@ -158,6 +158,8 @@ def implied_state(obs: ObservationIn) -> str:
 def planning_state(runtime_status: str) -> str:
     if runtime_status in ("open", "cleared"):
         return "passable"
+    if runtime_status == "restricted":
+        return "restricted"
     if runtime_status in ("blocked", "in_progress"):
         return "blocked"
     return "unknown"

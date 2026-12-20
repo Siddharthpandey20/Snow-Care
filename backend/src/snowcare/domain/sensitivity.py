@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from snowcare.domain.models import Scenario
 from snowcare.domain.network import RoadNetwork
-from snowcare.domain.planner import PlanState, Policy, evaluate_candidates
+from snowcare.domain.planner import ClearanceAction, PlanState, Policy, RuntimeStatus, evaluate_candidates
 
 PARAMETERS = ("snow_depth", "capacity", "travel_speed", "setup_time")
 PARAMETER_LABEL = {
@@ -71,6 +71,9 @@ class SensitivityReport(BaseModel):
     label: Robustness
     label_reason: str
     statement: str
+    unknown_roads: list[str] = Field(default_factory=list)
+    unknown_if_passable_top: str | None = None  # top choice if every unknown road turned out passable
+    unknown_changes_top: bool = False
     note: str = Field(
         default=(
             "Counts of deterministic re-runs under the listed assumption changes. "
@@ -114,6 +117,7 @@ def analyse(
     excluded: Collection[str] = (),
     spread: float = DEFAULT_SPREAD,
     review_segments: Collection[str] = (),
+    in_progress: dict[str, ClearanceAction] | None = None,
 ) -> SensitivityReport:
     """Re-rank the candidates for ``machine_id`` under every configuration.
 
@@ -123,12 +127,21 @@ def analyse(
     """
     if machine_id not in state.machines:
         raise SensitivityError(f"unknown machine {machine_id}")
+    from snowcare.domain.simulate import apply_lookahead  # local import: simulate imports planner too
+
+    def rank(sc: Scenario, st: PlanState):
+        net = RoadNetwork(sc)
+        cands = evaluate_candidates(sc, net, st, machine_id, Policy.snowcare, excluded)
+        if sc.parameters.planning_mode == "lookahead":  # rank exactly as the live recommendation does
+            cands = apply_lookahead(sc, net, st, cands, dict(in_progress or {}))
+        return cands
+
     configs = configurations(spread)
     results: list[Configuration] = []
     base_cands = None
     for name, factors in configs:
         sc = scenario if name == "base" else scaled_scenario(scenario, factors)
-        cands = evaluate_candidates(sc, RoadNetwork(sc), state.model_copy(deep=True), machine_id, Policy.snowcare, excluded)
+        cands = rank(sc, state.model_copy(deep=True))
         if name == "base":
             base_cands = cands
         best = cands.best
@@ -184,7 +197,22 @@ def analyse(
         f"Candidate {base_top} ranks first in {first_in} of {n} tested configurations."
         if base_top else f"No feasible candidate in the base case ({n} configurations executed)."
     )
+    # Missing data: would the choice change if every road of unknown condition turned out passable?
+    unknown = sorted(k for k, v in state.status.items() if v == RuntimeStatus.unknown)
+    unknown_top = None
+    if unknown and base_top is not None:
+        st = state.model_copy(deep=True)
+        for k in unknown:
+            st.status[k] = RuntimeStatus.open
+        from snowcare.domain.planner import recompute_access
+
+        recompute_access(scenario, RoadNetwork(scenario), st, st.machines[machine_id].clock_min, None)
+        alt = rank(scenario, st).best
+        unknown_top = alt.segment_id if alt else None
     return SensitivityReport(
+        unknown_roads=unknown,
+        unknown_if_passable_top=unknown_top,
+        unknown_changes_top=bool(unknown) and unknown_top != base_top,
         machine_id=machine_id,
         spread=spread,
         configurations=results,

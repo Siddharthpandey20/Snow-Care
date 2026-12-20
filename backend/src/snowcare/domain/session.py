@@ -10,6 +10,7 @@ complete the same thing twice.
 from __future__ import annotations
 
 import uuid
+from contextvars import ContextVar
 from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
@@ -29,7 +30,7 @@ from snowcare.domain.planner import (
     initial_state,
     recompute_access,
 )
-from snowcare.domain.simulate import compute_metrics
+from snowcare.domain.simulate import apply_lookahead, compute_metrics
 
 
 class SessionError(Exception):
@@ -59,7 +60,7 @@ class ReviewRequiredError(ConflictError):
 # --------------------------------------------------------------------- scenario edits
 class SegmentOverride(BaseModel):
     segment_id: str
-    status: str | None = Field(default=None, pattern="^(open|blocked|unknown)$")
+    status: str | None = Field(default=None, pattern="^(open|blocked|unknown|restricted)$")
     snow_depth_m: float | None = Field(default=None, ge=0, le=15)
 
 
@@ -123,7 +124,50 @@ def apply_edits(base: Scenario, edits: SessionEdits) -> Scenario:
     return scenario
 
 
+def edit_changes(base: Scenario, edited: Scenario) -> list[FieldChange]:
+    """Field-level differences an operator introduced when starting a session (for the audit log)."""
+    out: list[FieldChange] = []
+
+    def cmp(kind: str, a_items, b_items, fields) -> None:
+        a_by = {x.id: x for x in a_items}
+        for b in b_items:
+            a = a_by.get(b.id)
+            if a is None:
+                out.append(FieldChange(field=f"{kind} {b.id}", before=None, after="added"))
+                continue
+            for f in fields:
+                va, vb = getattr(a, f), getattr(b, f)
+                va = getattr(va, "value", va)
+                vb = getattr(vb, "value", vb)
+                if va != vb:
+                    out.append(FieldChange(field=f"{kind} {b.id} {f}", before=va, after=vb))
+
+    cmp("segment", base.segments, edited.segments, ("status", "snow_depth_m"))
+    cmp("machine", base.machines, edited.machines, ("available", "capacity_m3_per_h", "operating_time_min"))
+    cmp("requirement", base.requirements, edited.requirements, ("deadline_min", "active"))
+    if base.parameters != edited.parameters:
+        for f, vb in edited.parameters.model_dump(mode="json").items():
+            va = base.parameters.model_dump(mode="json")[f]
+            if va != vb:
+                out.append(FieldChange(field=f"parameter {f}", before=str(va), after=str(vb)))
+    return out
+
+
 # --------------------------------------------------------------------- session
+class FieldChange(BaseModel):
+    """One recorded change: which field, its value before and after the decision."""
+
+    field: str
+    before: str | float | bool | None = None
+    after: str | float | bool | None = None
+
+
+# Who is acting, set per request by the API. ``verified`` is True only when identity comes from a
+# verified token (an API Gateway JWT authorizer). Without one, events are recorded as unauthenticated:
+# SnowCare never invents an operator name.
+CURRENT_ACTOR: ContextVar[tuple[str | None, bool]] = ContextVar("snowcare_actor", default=(None, False))
+
+
 class HistoryEvent(BaseModel):
     seq: int
     type: str
@@ -134,6 +178,12 @@ class HistoryEvent(BaseModel):
     action_id: str | None = None
     reason: str | None = None
     detail: str | None = None
+    changes: list[FieldChange] = Field(default_factory=list)
+    restored: list[str] = Field(default_factory=list)
+    lost: list[str] = Field(default_factory=list)
+    actor: str | None = None
+    actor_verified: bool = False
+    state_version: int | None = None  # session version this decision produced
 
 
 class Session(BaseModel):
@@ -166,13 +216,18 @@ def new_session(base: Scenario, edits: SessionEdits | None = None) -> Session:
         state=initial_state(scenario, network),
         created_at=_now(),
     )
-    _record(s, "session_created", detail=f"from scenario {base.id}")
+    _record(s, "session_created", detail=f"from scenario {base.id}", changes=edit_changes(base, scenario), version=0)
     return s
 
 
 def _record(s: Session, kind: str, **kw) -> HistoryEvent:
     clock = min((m.clock_min for m in s.state.machines.values()), default=0.0)
-    ev = HistoryEvent(seq=len(s.history) + 1, type=kind, at=_now(), sim_time_min=round(kw.pop("sim_time_min", clock), 2), **kw)
+    actor, verified = CURRENT_ACTOR.get()
+    version = kw.pop("version", s.version + 1)
+    ev = HistoryEvent(
+        seq=len(s.history) + 1, type=kind, at=_now(), sim_time_min=round(kw.pop("sim_time_min", clock), 2),
+        actor=actor, actor_verified=verified, state_version=version, **kw,
+    )
     s.history.append(ev)
     return ev
 
@@ -201,7 +256,11 @@ class SessionEngine:
         if self.s.state.machines[mid].action_id is not None:
             raise ConflictError(f"machine {mid} is busy with {self.s.state.machines[mid].action_id}")
         excluded = set(self.s.rejected.get(mid, []))
-        return evaluate_candidates(self.s.scenario, self.network, self.s.state, mid, Policy.snowcare, excluded)
+        cands = evaluate_candidates(self.s.scenario, self.network, self.s.state, mid, Policy.snowcare, excluded)
+        if self.s.scenario.parameters.planning_mode == "lookahead":
+            in_progress = {a.machine_id: a for a in self.s.actions if a.status == "in_progress"}
+            cands = apply_lookahead(self.s.scenario, self.network, self.s.state, cands, in_progress)
+        return cands
 
     def metrics(self):
         return compute_metrics(self.s.scenario, self.s.state, self.s.actions)
@@ -236,6 +295,14 @@ class SessionEngine:
             action_id=candidate.id,
             reason=reason,
             detail=candidate.explanation,
+            changes=[
+                FieldChange(field=f"segment {candidate.segment_id} status", before="blocked", after="in_progress"),
+                FieldChange(field=f"machine {candidate.machine_id} assignment", before=None, after=candidate.id),
+                *(
+                    [FieldChange(field="recommended segment", before=recommended.segment_id, after=candidate.segment_id)]
+                    if recommended.segment_id != candidate.segment_id else []
+                ),
+            ],
         )
         self._commit()
         return candidate
@@ -290,7 +357,10 @@ class SessionEngine:
         if candidate_by_segment(cands, segment_id) is None:
             raise SessionError(f"{segment_id} is not a feasible candidate for {machine_id}")
         self.s.rejected.setdefault(machine_id, []).append(segment_id)
-        _record(self.s, "rejected", machine_id=machine_id, segment_id=segment_id, reason=reason.strip())
+        _record(
+            self.s, "rejected", machine_id=machine_id, segment_id=segment_id, reason=reason.strip(),
+            changes=[FieldChange(field=f"excluded for {machine_id}", before=None, after=segment_id)],
+        )
         self._commit()
 
     def complete(self, action_id: str, expected_version: int, actual_total_min: float | None = None) -> list[str]:
@@ -302,6 +372,7 @@ class SessionEngine:
             raise ConflictError(f"action {action_id} is already completed")
         if actual_total_min is not None and not (0 <= actual_total_min <= 2880):
             raise SessionError("actual_total_min must be between 0 and 2880")
+        estimated_total = round(action.finish_time_min - action.start_time_min, 1)
         try:
             newly = complete_action(self.s.scenario, self.network, self.s.state, action, actual_total_min)
         except TransitionError as exc:
@@ -317,6 +388,14 @@ class SessionEngine:
             segment_id=action.segment_id,
             action_id=action.id,
             detail=detail,
+            restored=list(newly),
+            changes=[
+                FieldChange(field=f"segment {action.segment_id} status", before="in_progress", after="cleared"),
+                *(
+                    [FieldChange(field="duration_min (estimated -> reported)", before=estimated_total, after=actual_total_min)]
+                    if actual_total_min is not None else []
+                ),
+            ],
         )
         self._commit()
         return newly
@@ -343,8 +422,8 @@ class SessionEngine:
         self._check_version(expected_version)
         if len(reason.strip()) < 5:
             raise SessionError("a condition decision needs a reason of at least 5 characters")
-        if status not in ("open", "blocked", "unknown"):
-            raise SessionError("status must be open, blocked or unknown")
+        if status not in ("open", "blocked", "unknown", "restricted"):
+            raise SessionError("status must be open, blocked, restricted or unknown")
         st = self.s.state
         if segment_id not in st.status:
             raise NotFoundError(f"unknown segment {segment_id}")
@@ -354,6 +433,7 @@ class SessionEngine:
         data = self.s.scenario.model_dump(mode="json")
         seg = next(x for x in data["segments"] if x["id"] == segment_id)
         sources = seg.setdefault("attribute_sources", {})
+        depth_before = seg.get("snow_depth_m")
         if snow_depth_m is not None:
             if not (0 <= snow_depth_m <= 15):
                 raise SessionError("snow_depth_m must be between 0 and 15")
@@ -386,7 +466,15 @@ class SessionEngine:
             parts.append(f"access restored: {', '.join(newly)}")
         if lost:
             parts.append(f"access lost: {', '.join(lost)}")
-        _record(self.s, "condition_resolved", segment_id=segment_id, reason=reason.strip(), detail="; ".join(parts))
+        changes = [FieldChange(field=f"segment {segment_id} status", before=current.value, after=status)]
+        if snow_depth_m is not None and snow_depth_m != depth_before:
+            changes.append(FieldChange(field=f"segment {segment_id} snow_depth_m", before=depth_before, after=snow_depth_m))
+        if observation_ids:
+            changes.append(FieldChange(field="field reports considered", before=None, after=", ".join(sorted(observation_ids))))
+        _record(
+            self.s, "condition_resolved", segment_id=segment_id, reason=reason.strip(), detail="; ".join(parts),
+            changes=changes, restored=list(newly), lost=list(lost),
+        )
         self._commit()
         return newly, lost
 
@@ -418,6 +506,10 @@ class SessionEngine:
         m.available = available
         self.s.rejected.pop(machine_id, None)
         detail = f"aborted {aborted}; segment returned to blocked" if aborted else None
+        changes = [FieldChange(field=f"machine {machine_id} available", before=not available, after=available)]
+        if aborted:
+            seg_id = next(a.segment_id for a in self.s.actions if a.id == aborted)
+            changes.append(FieldChange(field=f"segment {seg_id} status", before="in_progress", after="blocked"))
         _record(
             self.s,
             "machine_unavailable" if not available else "machine_available",
@@ -425,6 +517,7 @@ class SessionEngine:
             action_id=aborted,
             reason=reason.strip(),
             detail=detail,
+            changes=changes,
         )
         self._commit()
         return aborted

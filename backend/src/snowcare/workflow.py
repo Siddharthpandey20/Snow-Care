@@ -15,7 +15,7 @@ import os
 
 from snowcare.domain.models import Scenario
 from snowcare.domain.planner import Policy
-from snowcare.domain.simulate import Comparison, SimulationResult, build_comparison, compare, simulate
+from snowcare.domain.simulate import Comparison, SimulationResult, build_comparison, compare, planner_policy, simulate
 
 log = logging.getLogger(__name__)
 
@@ -29,14 +29,31 @@ def handle_task(event: dict) -> dict:
     task = event.get("task")
     if task == "simulate":
         scenario = Scenario.model_validate(event["scenario"])
-        return simulate(scenario, Policy(event["policy"])).model_dump(mode="json")
+        # role: baseline | planner (the scenario's planning mode) | greedy (plain greedy, for reference)
+        role = event.get("role") or {"baseline": "baseline", "snowcare": "planner"}.get(event.get("policy", ""), "")
+        if role == "baseline":
+            policy = Policy.baseline
+        elif role == "planner":
+            policy = planner_policy(scenario)
+        elif role == "greedy":
+            if planner_policy(scenario) == Policy.snowcare:
+                return {"role": "greedy", "skipped": True}  # identical to the planner run
+            policy = Policy.snowcare
+        else:
+            raise WorkflowError(f"unknown simulation role {role!r}")
+        return {"role": role, **simulate(scenario, policy).model_dump(mode="json")}
     if task == "compare":
-        results = {r["policy"]: SimulationResult.model_validate(r) for r in event["results"]}
-        if set(results) != {"baseline", "snowcare"}:
-            raise WorkflowError(f"compare needs baseline and snowcare results, got {sorted(results)}")
-        if results["baseline"].scenario_id != results["snowcare"].scenario_id:
+        by_role: dict[str, SimulationResult] = {}
+        for r in event["results"]:
+            if r.get("skipped"):
+                continue
+            role = r.get("role") or {"baseline": "baseline", "snowcare": "planner"}.get(r.get("policy", ""), "")
+            by_role[role] = SimulationResult.model_validate(r)
+        if not {"baseline", "planner"} <= set(by_role):
+            raise WorkflowError(f"compare needs baseline and planner results, got {sorted(by_role)}")
+        if len({r.scenario_id for r in by_role.values()}) != 1:
             raise WorkflowError("results come from different scenarios")
-        return build_comparison(results["baseline"], results["snowcare"]).model_dump(mode="json")
+        return build_comparison(by_role["baseline"], by_role["planner"], by_role.get("greedy")).model_dump(mode="json")
     raise WorkflowError(f"unknown task {task!r}")
 
 

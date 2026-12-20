@@ -91,10 +91,10 @@ Resources:
       DefinitionSubstitutions:
         WorkflowFunctionArn: !GetAtt WorkflowFunction.Arn
       Definition:
-        Comment: Run the road-class baseline and the SnowCare planner on identical input, then compare.
-        StartAt: RunBothPolicies
+        Comment: Run the road-class baseline, the SnowCare planner and its plain-greedy reference on identical input, then compare.
+        StartAt: RunPolicies
         States:
-          RunBothPolicies:
+          RunPolicies:
             Type: Parallel
             ResultPath: $.results
             Next: Compare
@@ -108,7 +108,7 @@ Resources:
                       FunctionName: ${WorkflowFunctionArn}
                       Payload:
                         task: simulate
-                        policy: baseline
+                        role: baseline
                         scenario.$: $.scenario
                     OutputPath: $.Payload
                     Retry:
@@ -126,7 +126,25 @@ Resources:
                       FunctionName: ${WorkflowFunctionArn}
                       Payload:
                         task: simulate
-                        policy: snowcare
+                        role: planner
+                        scenario.$: $.scenario
+                    OutputPath: $.Payload
+                    Retry:
+                      - ErrorEquals: [Lambda.ServiceException, Lambda.TooManyRequestsException, Lambda.SdkClientException]
+                        IntervalSeconds: 1
+                        MaxAttempts: 2
+                        BackoffRate: 2
+                    End: true
+              - StartAt: GreedyReference
+                States:
+                  GreedyReference:
+                    Type: Task
+                    Resource: arn:aws:states:::lambda:invoke
+                    Parameters:
+                      FunctionName: ${WorkflowFunctionArn}
+                      Payload:
+                        task: simulate
+                        role: greedy
                         scenario.$: $.scenario
                     OutputPath: $.Payload
                     Retry:

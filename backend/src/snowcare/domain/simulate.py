@@ -16,9 +16,13 @@ from snowcare.domain.models import Scenario, Urgency
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.planner import (
     AccessRecord,
+    CandidateSet,
     ClearanceAction,
+    OptionValue,
     PlanState,
     Policy,
+    ReasonCode,
+    Selection,
     active_requirements,
     evaluate_candidates,
     initial_state,
@@ -164,7 +168,10 @@ def run_policy(
 
         _, mid = deciders[0]
         excluded = {a.segment_id for a in in_progress.values()}
-        best = evaluate_candidates(scenario, network, state, mid, policy, excluded).best
+        if policy == Policy.lookahead:
+            best = rollout_choice(scenario, network, state, mid, excluded, in_progress)
+        else:
+            best = evaluate_candidates(scenario, network, state, mid, policy, excluded).best
         if best is None:
             waiting.add(mid)
             continue
@@ -177,12 +184,96 @@ def run_policy(
         raise RuntimeError("simulation did not terminate")
 
 
+ROLLOUT_OPTIONS = 4
+
+
+def shift_value(m: Metrics) -> tuple:
+    """Objective used to compare whole-shift outcomes: the planner's urgency x deadline value first,
+    then time-critical requirements on time, then the number restored."""
+    return (m.weighted_access_restored, m.time_critical_before_deadline, m.restored_access)
+
+
+def rollout_choice(
+    scenario: Scenario,
+    network: RoadNetwork,
+    state: PlanState,
+    machine_id: str,
+    excluded: set[str],
+    in_progress: dict[str, ClearanceAction],
+) -> ClearanceAction | None:
+    """One-decision rollout of the greedy policy (Bertsekas-style rollout).
+
+    The greedy candidates are ranked as usual; for the top few, the rest of the shift is replayed with
+    the greedy policy for every machine, and the first move with the best whole-shift outcome is chosen.
+    The greedy choice is always among the options and wins ties, so a rollout decision is never worse than
+    the greedy continuation from the same state under this deterministic model. It is still a heuristic:
+    only a few first moves are tried and later decisions are greedy.
+    """
+    cands = evaluate_candidates(scenario, network, state, machine_id, Policy.snowcare, excluded)
+    return apply_lookahead(scenario, network, state, cands, in_progress).best
+
+
+def apply_lookahead(
+    scenario: Scenario,
+    network: RoadNetwork,
+    state: PlanState,
+    cands: CandidateSet,
+    in_progress: dict[str, ClearanceAction],
+) -> CandidateSet:
+    """Reorder greedy candidates so the first is the best of the top few over the rest of the shift.
+
+    Only used when some candidate has medical benefit; road-class fallback order is left alone.
+    """
+    if len(cands.feasible) < 2 or not cands.medical_benefit_available:
+        return cands
+    values: list[OptionValue] = []
+    best_i, best_key = 0, None
+    for rank, cand in enumerate(cands.feasible[:ROLLOUT_OPTIONS]):
+        st = state.model_copy(deep=True)
+        carried = {mid: a.model_copy(deep=True) for mid, a in in_progress.items()}
+        first = cand.model_copy(deep=True)
+        start_action(st, first)
+        carried[first.machine_id] = first
+        run_policy(scenario, network, st, Policy.snowcare, [first], [], carried, id_prefix="RO")
+        m = compute_metrics(scenario, st, [])
+        values.append(OptionValue(
+            segment_id=cand.segment_id, greedy_rank=rank + 1, weighted_access=m.weighted_access_restored,
+            time_critical_on_time=m.time_critical_before_deadline, restored=m.restored_access,
+        ))
+        key = (shift_value(m), -rank)
+        if best_key is None or key > best_key:
+            best_i, best_key = rank, key
+    feasible = [c.model_copy(deep=True) for c in cands.feasible]
+    chosen = feasible.pop(best_i)
+    ordered = [chosen, *feasible]
+    if best_i != 0:
+        displaced = feasible[0]
+        cv, dv = values[best_i], values[0]
+        chosen.reason_codes = [c for c in chosen.reason_codes if c not in (ReasonCode.LOWER_BENEFIT, ReasonCode.TIE_BROKEN)]
+        chosen.reason_codes.append(ReasonCode.LOOKAHEAD_BEST)
+        chosen.not_selected = None
+        displaced.reason_codes = [*displaced.reason_codes, ReasonCode.LOOKAHEAD_LOWER]
+        displaced.not_selected = (
+            f"Not selected: higher immediate score ({displaced.score:.2f} vs {chosen.score:.2f}), but over the rest of the "
+            f"shift starting with {chosen.segment_id} gives more urgency-weighted access "
+            f"({cv.weighted_access} vs {dv.weighted_access})."
+        )
+    for i, c in enumerate(ordered, start=1):
+        c.rank = i
+    return cands.model_copy(update={
+        "feasible": ordered,
+        "selection": Selection(greedy_top=cands.feasible[0].segment_id, chosen=chosen.segment_id, options=values),
+    })
+
+
 class Comparison(BaseModel):
     scenario_id: str
     baseline: SimulationResult
-    snowcare: SimulationResult
+    snowcare: SimulationResult  # SnowCare as the operator uses it (the scenario's planning mode)
     summary: list[dict]
     verdict: str
+    greedy: SimulationResult | None = None  # plain greedy SnowCare, shown for reference when the mode is lookahead
+    lookahead_note: str | None = None
     disclaimer: str = (
         "Both strategies receive identical inputs: road network, blockages, machines, shift limits, "
         "clearance-time assumptions and medical requirements. Road class is a transparent proxy for "
@@ -204,10 +295,14 @@ METRIC_LABELS = [
 ]
 
 
-def build_comparison(baseline: SimulationResult, snowcare: SimulationResult) -> Comparison:
+def build_comparison(
+    baseline: SimulationResult, snowcare: SimulationResult, greedy: SimulationResult | None = None
+) -> Comparison:
     b, s = baseline.metrics.model_dump(), snowcare.metrics.model_dump()
+    g = greedy.metrics.model_dump() if greedy is not None else None
     summary = [
-        {"metric": key, "label": label, "better": better, "baseline": b[key], "snowcare": s[key]}
+        {"metric": key, "label": label, "better": better, "baseline": b[key], "snowcare": s[key],
+         **({"greedy": g[key]} if g is not None else {})}
         for key, label, better in METRIC_LABELS
     ]
     better, worse = [], []
@@ -230,9 +325,31 @@ def build_comparison(baseline: SimulationResult, snowcare: SimulationResult) -> 
             + "; ".join(worse)
             + "."
         )
-    return Comparison(scenario_id=baseline.scenario_id, baseline=baseline, snowcare=snowcare, summary=summary, verdict=verdict)
+    note = None
+    if greedy is not None:
+        sv, gv = shift_value(snowcare.metrics), shift_value(greedy.metrics)
+        if sv > gv:
+            note = (
+                f"The shift lookahead improves on plain greedy here: urgency-weighted access "
+                f"{greedy.metrics.weighted_access_restored} → {snowcare.metrics.weighted_access_restored}, "
+                f"restored {greedy.metrics.restored_access} → {snowcare.metrics.restored_access}."
+            )
+        elif sv == gv:
+            note = "The shift lookahead and plain greedy reach the same medical-access outcome here."
+        else:  # not expected (the greedy choice is always an option), reported if it ever happens
+            note = "Plain greedy reaches a better outcome than the shift lookahead here."
+    return Comparison(
+        scenario_id=baseline.scenario_id, baseline=baseline, snowcare=snowcare, summary=summary, verdict=verdict,
+        greedy=greedy, lookahead_note=note,
+    )
+
+
+def planner_policy(scenario: Scenario) -> Policy:
+    return Policy.lookahead if scenario.parameters.planning_mode == "lookahead" else Policy.snowcare
 
 
 def compare(scenario: Scenario) -> Comparison:
     network = RoadNetwork(scenario)
-    return build_comparison(simulate(scenario, Policy.baseline, network), simulate(scenario, Policy.snowcare, network))
+    planner = planner_policy(scenario)
+    greedy = simulate(scenario, Policy.snowcare, network) if planner == Policy.lookahead else None
+    return build_comparison(simulate(scenario, Policy.baseline, network), simulate(scenario, planner, network), greedy)

@@ -45,6 +45,7 @@ class SegmentStatus(str, Enum):
     blocked = "blocked"
     cleared = "cleared"
     unknown = "unknown"  # passability not known: never treated as open, never planned for clearance
+    restricted = "restricted"  # partially passable: usable at reduced speed (see restricted_speed_factor)
 
 
 class GeometryStatus(str, Enum):
@@ -224,6 +225,16 @@ class PlannerParameters(_Model):
         default_factory=lambda: [RoadClass.NH, RoadClass.SH, RoadClass.MDR, RoadClass.ODR, RoadClass.VR]
     )
     score_tie_tolerance: float = Field(default=1e-6, ge=0, le=1)
+    planning_mode: Literal["lookahead", "greedy"] = Field(
+        default="lookahead",
+        description="lookahead: the top few greedy candidates are compared over the rest of the shift; greedy: highest marginal score",
+    )
+    restricted_speed_factor: float = Field(
+        default=0.4,
+        gt=0,
+        le=1,
+        description="Share of normal speed on a partially passable road, for patient journeys and machine travel",
+    )
     observation_fresh_min: float = Field(
         default=120, gt=0, le=10080, description="Field observations up to this age (wall-clock minutes) are fresh"
     )
