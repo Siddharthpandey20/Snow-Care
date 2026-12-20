@@ -25,15 +25,17 @@ export function MachinesPanel({ session, onSelect, onAvailability, busy }: {
           const spec = sc.machines.find((s) => s.id === m.machine_id)!;
           const node = sc.nodes.find((n) => n.id === m.node);
           const share = Math.min(1, m.clock_min / spec.operating_time_min);
+          const job = m.action_id ? session.actions.find((a) => a.id === m.action_id) : undefined;
           return (
             <li key={m.machine_id} className="px-4 py-3 text-[13px]">
               <button onClick={() => onSelect({ type: "machine", id: m.machine_id })} className="w-full text-left">
                 <div className="flex items-center justify-between gap-2">
                   <span><b className="seg">{m.machine_id}</b> <span className="text-muted">{spec.name}</span></span>
                   <span className={`tag ${!m.available ? "tag-critical" : m.action_id ? "tag-info" : "tag-ok"}`}>
-                    {!m.available ? t("mach.unavailable") : m.action_id ? t("mach.working", { action: m.action_id }) : t("mach.ready")}
+                    {!m.available ? t("mach.unavailable") : m.action_id ? t("mach.working", { seg: job?.segment_id ?? m.action_id }) : t("mach.ready")}
                   </span>
                 </div>
+                {job && <div className="mt-1 text-xs text-ink">{t("mach.jobDone", { action: job.id ?? "", done: simTime(job.finish_time_min) })}</div>}
                 <div className="mt-1 text-xs text-muted">{t("mach.line", { at: node?.name ?? m.node, clock: simTime(m.clock_min), cap: num(spec.capacity_m3_per_h) })}</div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-[2px] bg-line" role="img" aria-label={t("mach.shiftUsed", { pct: pct(share) })}>
                   <div className="h-full bg-navy-2" style={{ width: pct(share) }} />
@@ -49,7 +51,7 @@ export function MachinesPanel({ session, onSelect, onAvailability, busy }: {
                     <input value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={500}
                       placeholder={m.available ? t("mach.downPlaceholder") : t("mach.upPlaceholder")} className="field mt-0.5" />
                   </label>
-                  {m.available && m.action_id && <p className="text-xs text-warn">{t("mach.abortWarning", { action: m.action_id })}</p>}
+                  {m.available && m.action_id && <p className="text-xs text-warn">{t("mach.abortWarning", { action: job ? `${job.segment_id} (${m.action_id})` : m.action_id })}</p>}
                   <div className="flex gap-2">
                     <button disabled={busy} className="btn btn-primary btn-sm">{t("common.confirm")}</button>
                     <button type="button" onClick={() => setEditing(null)} className="btn btn-ghost btn-sm">{t("common.cancel")}</button>
@@ -300,6 +302,8 @@ interface InspectProps {
   busy: boolean;
   /** The planner's candidates for the next machine, to say whether it can take the inspected road and why not. */
   recs?: Recommendations | null;
+  /** With the map off the card sits in the page flow instead of floating over the map. */
+  inline?: boolean;
 }
 
 /** Can the next machine take this road? The planner's own answer: recommended, an option, or why not. */
@@ -332,7 +336,7 @@ function SegmentReach({ segmentId, session, recs }: { segmentId: string; session
 
 const RESOLVE_STATUSES = ["open", "restricted", "blocked", "unknown"] as const;
 
-export function InspectCard({ session, selection, onClose, onReport, onResolve, readOnly, busy, recs }: InspectProps) {
+export function InspectCard({ session, selection, onClose, onReport, onResolve, readOnly, busy, recs, inline = false }: InspectProps) {
   const { t, tk } = useI18n();
   const [resolving, setResolving] = useState(false);
   const [status, setStatus] = useState<(typeof RESOLVE_STATUSES)[number]>("open");
@@ -493,7 +497,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
     if (!m || !spec) return null;
     title = `${spec.id} · ${spec.name}`;
     const rows: [string, string][] = [
-      [t("insp.availability"), m.available ? (m.action_id ? t("mach.working", { action: m.action_id }) : t("mach.ready")) : t("mach.unavailable")],
+      [t("insp.availability"), m.available ? (m.action_id ? t("mach.working", { seg: session.actions.find((a) => a.id === m.action_id)?.segment_id ?? m.action_id }) : t("mach.ready")) : t("mach.unavailable")],
       [t("insp.position"), sc.nodes.find((n) => n.id === m.node)?.name ?? m.node],
       [t("insp.depot"), sc.nodes.find((n) => n.id === spec.depot_node)?.name ?? spec.depot_node],
       [t("insp.capacity"), `${num(spec.capacity_m3_per_h)} m³/h (${t("insp.scenarioValue")})`],
@@ -509,7 +513,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
     );
   }
   return (
-    <div className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-y-auto rounded-[6px] border border-line bg-white p-3 shadow-[0_4px_16px_rgb(15_37_55/0.14)]" role="dialog" aria-label={title}>
+    <div className={`${inline ? "m-3 max-w-[36rem]" : "absolute bottom-3 left-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] shadow-[0_4px_16px_rgb(15_37_55/0.14)]"} overflow-y-auto rounded-[6px] border border-line bg-white p-3`} role="dialog" aria-label={title}>
       <div className="mb-2 flex items-start justify-between gap-2">
         <h2 className="text-sm font-semibold">{title}</h2>
         <button onClick={onClose} aria-label={t("common.close")} className="btn btn-ghost btn-sm min-h-0 px-1.5 py-0.5">×</button>

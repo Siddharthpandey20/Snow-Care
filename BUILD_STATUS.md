@@ -23,6 +23,13 @@ chrome above step 1 of the phone form with two drop-downs.
 - **Field phone:** numbered steps; snow depth and "can a machine pass" as large tap tiles; a hint saying what is
   missing before save; one-line readiness note; a crew's assigned roads come before the form.
 - **Map legend** folds on screens under 860 px tall.
+- **Map off (data saving) in the console:** no map code or tiles downloaded; everything else works and road details
+  open in the page; remembered per device; default when the browser sends Save-Data (`low-bandwidth.cjs`, 3 new
+  checks).
+- **Cut-off reasons proved on real data:** `tests/test_cutoff_invariants.py` (61 cases) re-derives every reason from
+  the network on all bundled scenarios: each cut-off patient explained exactly once, named roads have the stated
+  status, they are the only closed roads on the stated route, and opening them reconnects the patient.
+- Machines panel names the road being cleared and its estimated finish instead of an action id.
 - **Benchmarking:** winning-project pages (devpost.com, builder.aws.com) are not reachable from this environment's
   network, so products could not be inspected directly; only search summaries were read. The principles taken from
   them (one-screen status and alerts summary; clarity over volume; design for rural phones on unreliable signal)
@@ -140,10 +147,10 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 
 ## Current test status (all run locally on the final commit)
 
-`pytest` 254 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`pytest` 315 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
 `tsc` clean · `vitest` 97 passed · `vite build` OK · e2e: `operator-flow` 33 checks, `offline-flow` 32,
-`field-link` 35, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
+`field-link` 35, `low-bandwidth` 17, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 

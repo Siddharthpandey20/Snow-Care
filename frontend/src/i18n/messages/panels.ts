@@ -48,7 +48,8 @@ export default section(
 
     "mach.title": "Machines",
     "mach.unavailable": "Unavailable",
-    "mach.working": "Working {action}",
+    "mach.working": "Clearing {seg}",
+    "mach.jobDone": "Job {action}, estimated done {done}",
     "mach.ready": "Ready",
     "mach.line": "At {at} · clock {clock} · {cap} m³/h",
     "mach.shiftUsed": "shift used {pct}",
@@ -235,7 +236,8 @@ export default section(
 
     "mach.title": "मशीनें",
     "mach.unavailable": "अनुपलब्ध",
-    "mach.working": "{action} पर काम जारी",
+    "mach.working": "{seg} की सफ़ाई जारी",
+    "mach.jobDone": "कार्य {action}, अनुमानित पूर्ण {done}",
     "mach.ready": "तैयार",
     "mach.line": "स्थान {at} · घड़ी {clock} · {cap} घन मी./घंटा",
     "mach.shiftUsed": "पाली का {pct} उपयोग",

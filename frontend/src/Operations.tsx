@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { go, type Route } from "./App";
 import AssumptionsView from "./components/AssumptionsView";
 import FieldReport, { RoadsToCheck } from "./components/FieldReport";
-import MapView from "./components/MapSlot";
+import MapView, { useMapOff } from "./components/MapSlot";
 import { AccessTable, HistoryList, InspectCard, MachinesPanel } from "./components/Panels";
 import SituationBoard, { type Attention } from "./components/SituationBoard";
 import RecommendationPanel from "./components/RecommendationPanel";
@@ -120,6 +120,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
   const [selection, setSelection] = useState<Selection>(null);
   const [tab, setTab] = useState<Tab>("access");
   const [drawer, setDrawer] = useState(true);
+  const mapOff = useMapOff();
   const [busy, setBusy] = useState(false);
   const [fatal, setFatal] = useState<{ code: string; message: string } | null>(null);
   const [toast, setToast] = useState<Toast>(null);
@@ -684,12 +685,12 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
         <main id="main" tabIndex={-1} className="grid flex-1 grid-cols-1 outline-none lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_468px]">
           <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col">
             <div className="order-1 min-w-0 shrink-0"><SituationBoard session={session} pending={queue.counts.pending} offline={offline} recs={recs} onGo={goTo} /></div>
-            <div className="relative order-2 h-[58vh] min-h-[340px] min-w-0 bg-[#e9e8e3] lg:h-auto lg:min-h-[260px] lg:flex-1">
-              <MapView session={session} recommendation={rec} selection={selection} onSelect={onMapSelect} />
+            <div className={`relative order-2 min-w-0 bg-[#e9e8e3] ${mapOff.off ? "shrink-0 lg:max-h-[50%] lg:overflow-y-auto" : "h-[58vh] min-h-[340px] lg:h-auto lg:min-h-[260px] lg:flex-1"}`}>
+              <MapView session={session} recommendation={rec} selection={selection} onSelect={onMapSelect} mapOff={mapOff} />
               <InspectCard session={session} selection={selection} onClose={() => setSelection(null)} onReport={openField}
-                onResolve={resolve} readOnly={offline} busy={busy} recs={recs} />
+                onResolve={resolve} readOnly={offline} busy={busy} recs={recs} inline={mapOff.off} />
             </div>
-            <section aria-label={t("tab.label")} className={`order-4 flex min-w-0 flex-col border-t border-line-strong bg-surface ${drawer ? "lg:h-[40%] lg:shrink-0" : ""}`}>
+            <section aria-label={t("tab.label")} className={`order-4 flex min-w-0 flex-col border-t border-line-strong bg-surface ${drawer ? (mapOff.off ? "lg:min-h-0 lg:flex-1" : "lg:h-[40%] lg:shrink-0") : ""}`}>
               <div className="flex items-stretch border-b border-line bg-subtle">
                 <div role="tablist" aria-label={t("tab.label")} className="flex min-w-0 flex-1 overflow-x-auto text-[13px]">
                   {tabs.map(([k, label]) => (

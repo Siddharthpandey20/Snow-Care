@@ -13,7 +13,8 @@
  * seconds, labelled as such, and replaced when the live copy arrives -> the server never answers: after the
  * time limit the page says so (not "offline"), keeps the saved copy, and recovers on retry -> a report saved
  * while the server does not answer is kept and sent once -> the console without its map still shows the
- * recommendation. Exits non-zero on the first failed check.
+ * recommendation -> with the browser's Save-Data on, the console opens with the map off and downloads no map
+ * code; "Load map" fetches it; "Map off" is remembered after a reload. Exits non-zero on the first failed check.
  */
 const { chromium, devices } = require("playwright");
 
@@ -124,6 +125,30 @@ async function post(path, body) {
     await op.getByText("Next recommended clearance").waitFor();
     await op.getByTestId("map-unavailable").waitFor();
     check(/do not need the map/.test(await op.getByTestId("map-unavailable").innerText()), "console explains a missing map; the recommendation is still shown");
+
+    // 6. Map switched off to save data: no map code is downloaded, the console still works, and the choice holds.
+    const saveCtx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: "block" });
+    await saveCtx.addInitScript(() => Object.defineProperty(Navigator.prototype, "connection", { get: () => ({ saveData: true }) }));
+    const sv = await saveCtx.newPage();
+    sv.on("pageerror", (e) => errors.push(`save-data console: ${e.message}`));
+    const mapFetches = [];
+    sv.on("request", (r) => { if (/\/assets\/(MapView|maplibre)-/.test(r.url())) mapFetches.push(r.url()); });
+    await sv.goto(`${BASE}/?scenario=kupwara-1m#/console`);
+    await sv.locator("[data-approve]").waitFor({ timeout: 30000 });
+    await sv.getByTestId("map-off").waitFor();
+    await sv.waitForLoadState("networkidle");
+    check(mapFetches.length === 0 && /asks to save data/.test(await sv.getByTestId("map-off").innerText()),
+      `with Save-Data the console opens without downloading the map (${mapFetches.length} map requests) and says why`);
+    await sv.getByTestId("map-load").click();
+    await sv.getByRole("region", { name: /map/i }).first().waitFor({ timeout: 30000 });
+    check(mapFetches.length > 0, "Load map downloads it on request");
+    await sv.getByTestId("map-turn-off").click();
+    await sv.getByTestId("map-off").waitFor();
+    await sv.reload();
+    await sv.locator("[data-approve]").waitFor({ timeout: 30000 });
+    check(await sv.getByTestId("map-off").count() === 1 && !/asks to save data/.test(await sv.getByTestId("map-off").innerText()),
+      "turning the map off is remembered on this device after a reload");
+    await saveCtx.close();
 
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("LOW BANDWIDTH: PASS");
