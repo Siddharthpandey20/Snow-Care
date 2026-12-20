@@ -54,6 +54,9 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     const b0 = r0.beneficiaries.find((b) => ach.includes(`(${b.requirement_id},`));
     check(b0 && ach.includes(start.scenario.facilities.find((f) => f.id === b0.facility_id).name)
       && /(before|after) the T\+\d+h \d\dm deadline/.test(ach), `recommendation says whom it reconnects and when (${ach.slice(0, 80)}…)`);
+    const lateOthers = r0.beneficiaries.filter((b) => !b.meets_deadline).length - (b0 && !b0.meets_deadline ? 1 : 0);
+    check(lateOthers === 0 ? !/only after their deadline/.test(ach) : ach.includes(`Of these, ${lateOthers} only after their deadline`),
+      `the sentence leads with a patient reached in time when there is one, and still counts the late ones (${lateOthers})`);
 
     // The text summary for SMS: cut-off count and each cut-off patient from the API, the next decision, simulated label.
     await page.getByTestId("summary-open").click();

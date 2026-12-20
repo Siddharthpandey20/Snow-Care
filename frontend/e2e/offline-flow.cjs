@@ -137,6 +137,10 @@ async function serverObservations(sid) {
     const tags = await page.getByTestId("hazard-tags").innerText();
     check(/Snow drift/.test(tags) && /Ice/.test(tags) && /track cleared by villagers/.test(await page.getByTestId("segment-condition").innerText()),
       "operator sees the crew's hazards and note on the road");
+    check(await page.getByTestId("road-details").evaluate((d) => !d.open)
+      && await page.getByRole("button", { name: "Set condition (operator)…" }).evaluate((b) =>
+        !!(b.compareDocumentPosition(document.querySelector("[data-testid=road-details]")) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      "with reports to decide, the road panel leads with them and the decision; road attributes are folded away below");
 
     // 8. Operator resolves the condition; recommendations recalculate.
     await page.getByRole("button", { name: "Set condition (operator)…" }).click();

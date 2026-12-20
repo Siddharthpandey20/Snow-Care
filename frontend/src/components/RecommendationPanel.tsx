@@ -37,12 +37,16 @@ const URGENCY_RANK: Record<string, number> = { critical: 0, high: 1, moderate: 2
 /** One sentence: what approving this clearance achieves for patients, in plain words. */
 function Achieves({ rec, nodeName, facName }: { rec: ClearanceAction; nodeName: (id: string) => string; facName: (id: string) => string }) {
   const { t, tn, tk } = useI18n();
+  // Lead with the patient this clearance helps most clearly: reconnected now, most urgent, and, among equally
+  // urgent patients, one it can still get to care before the deadline (a late one is listed below and flagged).
   const bs = [...rec.beneficiaries].sort((a, b) =>
-    Number(b.restores_now) - Number(a.restores_now) || URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || a.deadline_min - b.deadline_min);
+    Number(b.restores_now) - Number(a.restores_now) || URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency]
+    || Number(b.meets_deadline) - Number(a.meets_deadline) || a.deadline_min - b.deadline_min);
   if (bs.length === 0) return <p className="mt-3 text-[15px] leading-snug text-ink" data-testid="achieves">{t("ach.none")}</p>;
   const b = bs[0];
   const who = { village: nodeName(b.origin_node), id: b.requirement_id, urgency: tk(`urgency.${b.urgency}`, b.urgency).toLowerCase(), facility: facName(b.facility_id) };
   const steps = b.remaining_clearances.length;
+  const lateOthers = bs.slice(1).filter((x) => !x.meets_deadline).length;
   return (
     <p className="mt-3 text-[15px] leading-snug text-ink" data-testid="achieves">
       {b.restores_now ? t("ach.reconnects", who) : tn("ach.firstOf", steps + 1, who)}{" "}
@@ -50,6 +54,7 @@ function Achieves({ rec, nodeName, facName }: { rec: ClearanceAction; nodeName: 
         {t(b.meets_deadline ? "ach.onTime" : "ach.late", { arrive: simTime(b.est_arrival_min), deadline: simTime(b.deadline_min) })}
       </span>
       {bs.length > 1 && <span className="text-muted"> {tn("ach.more", bs.length - 1)}</span>}
+      {lateOthers > 0 && <span className="text-critical" data-testid="achieves-late"> {t("ach.othersLate", { n: lateOthers })}</span>}
     </p>
   );
 }

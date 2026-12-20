@@ -3,7 +3,38 @@
 Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). **Nothing has been deployed, and no AWS
 account was used.**
 
-## This round: usability for operators and field crews (pushed, tested)
+## Final sprint: field status, sync edge cases, decisions first (pushed, tested)
+
+Inspected in a real browser first (phone 393 and 320 px, desktop 1440 px, English and Hindi). Each item below was
+reproduced, fixed and covered by an e2e check.
+
+- **One large report status on the phone.** After Save, the form gives way to a receipt that follows the report:
+  saved on this phone → sent → control room has it. Otherwise it shows not sent (link not valid) or refused, with
+  what to do. It ends with "Report another road" or "Same road again". Before, the form stayed filled and asked
+  for step 2, which read as if nothing had been saved. Sent and received are one event: the phone counts a report
+  as sent only when the server confirms it.
+- **Double tap on Save filed two reports** (reproduced: "2 pending"; each save gets a new id, so the server's
+  idempotency could not catch it). Save now stays locked until the cleared form is shown.
+- **A report saved during an upload stayed "Waiting to send"** until something else triggered a send (reproduced on
+  a slow link: still pending after 9 s online). It is now sent as soon as that upload ends.
+- **No answer from the server:** the report says the last try got no answer and that it is retried at least once
+  a minute while the page is open, instead of "in a moment".
+- **Road panel leads with the decision.** "Decide on field reports for KUP-013" used to open seven rows of road
+  attributes, with the reports and "Set condition" below the map's fold. The order is now status, reports and
+  actions, then machine reach. Attributes and sources are folded into "Road details and data sources" when
+  reports exist.
+- **Recommendation sentence:** among equally urgent patients it now leads with one reached before the deadline. It
+  adds "Of these, N only after their deadline", so a late patient is not hidden. Planner unchanged.
+- **Situation board:** the age beside the field-report count was the operation's last change ("0 · just now").
+  It is now the newest report's.
+- **Less text:**
+  - "Roads to check" gives each reason once, as a heading.
+  - No "0 pending 0 sent" before the first report.
+  - "Send now" appears only when it can send.
+  - Shorter footers.
+  - Error messages say what to do next (reload, retry, correct values), in both languages.
+
+## Previous round: usability for operators and field crews (pushed, tested)
 
 Audited in a real browser (desktop 1440 and 1100 px, phone 360 px, English and Hindi) before changing anything.
 Found: ten equal figures across the top of the console, the recommendation repeating its facts three times with the
@@ -62,7 +93,7 @@ chrome above step 1 of the phone form with two drop-downs.
 - Not done (judged lower value than the risk this close to the deadline): loading Hindi messages on demand (the
   shared bundle is 173 kB, 63 kB gzipped).
 
-## Previous round: field-worker and low-connectivity work
+## Earlier round: field-worker and low-connectivity work
 
 Working on: field-worker and operator usability for low-connectivity use. Each item below is pushed and tested.
 
@@ -170,12 +201,12 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 - **Optimality gap measured:** exhaustive single-machine branch-and-bound; the lookahead reaches the proven optimum on 88 of 91 random instances and on `kupwara-1m` (`docs/OPTIMALITY.md`, checked in CI).
 - **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
-## Current test status (all run locally on `95e155a`, 2026-12-20 ~12:35 UTC; smoke test against the local stack PASS)
+## Current test status (all run locally on `69f4eed`, 2026-12-20 ~13:25 UTC; smoke test against the local stack PASS)
 
-`pytest` 320 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`pytest` 320 passed · `ruff` (CI rules) clean · `cfn-lint` clean ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 107 passed · `vite build` OK · e2e: `operator-flow` 40 checks, `offline-flow` 32,
-`field-link` 35, `low-bandwidth` 19, `language-mobile-a11y` 23, `signin-ui` 13: all PASS.
+`tsc` clean · `vitest` 107 passed · `vite build` OK · e2e: `operator-flow` 42 checks, `offline-flow` 35,
+`field-link` 39, `low-bandwidth` 20, `language-mobile-a11y` 23, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 

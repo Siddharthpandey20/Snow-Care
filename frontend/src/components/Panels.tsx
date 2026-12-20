@@ -368,23 +368,14 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
     const Row = ({ k, v, source }: { k: string; v: React.ReactNode; source?: string }) => (
       <tr><th scope="row" className="py-1 pr-2 text-left font-normal text-muted">{k}</th><td className="py-1">{v}</td><td className="py-1 pl-2 text-right text-[11px] text-faint">{source}</td></tr>
     );
+    // What needs deciding comes first: status, field reports and the operator's actions; then whether the
+    // machine can reach the road; the road's attributes and their sources last (closed when reports exist).
     body = (
       <div className="space-y-3">
-        <table className="w-full text-xs">
-          <tbody className="divide-y divide-line">
-            <Row k={t("insp.status")} v={<StatusTag s={st} />} source={src("status")} />
-            <Row k={t("insp.roadClass")} v={s.road_class} source={src("road_class")} />
-            <Row k={t("insp.width")} v={`${s.width_m} m`} source={src("width_m")} />
-            <Row k={t("insp.depth")} v={`${s.snow_depth_m ?? 0} m`} source={src("snow_depth_m")} />
-            <Row k={t("insp.length")} v={km(L)} source={s.length_m || s.attribute_sources?.length_m ? src("length_m") : t("insp.fromLine")} />
-            <Row k={t("insp.volume")} v={s.snow_depth_m ? `${num(Math.round(L * s.width_m * s.snow_depth_m))} m³` : "—"} />
-            <Row k={t("insp.geometry")} v={tk(`src.${s.geometry_status ?? "synthetic"}`)}
-              source={s.geometry_status === "reconstructed" ? t("insp.geomReconstructed") : s.geometry_status === "verified" ? t("insp.geomVerified") : s.geometry_status === "mapped" ? t("insp.geomMapped") : t("insp.geomSynthetic")} />
-          </tbody>
-        </table>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-muted">{t("insp.status")}</span> <StatusTag s={st} /> <span className="text-[11px] text-faint">{src("status")}</span>
+        </div>
         {st === "restricted" && <p className="note note-warn text-xs">{t("insp.restrictedNote", { pct: Math.round(factor * 100) })}</p>}
-        <SegmentReach segmentId={s.id} session={session} recs={recs} />
-        {s.terrain && <TerrainBlock terrain={s.terrain} lengthM={L} />}
         {cond && (
           <div className="rounded-[5px] border border-line bg-subtle p-2.5 text-xs" data-testid="segment-condition">
             <div className="flex flex-wrap items-center gap-2">
@@ -451,6 +442,22 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
             <button disabled={busy} className="btn btn-primary btn-sm">{t("insp.confirmCondition")}</button>
           </form>
         )}
+        <SegmentReach segmentId={s.id} session={session} recs={recs} />
+        {s.terrain && <TerrainBlock terrain={s.terrain} lengthM={L} />}
+        <details open={!cond} className="text-xs" data-testid="road-details">
+          <summary className="cursor-pointer font-medium text-ink">{t("insp.details")}</summary>
+          <table className="w-full text-xs">
+            <tbody className="divide-y divide-line">
+              <Row k={t("insp.roadClass")} v={s.road_class} source={src("road_class")} />
+              <Row k={t("insp.width")} v={`${s.width_m} m`} source={src("width_m")} />
+              <Row k={t("insp.depth")} v={`${s.snow_depth_m ?? 0} m`} source={src("snow_depth_m")} />
+              <Row k={t("insp.length")} v={km(L)} source={s.length_m || s.attribute_sources?.length_m ? src("length_m") : t("insp.fromLine")} />
+              <Row k={t("insp.volume")} v={s.snow_depth_m ? `${num(Math.round(L * s.width_m * s.snow_depth_m))} m³` : "—"} />
+              <Row k={t("insp.geometry")} v={tk(`src.${s.geometry_status ?? "synthetic"}`)}
+                source={s.geometry_status === "reconstructed" ? t("insp.geomReconstructed") : s.geometry_status === "verified" ? t("insp.geomVerified") : s.geometry_status === "mapped" ? t("insp.geomMapped") : t("insp.geomSynthetic")} />
+            </tbody>
+          </table>
+        </details>
       </div>
     );
   } else if (selection.type === "route") {
