@@ -364,14 +364,18 @@ export default function RecommendationPanel(p: Props) {
                         <span className="text-muted">→ {facName(b.facility_id)}</span>
                         <button onClick={() => p.onShowRoute(b, rec)} className="link ml-auto text-xs" aria-label={t("rec.showRouteFor", { id: b.requirement_id })}>{t("common.route")}</button>
                       </div>
-                      <div className="mt-0.5 text-muted">
+                      {/* The verdict first; how the route opens, smaller, below. */}
+                      <div className="mt-0.5">
+                        {b.meets_deadline ? <b className="text-ok">{t("rec.beforeDeadline")}</b> : <b className="text-critical">{t("rec.afterDeadline")}</b>}
+                        <span className="text-muted"> · {t("rec.arrival", { arrive: simTime(b.est_arrival_min), deadline: simTime(b.deadline_min) })}</span>
+                        {b.only_restoring_option && <span className="text-warn"> · {t("rec.onlyOption")}</span>}
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted">
                         {b.restores_now ? <span className="font-medium text-ok">{t("rec.routeRestored")}</span>
                           : b.access_clearances && b.access_clearances.includes(rec.segment_id)
                             ? <span title={t("rec.machineAccessTitle")}>{t("rec.machineAccessThen", { ids: b.remaining_clearances.join(", ") })}</span>
                             : <span>{tn("rec.stepOne", b.remaining_clearances.length, { ids: b.remaining_clearances.join(", ") })}</span>}
-                        {" · "}{t("rec.arrival", { travel: duration(b.patient_travel_min), arrive: simTime(b.est_arrival_min), deadline: simTime(b.deadline_min) })}{" "}
-                        {b.meets_deadline ? <b className="text-ok">{t("rec.beforeDeadline")}</b> : <b className="text-critical">{t("rec.afterDeadline")}</b>}
-                        {b.only_restoring_option && <span className="text-warn"> · {t("rec.onlyOption")}</span>}
+                        {" · "}{t("rec.patientTravel", { travel: duration(b.patient_travel_min) })}
                       </div>
                     </li>
                   ))}

@@ -708,7 +708,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
               <InspectCard session={session} selection={selection} onClose={() => setSelection(null)} onReport={openField}
                 onResolve={resolve} readOnly={offline} busy={busy} recs={recs} inline={mapOff.off} />
             </div>
-            <section aria-label={t("tab.label")} className={`order-4 flex min-w-0 flex-col border-t border-line-strong bg-surface ${drawer ? (mapOff.off ? "lg:min-h-0 lg:flex-1" : "lg:h-[40%] lg:shrink-0") : ""}`}>
+            <section aria-label={t("tab.label")} className={`order-4 flex min-w-0 flex-col border-t border-line-strong bg-surface ${drawer ? (mapOff.off ? "lg:min-h-0 lg:flex-1" : "lg:h-[40%] lg:shrink-0 [@media(min-width:1024px)_and_(max-height:900px)]:h-[30%]") : ""}`}>
               <div className="flex items-stretch border-b border-line bg-subtle">
                 <div role="tablist" aria-label={t("tab.label")} className="flex min-w-0 flex-1 overflow-x-auto text-[13px]">
                   {tabs.map(([k, label]) => (

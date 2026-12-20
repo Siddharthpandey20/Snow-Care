@@ -171,7 +171,7 @@ All infrastructure is defined in one AWS SAM template ([`infra/template.yaml`](i
 
 ```bash
 make setup                     # Python venv + npm install
-make test                      # 254 backend tests + scenario check + frontend typecheck and 90 unit tests
+make test                      # 321 backend tests + scenario check + frontend typecheck and 108 unit tests
 make api                       # terminal 1: API on :8000 (in-memory store, in-process comparison)
 make web                       # terminal 2: web app on http://localhost:5173
 python3 scripts/smoke.py http://localhost:8000
@@ -189,11 +189,11 @@ Browser tests against the real API, also run in CI:
 ```bash
 make api                                   # terminal 1
 (cd frontend && npx vite build && npx vite preview --port 4173)   # terminal 2
-node frontend/e2e/offline-flow.cjs         # 35 checks
+node frontend/e2e/offline-flow.cjs         # 36 checks
 node frontend/e2e/operator-flow.cjs        # 43 checks
 node frontend/e2e/field-link.cjs           # 39 checks
 node frontend/e2e/low-bandwidth.cjs        # 20 checks
-node frontend/e2e/language-mobile-a11y.cjs # 25 checks
+node frontend/e2e/language-mobile-a11y.cjs # 26 checks
 node frontend/e2e/signin-ui.cjs            # 13 checks
 ```
 

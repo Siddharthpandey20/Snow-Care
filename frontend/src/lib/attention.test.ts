@@ -49,6 +49,14 @@ describe("attention items", () => {
     expect(items[4].target).toBeUndefined();
   });
 
+  it("counts further hazard roads in the right number", () => {
+    const hz = (id: string) => cond(id, { latest: { hazards: ["ice"] } as never });
+    const two = attentionItems(i18n, session({ conditions: { "KUP-005": hz("KUP-005"), "KUP-011": hz("KUP-011") } }), first.recs, 0);
+    expect(two.find((x) => x.key === "hazard")!.text).toBe("Hazard on KUP-005: Ice (+1 more road)");
+    const three = attentionItems(i18n, session({ conditions: { "KUP-005": hz("KUP-005"), "KUP-011": hz("KUP-011"), "KUP-012": hz("KUP-012") } }), first.recs, 0);
+    expect(three.find((x) => x.key === "hazard")!.text).toBe("Hazard on KUP-005: Ice (+2 more roads)");
+  });
+
   it("names patients with no road at all, from the network check", () => {
     const items = attentionItems(i18n, session({ network_quality: { unservable_requirements: ["P-07"] } as never }), first.recs, 0);
     expect(items[0]).toMatchObject({ key: "unservable", tone: "critical" });
@@ -83,10 +91,10 @@ describe("attention items", () => {
     const machines = [{ machine_id: "M-01", available: true, clock_min: 0 }] as never;
     const items = attentionItems(i18n, session({ access, cutoff, machines }), first.recs, 0);
     expect(items.map((x) => x.key)).toEqual(["late", "check", "next"]);
-    expect(items[0].text).toBe("P-04 (critical/high): too much clearing to reach before the deadline with one machine");
+    expect(items[0].text).toBe("P-04 (critical): too much clearing to reach before the deadline with one machine");
     expect(items[1]).toMatchObject({ text: "P-07 can only be reached over unchecked roads: send a crew to KUP-018", target: { segment: "KUP-018" } });
     // Later in the shift the same work no longer fits.
     const later = attentionItems(i18n, session({ access, cutoff, machines: [{ machine_id: "M-01", available: true, clock_min: 300 }] as never }), first.recs, 0);
-    expect(later[0].text.startsWith("P-04, P-05")).toBe(true);
+    expect(later[0].text.startsWith("P-04 (critical), P-05 (")).toBe(true);
   });
 });

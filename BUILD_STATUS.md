@@ -3,6 +3,21 @@
 Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). **Nothing has been deployed, and no AWS
 account was used.**
 
+## Takeover pass, 20 Dec ~13:45–14:30 UTC (pushed, tested)
+
+Recovered the branch at `7e1d311` (local was behind; fast-forwarded, nothing lost). Completed the regression the
+previous agent had started: all six e2e suites PASS on `7e1d311`, pytest 321, vitest 107. Then inspected the rendered
+product (1366×768, 1100×800, phone 360 px, English and Hindi, offline and online receipts, hazards + disputed report
+in the console) and fixed:
+
+- **Explanation and opening sentence disagreed again.** The opener now leads with an equally urgent patient reached
+  in time (P-01), while the explanation still sorted by deadline (P-04). Both now use urgency, then on-time first,
+  then deadline (planner wording and the client's English/Hindi composition together; fixtures regenerated).
+- **Medical-access impact rows:** verdict first ("before deadline · arrives … · deadline …"), route steps and patient
+  travel on a smaller line, instead of one run-on line ending in the verdict.
+- **"Needs you":** each patient's own urgency ("P-04 (critical)") instead of "(critical/high)"; "+1 more road" no
+  longer reads "+1 more roads" (unit test).
+
 ## Final sprint: field status, sync edge cases, decisions first (pushed, tested)
 
 Inspected in a real browser first (phone 393 and 320 px, desktop 1440 px, English and Hindi). Each item below was
@@ -22,7 +37,10 @@ reproduced, fixed and covered by an e2e check.
 - **Road panel leads with the decision.** "Decide on field reports for KUP-013" used to open seven rows of road
   attributes, with the reports and "Set condition" below the map's fold. The order is now status, reports and
   actions, then machine reach. Attributes and sources are folded into "Road details and data sources" when
-  reports exist.
+  reports exist. Its "Report condition" and "Set condition" buttons stay in view at the card's bottom edge on a
+  short map (1100×800 laptop), and opening "Set condition" brings its form into view.
+- **Map space on laptops:** on screens up to 900 px tall the patient-table drawer opens at 30% rather than 40%. The
+  map grows from 218/248/286 px to 284/315/366 px at 1100×800, 1366×768 and 1440×900, with Approve still in view.
 - **Recommendation sentence:** among equally urgent patients it now leads with one reached before the deadline. It
   adds "Of these, N only after their deadline", so a late patient is not hidden. Planner unchanged.
 - **304s were defeated by report ages:** `age_min` was rounded to 0.1 min, so any view containing a field report
@@ -206,12 +224,12 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 - **Optimality gap measured:** exhaustive single-machine branch-and-bound; the lookahead reaches the proven optimum on 88 of 91 random instances and on `kupwara-1m` (`docs/OPTIMALITY.md`, checked in CI).
 - **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
-## Current test status (all run locally on `9d89d99`, 2026-12-20 ~13:35 UTC; smoke test against the local stack PASS)
+## Current test status (all run locally on `4ae14bf`, 2026-12-20 ~14:20 UTC)
 
 `pytest` 321 passed · `ruff` (CI rules) clean · `cfn-lint` clean ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 107 passed · `vite build` OK · e2e: `operator-flow` 43 checks, `offline-flow` 35,
-`field-link` 39, `low-bandwidth` 20, `language-mobile-a11y` 25, `signin-ui` 13: all PASS.
+`tsc` clean · `vitest` 108 passed · `vite build` OK · e2e: `operator-flow` 43 checks, `offline-flow` 36,
+`field-link` 39, `low-bandwidth` 20, `language-mobile-a11y` 26, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 

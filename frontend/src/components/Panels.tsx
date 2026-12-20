@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { ageMinutesText, ageText, clockTime, duration, km, num, pct, simTime } from "../lib/format";
 import { infeasibleText } from "../lib/explain";
@@ -342,6 +342,9 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
   const [status, setStatus] = useState<(typeof RESOLVE_STATUSES)[number]>("open");
   const [depth, setDepth] = useState("");
   const [reason, setReason] = useState("");
+  // Opening "Set condition" in a short card on the map: bring the form into view once, not on every keystroke.
+  const resolveForm = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (resolving) resolveForm.current?.scrollIntoView({ block: "nearest" }); }, [resolving]);
   useEffect(() => {
     if (!selection) return;
     // Escape closes the card, unless a modal dialog is open: then Escape belongs to the modal.
@@ -405,7 +408,8 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
             <p className="mt-1 text-[11px] text-muted">{t("insp.reportsOnRecord", { n: cond.observations })}</p>
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
+        {/* On the map the card scrolls when the map is short: the actions stay in view at its bottom edge. */}
+        <div className={`flex flex-wrap gap-2 ${inline ? "" : "sticky -bottom-3 z-[1] -mx-3 border-t border-line bg-white px-3 py-2"}`} data-testid="road-actions">
           <button onClick={() => onReport(s.id)} className="btn btn-secondary btn-sm">{t("insp.reportCondition")}</button>
           {!readOnly && st !== "in_progress" && (
             <button onClick={() => { setResolving(!resolving); setStatus(cond?.latest?.implied === "blocked" ? "blocked" : cond?.latest?.implied === "restricted" ? "restricted" : "open"); }}
@@ -413,7 +417,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
           )}
         </div>
         {resolving && !readOnly && (
-          <form className="space-y-2.5 rounded-[5px] border border-line p-2.5 text-xs" onSubmit={(e) => {
+          <form ref={resolveForm} className="space-y-2.5 rounded-[5px] border border-line p-2.5 text-xs" onSubmit={(e) => {
             e.preventDefault();
             onResolve(s.id, { status, reason, snow_depth_m: depth ? Number(depth) : undefined, observation_ids: openIds });
             setResolving(false); setReason(""); setDepth("");

@@ -141,6 +141,12 @@ async function serverObservations(sid) {
       && await page.getByRole("button", { name: "Set condition (operator)…" }).evaluate((b) =>
         !!(b.compareDocumentPosition(document.querySelector("[data-testid=road-details]")) & Node.DOCUMENT_POSITION_FOLLOWING)),
       "with reports to decide, the road panel leads with them and the decision; road attributes are folded away below");
+    {
+      const card = await page.getByRole("dialog", { name: /KUP-013/ }).boundingBox();
+      const acts = await page.getByTestId("road-actions").boundingBox();
+      check(card && acts && acts.y >= card.y - 1 && acts.y + acts.height <= card.y + card.height + 1,
+        "the road panel's actions are in view without scrolling the panel");
+    }
 
     // 8. Operator resolves the condition; recommendations recalculate.
     await page.getByRole("button", { name: "Set condition (operator)…" }).click();

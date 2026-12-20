@@ -64,6 +64,13 @@ async function axe(page) {
     await page.getByRole("link", { name: "Open the operations console" }).first().click();
     await page.getByText("Next recommended clearance").waitFor();
     check(page.url().endsWith("#/console"), "landing call to action opens the console");
+    {
+      // On a 1440x900 laptop the map gets the space (the patient table is one scroll or tab away) and Approve is in view.
+      await page.getByRole("button", { name: /^Approve/ }).waitFor();
+      const map = await page.locator(".maplibregl-canvas").first().boundingBox();
+      const ap = await page.getByRole("button", { name: /^Approve/ }).boundingBox();
+      check(map && map.height >= 340 && ap && ap.y + ap.height <= 900, `laptop console: map ${map ? Math.round(map.height) : "?"} px tall, Approve in view`);
+    }
     r = await axe(page);
     check(r.bad.length === 0, `axe: no serious/critical violations in the English console (${r.total} minor)`);
     await page.getByRole("tab", { name: "Machine timeline" }).click();

@@ -51,9 +51,10 @@ export function explainCandidate(T: T, sc: Scenario, c: ClearanceAction): string
     parts.push(txt);
   }
   const gate = later.filter((b) => b.access_clearances?.length);
-  // Most urgent first, then earliest deadline: the same patient the recommendation's opening sentence names.
+  // Most urgent, then reached before the deadline, then earliest deadline: the opening sentence's order.
   const steps = later.filter((b) => !b.access_clearances?.length)
-    .sort((a, b) => (URGENCY_ORDER[a.urgency] ?? 9) - (URGENCY_ORDER[b.urgency] ?? 9) || a.deadline_min - b.deadline_min);
+    .sort((a, b) => (URGENCY_ORDER[a.urgency] ?? 9) - (URGENCY_ORDER[b.urgency] ?? 9)
+      || Number(b.meets_deadline) - Number(a.meets_deadline) || a.deadline_min - b.deadline_min);
   if (steps.length) {
     parts.push(t("explain.firstStep", {
       ids: steps.map((b) => `${b.requirement_id} ${tn("explain.moreClearances", b.remaining_clearances.length)}`).join(", "),

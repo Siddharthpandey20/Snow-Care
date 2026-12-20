@@ -36,7 +36,9 @@ export function attentionItems(i18n: Pick<T, "t" | "tn">, session: SessionView, 
   const urgentLate = session.access
     .filter((a) => !a.accessible && a.urgency !== "moderate")
     .filter((a) => { const c = cut[a.requirement_id]; return c?.kind === "blocked" && c.work_min != null && c.work_min > a.deadline_min - now; })
-    .map((a) => a.requirement_id).sort();
+    .sort((a, b) => a.requirement_id.localeCompare(b.requirement_id))
+    // Each with its own urgency ("P-04 (critical)"), not a shared "critical/high".
+    .map((a) => `${a.requirement_id} (${t(a.urgency === "critical" ? "urgency.critical" : "urgency.high").toLocaleLowerCase()})`);
   if (urgentLate.length) out.push({ key: "late", tone: "critical", text: tn("sit.late", urgentLate.length, { ids: list(urgentLate) }), target: { place: "access" } });
   const checkOnly = Object.values(cut).filter((c) => c.kind === "unknown" && c.unknown.length).sort((a, b) => a.requirement_id.localeCompare(b.requirement_id));
   if (checkOnly.length) {
@@ -53,7 +55,7 @@ export function attentionItems(i18n: Pick<T, "t" | "tn">, session: SessionView, 
     const what = h.latest!.hazards!.map((x) => t(`hazard.${x}`)).join(", ");
     out.push({
       key: "hazard", tone: "warn",
-      text: hazards.length > 1 ? t("sit.hazards", { id: h.segment_id, what, n: hazards.length - 1 }) : t("sit.hazard", { id: h.segment_id, what }),
+      text: hazards.length > 1 ? tn("sit.hazards", hazards.length - 1, { id: h.segment_id, what }) : t("sit.hazard", { id: h.segment_id, what }),
       target: { segment: h.segment_id },
     });
   }

@@ -951,9 +951,10 @@ def explain(c: ClearanceAction, network: RoadNetwork, scenario: Scenario) -> str
             txt += f"; it is the only feasible single clearance that restores {', '.join(sole)}"
         parts.append(txt)
     gate = [b for b in later if b.access_clearances]
-    # Most urgent first, then earliest deadline: the patient the console's opening sentence names comes first.
+    # Most urgent first, then those reached before their deadline, then earliest deadline: the same order as the
+    # console's opening sentence, so both name the same patient first.
     route_steps = sorted((b for b in later if not b.access_clearances),
-                         key=lambda b: (_URGENCY_ORDER.get(b.urgency, 9), b.deadline_min))
+                         key=lambda b: (_URGENCY_ORDER.get(b.urgency, 9), not b.meets_deadline, b.deadline_min))
     if route_steps:
         ids = ", ".join(
             f"{b.requirement_id} (+{len(b.remaining_clearances)} more clearance{'s' if len(b.remaining_clearances) != 1 else ''})"
