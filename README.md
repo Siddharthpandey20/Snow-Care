@@ -46,6 +46,7 @@ A control room needs answers to six questions:
 - **Shows the terrain of each mapped road.** On `kupwara-mapped`, the inspect card shows each road's elevation profile, climb and steepest grade from the Copernicus DEM GLO-30 on AWS Open Data, flagging grades of 10 % or more. It is a 30 m surface model, so this is terrain context: it is not used in the clearance-time estimate, and the card says so ([`docs/DATA.md`](docs/DATA.md#terrain-on-the-mapped-roads-copernicus-dem-glo-30-2026-12-20)).
 - **Speaks the operator's language.** Every screen, form, status, error, confirmation and explanation is available in English and Hindi, and the choice is remembered on the device. Explanations are composed in the browser from the planner's structured output, and a test checks that the English text is identical to the planner's own wording, so the Hindi text describes the same computation. Road and place names stay as entered.
 - **Treats reports as evidence, not commands.** Each segment shows fresh, aging or stale reports and a confidence. Conflicting or contradicting reports flag the segment and block approval of any plan that depends on it until an operator sets the condition with a reason. Unknown stays unknown.
+- **Says why each patient is cut off.** "Cut off by 11 blocked roads, about 10.3 h of clearing; more than the time left before the deadline for one machine." Or: reachable only over unchecked roads, so send a field crew; or an unknown road worth checking first because it could avoid clearing.
 - **Explains and stress-tests itself.** Reason codes, why each alternative lost, the patient route opened (with its bottleneck), the confidence of the inputs on that route, and a sensitivity check: "KUP-004 ranks first in 8 of 11 tested configurations; snow depth has the largest effect."
 - **Shows the consequences of a choice.** "Compare choices" replays the rest of the shift for the recommendation and its top alternatives and lists, per patient, who gains or loses access and who becomes late. If a different first move does better over the whole shift, it says so: the planner is greedy and the tool does not hide that.
 - **Checks the network.** Disconnected pieces, isolated places, possible duplicate segments and requirements that have no route to their facility even with every road cleared are reported, so a data error is not mistaken for a planning result.
@@ -183,7 +184,7 @@ Browser tests against the real API, also run in CI:
 make api                                   # terminal 1
 (cd frontend && npx vite build && npx vite preview --port 4173)   # terminal 2
 node frontend/e2e/offline-flow.cjs         # 27 checks
-node frontend/e2e/operator-flow.cjs        # 25 checks
+node frontend/e2e/operator-flow.cjs        # 30 checks
 node frontend/e2e/field-link.cjs           # 34 checks
 node frontend/e2e/low-bandwidth.cjs        # 14 checks
 node frontend/e2e/language-mobile-a11y.cjs # 22 checks

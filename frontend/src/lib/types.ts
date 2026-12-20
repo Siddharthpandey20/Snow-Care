@@ -159,6 +159,21 @@ export interface AccessView {
   journey_type: string;
 }
 
+/** Why a patient has no passable route now, and what would reconnect them (backend domain/cutoff.py). */
+export interface CutOff {
+  requirement_id: string;
+  kind: "blocked" | "being_cleared" | "unknown" | "no_road";
+  blocked: string[];
+  no_depth: string[];
+  work_min: number | null;
+  being_cleared: string[];
+  opens_at_min: number | null;
+  unknown: string[];
+  unknown_shortcut: string[];
+  shortcut_work_min: number | null;
+  route_segment_ids: string[];
+}
+
 export interface Beneficiary {
   requirement_id: string;
   urgency: Urgency;
@@ -275,6 +290,8 @@ export interface SessionView {
   segment_status: Record<string, RuntimeStatus>;
   machines: MachineState[];
   access: AccessView[];
+  /** Operators only; absent in a field link view. */
+  cutoff?: Record<string, CutOff>;
   actions: ClearanceAction[];
   rejected: Record<string, string[]>;
   metrics: Metrics;
@@ -489,7 +506,7 @@ export interface SessionEdits {
 
 export type Selection =
   | { type: "segment"; id: string }
-  | { type: "route"; requirementId: string; segments: string[]; origin: string; facility: string; bottleneck: string[] }
+  | { type: "route"; requirementId: string; segments: string[]; origin: string; facility: string; bottleneck: string[]; cutoff?: boolean }
   | { type: "node"; id: string }
   | { type: "machine"; id: string }
   | null;

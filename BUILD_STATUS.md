@@ -25,7 +25,17 @@ Working on: field-worker and operator usability for low-connectivity use. Each i
   shown after 1.5 s on a slow connection, background retry and a Retry button, crew-specific offline wording.
   New `frontend/e2e/low-bandwidth.cjs` (14 checks, in CI); `field-link.cjs` now reloads offline.
 
-Next, in order: plain-language "why cut off" in the operator console, then a decision on terrain in the time model.
+- Operator console says why each patient is cut off and what would reconnect them (`backend/src/snowcare/domain/cutoff.py`,
+  `CutOffText` in `Panels.tsx`): blocked roads with clearing work, being cleared with expected time, only over
+  unchecked roads (field check needed), no road at all, unknown roads worth checking first, and a warning when the
+  clearing alone exceeds the time to the deadline for one machine. On the mapped scenario this shows P-04
+  (Critical, T+5h) needs ~10 h of clearing: no clearance order reaches it on time with one machine.
+
+- Recommendation opens with what it achieves ("First of 4 roads that reconnect Manzgam (P-02, high) to Sub-District
+  Hospital Kralpora. Estimated arrival T+4h 13m, before the T+9h deadline."); the lookahead note is in plain words
+  with its numbers secondary; reason markers are ✓ / – instead of checkbox-like squares.
+
+Next, in order: a decision on terrain in the time model, then refresh screenshots and docs for the new screens.
 
 ## Latest round (continuation)
 
@@ -67,9 +77,9 @@ Next, in order: plain-language "why cut off" in the operator console, then a dec
 
 ## Current test status (all run locally on the final commit)
 
-`pytest` 237 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`pytest` 249 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 84 passed · `vite build` OK · e2e: `operator-flow` 25 checks, `offline-flow` 27,
+`tsc` clean · `vitest` 84 passed · `vite build` OK · e2e: `operator-flow` 30 checks, `offline-flow` 27,
 `field-link` 34, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)

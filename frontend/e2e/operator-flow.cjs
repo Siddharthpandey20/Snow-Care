@@ -32,6 +32,27 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     await page.getByText("Next recommended clearance").waitFor();
     const sid = await page.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
 
+    // 0. Each cut-off patient says why, and what would reconnect them, in plain words.
+    const start = await get(`/api/sessions/${sid}`);
+    const cutIds = start.access.filter((a) => !a.accessible).map((a) => a.requirement_id);
+    check(/patients have no passable road/.test(await page.getByTestId("cutoff-summary").innerText()), "patient table opens with a plain-language summary of who is cut off");
+    check(await page.getByTestId("cutoff").count() === cutIds.length, `every cut-off patient has a reason (${cutIds.length})`);
+    const p01 = start.cutoff["P-01"];
+    const p01Row = page.locator("tr").filter({ has: page.getByRole("cell", { name: "P-01", exact: true }) });
+    check(new RegExp(`Cut off by ${p01.blocked.length} blocked roads`).test(await p01Row.innerText()), "the reason counts the blocked roads on the least-work route");
+    await p01Row.getByRole("button", { name: "Show roads to clear" }).click();
+    const reconnect = page.getByRole("dialog").filter({ hasText: "What would reconnect P-01" });
+    await reconnect.waitFor();
+    check((await reconnect.innerText()).includes(`Blocked roads to clear: ${p01.blocked.join(", ")}`), "roads to clear named in order from the village");
+    await page.keyboard.press("Escape");
+
+    // The recommendation opens with what it achieves, in plain words, matching the planner's own figures.
+    const r0 = (await get(`/api/sessions/${sid}/recommendations`)).recommendation;
+    const ach = await page.getByTestId("achieves").innerText();
+    const b0 = r0.beneficiaries.find((b) => ach.includes(`(${b.requirement_id},`));
+    check(b0 && ach.includes(start.scenario.facilities.find((f) => f.id === b0.facility_id).name)
+      && /(before|after) the T\+\d+h \d\dm deadline/.test(ach), `recommendation says whom it reconnects and when (${ach.slice(0, 80)}…)`);
+
     // 1. Override the recommendation with a reason.
     let recs = await get(`/api/sessions/${sid}/recommendations`);
     const top = recs.recommendation.segment_id;

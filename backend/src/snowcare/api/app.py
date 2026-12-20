@@ -19,6 +19,7 @@ from snowcare import scenarios
 from snowcare.api import auth as authmod
 from snowcare.domain import observations as obsmod
 from snowcare.domain import sharing
+from snowcare.domain.cutoff import cutoff_reasons
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.observations import MAX_BATCH, MAX_CLOCK_SKEW, ObservationIn, SegmentCondition, StoredObservation
 from snowcare.domain.planner import REASON_TEXT, CandidateSet, ClearanceAction, network_quality
@@ -160,6 +161,8 @@ def session_view(
              "journey_type": reqs[rec.requirement_id].journey_type.value}
             for rec in st.access.values()
         ],
+        # Why each patient without a passable route is cut off and what would reconnect them (operators only).
+        "cutoff": {k: v.model_dump() for k, v in cutoff_reasons(session.scenario, engine.network, st).items()},
         "actions": [a.model_dump(mode="json") for a in session.actions],
         "rejected": session.rejected,
         "metrics": engine.metrics().model_dump(),

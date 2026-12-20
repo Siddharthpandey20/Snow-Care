@@ -28,6 +28,28 @@ interface Props {
 const POSITIVE = new Set(["RESTORES_ROUTE", "BEFORE_DEADLINE", "HIGHEST_BENEFIT", "ADVANCES_RESTORATION", "LOWEST_COST", "LOOKAHEAD_BEST"]);
 const WARN = new Set(["stale", "conflicting", "contradicted", "unknown", "reported_unknown"]);
 
+const URGENCY_RANK: Record<string, number> = { critical: 0, high: 1, moderate: 2 };
+
+/** One sentence: what approving this clearance achieves for patients, in plain words. */
+function Achieves({ rec, nodeName, facName }: { rec: ClearanceAction; nodeName: (id: string) => string; facName: (id: string) => string }) {
+  const { t, tn, tk } = useI18n();
+  const bs = [...rec.beneficiaries].sort((a, b) =>
+    Number(b.restores_now) - Number(a.restores_now) || URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || a.deadline_min - b.deadline_min);
+  if (bs.length === 0) return <p className="mt-3 text-[15px] leading-snug text-ink" data-testid="achieves">{t("ach.none")}</p>;
+  const b = bs[0];
+  const who = { village: nodeName(b.origin_node), id: b.requirement_id, urgency: tk(`urgency.${b.urgency}`, b.urgency).toLowerCase(), facility: facName(b.facility_id) };
+  const steps = b.remaining_clearances.length;
+  return (
+    <p className="mt-3 text-[15px] leading-snug text-ink" data-testid="achieves">
+      {b.restores_now ? t("ach.reconnects", who) : tn("ach.firstOf", steps + 1, who)}{" "}
+      <span className={b.meets_deadline ? "text-ok" : "text-critical"}>
+        {t(b.meets_deadline ? "ach.onTime" : "ach.late", { arrive: simTime(b.est_arrival_min), deadline: simTime(b.deadline_min) })}
+      </span>
+      {bs.length > 1 && <span className="text-muted"> {tn("ach.more", bs.length - 1)}</span>}
+    </p>
+  );
+}
+
 function ReasonList({ codes }: { codes?: string[] }) {
   const { t, tk } = useI18n();
   if (!codes?.length) return null;
@@ -35,7 +57,7 @@ function ReasonList({ codes }: { codes?: string[] }) {
     <ul className="mt-1.5 space-y-0.5 text-[13px]" aria-label={t("rec.reasonCodes")}>
       {codes.map((c) => (
         <li key={c} data-code={c} className="flex gap-2">
-          <span aria-hidden className={`mt-[4px] inline-block h-3 w-3 shrink-0 rounded-[2px] border ${POSITIVE.has(c) ? "border-accent bg-accent" : "border-line-strong bg-white"}`} />
+          <span aria-hidden className={`w-3 shrink-0 text-center font-bold ${POSITIVE.has(c) ? "text-accent-strong" : "text-faint"}`}>{POSITIVE.has(c) ? "✓" : "–"}</span>
           <span className={POSITIVE.has(c) ? "text-ink" : "text-muted"}>{tk(`reason.${c}`, c)}</span>
         </li>
       ))}
@@ -189,11 +211,15 @@ export default function RecommendationPanel(p: Props) {
                 </button>
               </div>
 
+              <Achieves rec={rec} nodeName={nodeName} facName={facName} />
+
               {swapped && (
-                <p className="note note-info mt-3" data-testid="lookahead-note">
-                  {t("rec.lookaheadSwap", { greedy: sel!.greedy_top, n: sel!.options.length })}{" "}
-                  <span className="seg">{sel!.options.map((o) => `${o.segment_id}: ${o.weighted_access}`).join(" · ")}</span>
-                </p>
+                <div className="note note-info mt-3" data-testid="lookahead-note">
+                  <p>{t("rec.lookaheadSwap", { greedy: sel!.greedy_top, n: sel!.options.length })}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {t("rec.lookaheadScores")} <span className="seg">{sel!.options.map((o) => `${o.segment_id}: ${o.weighted_access}`).join(" · ")}</span>
+                  </p>
+                </div>
               )}
 
               <p className="mt-3 text-[13px] text-muted">

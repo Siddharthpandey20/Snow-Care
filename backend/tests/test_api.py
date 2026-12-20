@@ -173,3 +173,20 @@ def test_multi_machine_assignments_do_not_overlap(client):
     assert all(c["segment_id"] != r1["recommendation"]["segment_id"] for c in r2["alternatives"])
     busy = client.get(f"/api/sessions/{sid}/recommendations?machine_id=M-01")
     assert busy.status_code == 409
+
+
+@pytest.mark.parametrize("scenario", ["kupwara-1m", "kupwara-mapped"])
+def test_session_view_explains_every_cut_off_patient(client, scenario):
+    s = new_session(client, scenario)
+    cut = {a["requirement_id"] for a in s["access"] if not a["accessible"]}
+    assert cut, "the demo scenarios start with patients cut off"
+    assert set(s["cutoff"]) == cut  # one explanation per cut-off patient, none for the others
+    statuses = s["segment_status"]
+    for rid, c in s["cutoff"].items():
+        assert c["requirement_id"] == rid
+        assert c["kind"] in {"blocked", "being_cleared", "unknown", "no_road"}
+        assert all(statuses[x] == "blocked" for x in c["blocked"])
+        assert all(statuses[x] == "unknown" for x in c["unknown"] + c["unknown_shortcut"])
+        assert set(c["blocked"]) <= set(c["route_segment_ids"])
+        if c["kind"] == "blocked":
+            assert c["blocked"] and c["work_min"] > 0

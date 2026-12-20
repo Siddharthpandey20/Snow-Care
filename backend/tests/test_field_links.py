@@ -82,7 +82,7 @@ def test_link_opens_a_road_only_view_of_its_operation(client):
     assert view["field_link"] == {"id": out["link"]["id"], "label": "Crew 7", "expires_at": out["link"]["expires_at"], "segments": []}
     assert len(view["scenario"]["segments"]) > 0
     # Nothing about who needs care, what was decided or who decided it.
-    assert view["scenario"]["requirements"] == [] and view["access"] == []
+    assert view["scenario"]["requirements"] == [] and view["access"] == [] and "cutoff" not in view
     assert view["history"] == [] and view["actions"] == [] and view["field_links"] == []
     text = r.text
     full = client.get(f"/api/sessions/{sid}").json()

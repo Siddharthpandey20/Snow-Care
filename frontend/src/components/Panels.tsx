@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import { ageMinutesText, ageText, clockTime, duration, km, num, pct, simTime } from "../lib/format";
 import { segmentLength } from "../lib/geo";
-import type { AccessView, HistoryEvent, Recommendations, RuntimeStatus, SegmentTerrain, Selection, SessionView } from "../lib/types";
+import type { AccessView, CutOff, HistoryEvent, Recommendations, RuntimeStatus, SegmentTerrain, Selection, SessionView } from "../lib/types";
 import { ConfidenceTag, StatusTag, UrgencyTag } from "./ui";
 
 // ------------------------------------------------------------------ status strip
@@ -137,6 +137,78 @@ export function routeSelection(session: SessionView, a: AccessView): Selection {
   };
 }
 
+/** The current simulated time: the earliest clock of an available machine. */
+export function nowMin(session: SessionView): number {
+  const clocks = session.machines.filter((m) => m.available).map((m) => m.clock_min);
+  return clocks.length ? Math.min(...clocks) : 0;
+}
+
+/** The roads that would reconnect a cut-off patient, as a map selection. */
+export function cutoffSelection(session: SessionView, a: AccessView, c: CutOff): Selection {
+  const fac = session.scenario.facilities.find((f) => f.id === a.facility_id);
+  return {
+    type: "route", requirementId: a.requirement_id, segments: c.route_segment_ids, origin: a.origin_node,
+    facility: fac?.node_id ?? "", bottleneck: c.kind === "unknown" ? c.unknown : c.blocked, cutoff: true,
+  };
+}
+
+/** Plain-language reason a patient is cut off and what would reconnect them. */
+export function CutOffText({ c, deadline, now, onShow, compact = false }: {
+  c: CutOff; deadline: number; now: number; onShow?: () => void; compact?: boolean;
+}) {
+  const { t, tn } = useI18n();
+  const ids = (xs: string[]) => <span className="seg">{xs.join(", ")}</span>;
+  const over = c.work_min != null && c.kind === "blocked" && c.work_min > deadline - now;
+  return (
+    <span className="block space-y-0.5" data-testid="cutoff" data-kind={c.kind}>
+      <span className="block font-semibold text-critical">
+        {c.kind === "blocked" ? tn("cut.blocked", c.blocked.length)
+          : c.kind === "being_cleared" ? (c.opens_at_min != null ? t("cut.being", { at: simTime(c.opens_at_min) }) : t("cut.beingNoTime"))
+            : c.kind === "unknown" ? t("cut.unknown") : t("cut.noRoad")}
+      </span>
+      {c.kind === "blocked" && (
+        <span className="block text-muted">
+          {c.work_min != null ? t("cut.work", { dur: duration(c.work_min) }) : <>{t("cut.workUnknown")} {ids(c.no_depth)}</>}
+          {!compact && <> · {t("cut.first")} {ids(c.blocked.slice(0, 3))}{c.blocked.length > 3 ? " …" : ""}</>}
+        </span>
+      )}
+      {over && <span className="block text-warn">{t("cut.overDeadline")}</span>}
+      {c.kind === "unknown" && <span className="block text-muted">{t("cut.unknownAction")} {ids(c.unknown)}</span>}
+      {c.unknown_shortcut.length > 0 && (
+        <span className="block text-[#143f66]" data-testid="cutoff-shortcut">
+          {t("cut.shortcut")} {ids(c.unknown_shortcut)}{" "}
+          {c.shortcut_work_min ? t("cut.shortcutWork", { dur: duration(c.shortcut_work_min) }) : t("cut.shortcutNone")}
+        </span>
+      )}
+      {onShow && c.kind !== "no_road" && <button className="link" onClick={onShow}>{t(c.kind === "unknown" ? "cut.showUnknown" : "cut.show")}</button>}
+    </span>
+  );
+}
+
+/** One line above the patient table: how many are cut off, and what needs attention first. */
+function CutOffSummary({ session }: { session: SessionView }) {
+  const { tn } = useI18n();
+  const cut = Object.values(session.cutoff ?? {});
+  if (cut.length === 0) return null;
+  const deadline = new Map(session.access.map((a) => [a.requirement_id, a.deadline_min]));
+  const now = nowMin(session);
+  const unknown = cut.filter((c) => c.kind === "unknown").length;
+  const shortcut = cut.filter((c) => c.unknown_shortcut.length > 0).length;
+  const over = cut.filter((c) => c.kind === "blocked" && c.work_min != null && c.work_min > (deadline.get(c.requirement_id) ?? Infinity) - now).length;
+  const noRoad = cut.filter((c) => c.kind === "no_road").length;
+  const points = [
+    over > 0 && tn("cut.sumOver", over),
+    unknown > 0 && tn("cut.sumUnknown", unknown),
+    shortcut > 0 && tn("cut.sumShortcut", shortcut),
+    noRoad > 0 && tn("cut.sumNoRoad", noRoad),
+  ].filter(Boolean) as string[];
+  return (
+    <div className="note note-warn mb-2" role="status" data-testid="cutoff-summary">
+      <b>{tn("cut.sum", cut.length)}</b>{points.length > 0 && <> {points.join(" ")}</>}
+    </div>
+  );
+}
+
 export function AccessTable({ session, onSelect }: { session: SessionView; onSelect: (s: Selection) => void }) {
   const { t, tk } = useI18n();
   const sc = session.scenario;
@@ -144,8 +216,10 @@ export function AccessTable({ session, onSelect }: { session: SessionView; onSel
   const facName = (id: string) => sc.facilities.find((f) => f.id === id)?.name ?? id;
   const rows = [...session.access].sort((a, b) => Number(a.accessible) - Number(b.accessible) || a.deadline_min - b.deadline_min);
   if (rows.length === 0) return <p className="text-sm text-muted">{t("access.empty")}</p>;
+  const now = nowMin(session);
   return (
     <div>
+      <CutOffSummary session={session} />
       <div className="overflow-x-auto rounded-[5px] border border-line">
         <table className="data-table min-w-[720px]">
           <thead>
@@ -161,7 +235,10 @@ export function AccessTable({ session, onSelect }: { session: SessionView; onSel
                 <td className="text-muted">{tk(`journey.${a.journey_type}`, a.journey_type.replace(/_/g, " "))}</td>
                 <td className="seg whitespace-nowrap text-xs">{simTime(a.deadline_min)}</td>
                 <td className="text-xs">
-                  {!a.accessible ? <span className="font-semibold text-critical">{t("access.noRoute")}</span> : (
+                  {!a.accessible ? (session.cutoff?.[a.requirement_id]
+                    ? <CutOffText c={session.cutoff[a.requirement_id]} deadline={a.deadline_min} now={now}
+                        onShow={() => onSelect(cutoffSelection(session, a, session.cutoff![a.requirement_id]))} />
+                    : <span className="font-semibold text-critical">{t("access.noRoute")}</span>) : (
                     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
                       {a.initially_accessible ? <span className="text-muted">{t("access.fromStart")}</span>
                         : <span className={a.meets_deadline ? "text-ok" : "text-warn"}>
@@ -388,13 +465,16 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
     );
   } else if (selection.type === "route") {
     const nodeName = (id: string) => sc.nodes.find((n) => n.id === id)?.name ?? id;
-    title = t("insp.routeFor", { id: selection.requirementId });
+    const cut = selection.cutoff ? session.cutoff?.[selection.requirementId] : undefined;
+    title = t(cut ? "cut.routeTitle" : "insp.routeFor", { id: selection.requirementId });
     body = (
       <div className="space-y-1.5 text-xs">
         <div>{t("insp.fromTo", { from: nodeName(selection.origin), to: nodeName(selection.facility) })}</div>
         <div className="seg text-muted">{selection.segments.join(" → ") || "—"}</div>
-        {selection.bottleneck.length > 0 && <div><span className="text-muted">{t("insp.bottleneck")}</span> <b className="seg">{selection.bottleneck.join(", ")}</b></div>}
-        <p className="text-[11px] text-muted">{t("insp.routeNote")}</p>
+        {selection.bottleneck.length > 0 && (
+          <div><span className="text-muted">{t(cut ? (cut.kind === "unknown" ? "cut.toCheck" : "cut.toClear") : "insp.bottleneck")}</span> <b className="seg">{selection.bottleneck.join(", ")}</b></div>
+        )}
+        <p className="text-[11px] text-muted">{t(cut ? "cut.routeNote" : "insp.routeNote")}</p>
       </div>
     );
   } else if (selection.type === "node") {
@@ -414,6 +494,9 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
             <UrgencyTag u={a.urgency} />
             <span className={a.accessible ? "text-ok" : "text-critical"}>{a.accessible ? t("insp.routeOpen") : t("insp.noRoute")}</span>
             <span className="text-muted">{t("access.deadline")} {simTime(a.deadline_min)}</span>
+            {!a.accessible && session.cutoff?.[a.requirement_id] && (
+              <span className="basis-full"><CutOffText c={session.cutoff[a.requirement_id]} deadline={a.deadline_min} now={nowMin(session)} compact /></span>
+            )}
           </div>
         ))}
       </div>
