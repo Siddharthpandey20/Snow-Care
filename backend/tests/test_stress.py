@@ -1,4 +1,4 @@
-"""Stress and failure scenarios D-G: the safety properties must hold on computed output."""
+"""Stress and failure scenarios D-H: the safety properties must hold on computed output."""
 
 import pytest
 
@@ -44,3 +44,12 @@ def test_g_no_feasible_medical_action_is_reported_not_fabricated():
     assert "No currently feasible clearance restores" in r["message"]
     assert r["top_is_fallback"] and r["top_beneficiaries"] == 0
     assert "NO_COMPLETE_ROUTE" in r["top_reason_codes"] and "HIGHEST_BENEFIT" not in r["top_reason_codes"]
+
+
+def test_h_rejection_shows_its_cost_is_recorded_and_is_scoped_to_one_decision():
+    r = stress.operator_rejects()
+    assert r["rejected"] == "KUP-004" and r["rejected_code_at_decision"] == "REJECTED"
+    assert any(t.startswith("P-01") for t in r["whatif_changes_if_rejected"])
+    assert r["next_recommendation"] != r["rejected"] and not r["next_is_fallback"]
+    assert r["rejected_offered_again_after_completion"]
+    assert r["rejection_in_history"] == ["Crew reports avalanche risk on the approach"]

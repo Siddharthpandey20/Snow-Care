@@ -653,6 +653,56 @@ def _unreachable(ctx: _Context, seg_id: str) -> InfeasibleCandidate:
     )
 
 
+class NetworkQuality(BaseModel):
+    """Structural checks that matter for medical access, independent of current blockages."""
+
+    components: int
+    isolated_nodes: list[str]
+    possible_duplicates: list[list[str]]
+    unservable_requirements: list[str]  # no route to the assigned facility even if every blocked road were cleared
+    unknown_dependent_requirements: list[str]  # reachable only over roads of unknown condition
+    warnings: list[str]
+
+
+def network_quality(scenario: Scenario, network: RoadNetwork, state: PlanState | None = None) -> NetworkQuality:
+    rep = network.report()
+    status = state.status if state is not None else {s.id: RuntimeStatus(s.status.value) for s in scenario.segments}
+    all_segments = set(network.segments)
+    known = {k for k, v in status.items() if v != RuntimeStatus.unknown}
+    unservable, unknown_dep = [], []
+    for req in active_requirements(scenario):
+        target = _facility_node(scenario, req)
+        if network.shortest_route(req.origin_node, target, all_segments) is None:
+            unservable.append(req.id)
+        elif network.shortest_route(req.origin_node, target, known) is None:
+            unknown_dep.append(req.id)
+    warnings: list[str] = []
+    if rep.components > 1:
+        warnings.append(f"The road network has {rep.components} disconnected parts; machines cannot cross between them.")
+    if rep.isolated_nodes:
+        warnings.append(f"Places with no road: {', '.join(rep.isolated_nodes)}.")
+    if unservable:
+        warnings.append(
+            f"No route exists to the assigned facility even if every blocked road were cleared for: {', '.join(unservable)}. "
+            "Check the facility assignment or the road data; SnowCare cannot help these by clearing roads."
+        )
+    if unknown_dep:
+        warnings.append(
+            f"Only reachable over roads of unknown condition: {', '.join(unknown_dep)}. A field report or operator "
+            "assessment is needed before any plan can count them."
+        )
+    if rep.possible_duplicates:
+        warnings.append(f"{len(rep.possible_duplicates)} pair(s) of parallel segments of similar length: possible duplicates.")
+    return NetworkQuality(
+        components=rep.components,
+        isolated_nodes=rep.isolated_nodes,
+        possible_duplicates=[list(p) for p in rep.possible_duplicates],
+        unservable_requirements=unservable,
+        unknown_dependent_requirements=unknown_dep,
+        warnings=warnings,
+    )
+
+
 def data_gaps(
     scenario: Scenario, network: RoadNetwork, state: PlanState, unserved: list[MedicalAccessRequirement]
 ) -> list[DataGap]:

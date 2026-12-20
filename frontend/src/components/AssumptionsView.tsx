@@ -33,13 +33,35 @@ T_total  = T_travel + T_setup + T_clear`}</pre>
           <li>Only segments the machine can reach over passable roads, finishing within its shift, are candidates. Machines never share a segment.</li>
           <li>A patient counts only when a complete passable route to the <b>assigned</b> facility exists; patients already served or being served are never counted again.</li>
           <li>Score = Σ over affected patients of (urgency weight × deadline factor) ÷ hours until that patient’s route is open.</li>
-          <li>When no single clearance restores a route, credit goes to the first reachable step of the cheapest restoration route (labelled “step 1, +N more”).</li>
+          <li>When no single clearance restores a route, credit goes to a reachable step of the cheapest restoration route (labelled “step 1, +N more”), timed to when the whole route would open with this machine alone.</li>
+          <li>If the machine cannot reach the patient’s blocked road at all, the clearances that open its way there are credited instead (labelled “machine access, then …”). Unreachable roads list the clearances needed first.</li>
+          <li>A machine does not claim a patient for a multi-step plan when another free machine can restore that patient sooner with one clearance.</li>
+          <li>Roads the operator rejected are avoided when planning restoration routes for that decision.</li>
           <li>Urgency weights {Object.entries(p.urgency_weights).map(([k, v]) => `${k} ${v}`).join(", ")} · late access counts {p.late_access_value} of the weight · patient travel {p.patient_travel_speed_kmh} km/h.</li>
           <li>Ties → road class ({p.road_class_priority.join(" > ")}) → shorter time → segment ID. With no medical benefit available, falls back to road-class order.</li>
+          <li><b>Consequences over the shift</b> replays the rest of the shift for the recommendation and up to three alternatives, so a one-step greedy choice can be checked against what follows.</li>
           <li>Baseline: road class first, then nearest by machine travel time — a transparent proxy for fixed-priority ordering, not any agency’s actual dispatch rules.</li>
         </ul>
       </section>
       <section className="space-y-2">
+        <h3 className="font-semibold text-slate-200">Network checks</h3>
+        {session.network_quality ? (
+          <div className="text-xs" data-testid="network-checks">
+            <p className="text-slate-300">
+              {session.network_quality.components === 1 ? "One connected road network" : `${session.network_quality.components} disconnected road networks`}
+              {" · "}{sc.segments.length} segments · {sc.nodes.length} places
+            </p>
+            {session.network_quality.warnings.length === 0 ? (
+              <p className="text-emerald-300">No structural problems found: every active requirement could reach its assigned facility if the blocked roads were cleared.</p>
+            ) : (
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-amber-200">
+                {session.network_quality.warnings.map((w) => <li key={w}>{w}</li>)}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">Not available offline.</p>
+        )}
         <h3 className="font-semibold text-slate-200">Road provenance by segment</h3>
         <table className="w-full text-xs" data-testid="provenance-table">
           <thead className="text-left text-slate-500"><tr><th className="py-1">Kind</th><th>Geometry</th><th>Road class</th><th>Width</th><th>Snow depth</th><th>Status</th></tr></thead>

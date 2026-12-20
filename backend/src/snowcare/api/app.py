@@ -19,7 +19,7 @@ from snowcare import scenarios
 from snowcare.domain import observations as obsmod
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.observations import MAX_BATCH, MAX_CLOCK_SKEW, ObservationIn, SegmentCondition, StoredObservation
-from snowcare.domain.planner import REASON_TEXT, CandidateSet, ClearanceAction
+from snowcare.domain.planner import REASON_TEXT, CandidateSet, ClearanceAction, network_quality
 from snowcare.domain.sensitivity import DEFAULT_SPREAD, SensitivityError, analyse
 from snowcare.domain.session import NotFoundError, Session, SessionEdits, SessionEngine, SessionError, new_session
 from snowcare.domain.simulate import Comparison
@@ -158,6 +158,7 @@ def session_view(
         "observation_overview": {**obsmod.overview(conditions), "total": len(stored)},
         "resolutions": {k: v.model_dump(mode="json") for k, v in session.resolutions.items()},
         "latest_update": latest,
+        "network_quality": network_quality(session.scenario, engine.network, st).model_dump(),
         "simulated": True,
     }
 

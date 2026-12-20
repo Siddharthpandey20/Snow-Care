@@ -247,6 +247,14 @@ export interface SessionView {
   observation_overview?: { total: number; observed_segments: number; stale: number; conflicting: number; needs_review: number; unknown: number };
   resolutions?: Record<string, Resolution>;
   latest_update?: string;
+  network_quality?: {
+    components: number;
+    isolated_nodes: string[];
+    possible_duplicates: string[][];
+    unservable_requirements: string[];
+    unknown_dependent_requirements: string[];
+    warnings: string[];
+  };
   simulated: true;
 }
 

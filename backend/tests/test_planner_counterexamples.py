@@ -142,3 +142,40 @@ def test_multi_step_plan_defers_to_a_better_placed_free_machine():
     assert not any(b.requirement_id == "PV" for c in m1.feasible for b in c.beneficiaries)
     m2 = evaluate_candidates(sc, net, st, "M2", Policy.snowcare)
     assert m2.best.segment_id == "c" and m2.best.beneficiaries[0].restores_now
+
+
+def test_network_quality_flags_requirements_no_clearance_can_serve():
+    """V2 sits on a separate road network from the hospital: no clearance can ever help it.
+    V3 is reachable only over a road of unknown condition."""
+    from snowcare.domain.planner import network_quality
+
+    D, H, V = node("D", 0), node("H", 1, kind="facility_access"), node("V", 2, kind="village")
+    V2, X = node("V2", 0, 5, kind="village"), node("X", 1, 5)
+    V3 = node("V3", 1, -1, kind="village")
+    unknown = seg("u", H, V3, blocked=False)
+    unknown["status"] = "unknown"
+    sc = build(
+        [D, H, V, V2, X, V3],
+        [seg("d", D, H, blocked=False), seg("s", H, V), seg("island", V2, X), unknown],
+        machines=[machine()],
+        requirements=[req("P1", "V"), req("P2", "V2"), req("P3", "V3")],
+    )
+    net = RoadNetwork(sc)
+    q = network_quality(sc, net, initial_state(sc, net))
+    assert q.components == 2
+    assert q.unservable_requirements == ["P2"]
+    assert q.unknown_dependent_requirements == ["P3"]
+    assert any("P2" in w for w in q.warnings) and any("unknown" in w for w in q.warnings)
+    # The planner never invents a way to help P2.
+    cands = evaluate_candidates(sc, net, initial_state(sc, net), "M1", Policy.snowcare)
+    assert all(b.requirement_id != "P2" for c in cands.feasible for b in c.beneficiaries)
+
+
+def test_bundled_scenarios_have_no_structural_warnings():
+    from snowcare import scenarios as sc_mod
+    from snowcare.domain.planner import network_quality
+
+    for sid in ("kupwara-1m", "kupwara-2m", "budnamal-reported-length", "control-aligned"):
+        sc = sc_mod.get(sid)
+        q = network_quality(sc, RoadNetwork(sc))
+        assert q.components == 1 and not q.unservable_requirements, sid

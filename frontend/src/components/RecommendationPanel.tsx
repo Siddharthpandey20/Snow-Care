@@ -105,6 +105,12 @@ export default function RecommendationPanel(p: Props) {
           <b>No medical-access benefit available.</b> {recs.message}
         </div>
       )}
+      {(p.session.network_quality?.unservable_requirements.length ?? 0) > 0 && (
+        <div role="note" className="rounded-lg border border-red-400/40 bg-red-500/10 p-2 text-xs text-red-100" data-testid="unservable">
+          No road route to the assigned facility exists for {p.session.network_quality!.unservable_requirements.join(", ")}, even if every
+          blocked road were cleared. Clearing roads cannot help; check the facility assignment or the road data (Assumptions &amp; data).
+        </div>
+      )}
       {(recs?.data_gaps?.length ?? 0) > 0 && (
         <div role="note" className="rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/10 p-2 text-xs text-fuchsia-100">
           Unknown road condition on a possible route for unmet needs:{" "}

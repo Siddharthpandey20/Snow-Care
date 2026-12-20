@@ -1,4 +1,4 @@
-"""Reproducible stress and failure scenarios (D-G), run through the real API in-process.
+"""Reproducible stress and failure scenarios (D-H), run through the real API in-process.
 
 Each function starts from a bundled scenario, applies a fixed sequence of
 operator actions and field observations with fixed timestamps, and returns
@@ -154,9 +154,43 @@ def no_feasible_medical_action() -> dict[str, Any]:
     }
 
 
+def operator_rejects() -> dict[str, Any]:
+    """H: the operator rejects the top recommendation (e.g. a crew reports the approach is unsafe)."""
+    c = _client()
+    s = _ok(c.post("/api/scenarios/kupwara-1m/sessions", json={}))
+    sid = s["id"]
+    rec = _ok(c.get(f"/api/sessions/{sid}/recommendations"))
+    top = rec["recommendation"]["segment_id"]
+    whatif = _ok(c.get(f"/api/sessions/{sid}/whatif"))
+    alt = next(o for o in whatif["options"] if not o["recommended"])
+    _ok(c.post(f"/api/sessions/{sid}/reject", json={
+        "machine_id": "M-01", "segment_id": top, "reason": "Crew reports avalanche risk on the approach",
+        "state_version": rec["state_version"]}))
+    rec2 = _ok(c.get(f"/api/sessions/{sid}/recommendations"))
+    nxt = rec2["recommendation"]
+    approve = _ok(c.post(f"/api/sessions/{sid}/approve", json={
+        "machine_id": "M-01", "segment_id": nxt["segment_id"], "state_version": rec2["state_version"]}))
+    _ok(c.post(f"/api/sessions/{sid}/complete", json={
+        "action_id": approve["action"]["id"], "state_version": approve["session"]["version"]}))
+    rec3 = _ok(c.get(f"/api/sessions/{sid}/recommendations"))
+    offered_again = [x["segment_id"] for x in [rec3["recommendation"], *rec3["alternatives"]] if x]
+    hist = _ok(c.get(f"/api/sessions/{sid}/history"))["history"]
+    return {
+        "rejected": top,
+        "whatif_alternative": alt["segment_id"],
+        "whatif_changes_if_rejected": [ch["text"] for ch in alt["changes"]],
+        "rejected_code_at_decision": next(i["code"] for i in rec2["infeasible"] if i["segment_id"] == top),
+        "next_recommendation": nxt["segment_id"],
+        "next_is_fallback": nxt["fallback"],
+        "rejected_offered_again_after_completion": top in offered_again,
+        "rejection_in_history": [h["reason"] for h in hist if h["type"] == "rejected"],
+    }
+
+
 SCENARIOS = {
     "D": ("Machine breakdown", machine_breakdown),
     "E": ("Conflicting road observations", conflicting_reports),
     "F": ("Stale information", stale_information),
     "G": ("No feasible medical-access action", no_feasible_medical_action),
+    "H": ("Operator rejects the recommendation", operator_rejects),
 }
