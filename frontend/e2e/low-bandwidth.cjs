@@ -166,6 +166,13 @@ async function post(path, body) {
       cdp.on("Network.loadingFinished", (e) => { if (ids.has(e.requestId)) wire.push(e.encodedDataLength); });
       let decoded = 0;
       wp.on("response", async (r) => { if (new URL(r.url()).pathname === `/api/field/${sid}`) decoded = Math.max(decoded, (await r.body().catch(() => Buffer.alloc(0))).length); });
+      // Report ages are whole minutes, so the view legitimately changes when one ticks over. Start the two
+      // requests early in a minute of the newest report's age, so they fall in the same one.
+      const seen = (await (await fetch(`${BASE}/api/sessions/${sid}/observations`)).json()).observations.map((o) => Date.parse(o.observed_at));
+      for (const at of seen.length ? [Math.max(...seen)] : []) {
+        const frac = ((Date.now() - at) / 60000) % 1;
+        if (frac > 0.5) await new Promise((r) => setTimeout(r, (1.02 - frac) * 60000));
+      }
       await wp.goto(url);
       await wp.getByTestId("link-banner").waitFor();
       await wp.waitForLoadState("networkidle");

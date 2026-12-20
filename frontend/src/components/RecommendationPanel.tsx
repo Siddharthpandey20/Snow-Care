@@ -32,6 +32,9 @@ const WARN = new Set(["stale", "conflicting", "contradicted", "unknown", "report
 /** What-if changes that leave a patient worse off than under the recommendation. */
 const BAD = new Set(["loses_access", "now_late", "later"]);
 
+/** Patients listed under the recommendation before "Show all": the rest is one tap away. */
+const IMPACT_SHOWN = 3;
+
 const URGENCY_RANK: Record<string, number> = { critical: 0, high: 1, moderate: 2 };
 
 /** One sentence: what approving this clearance achieves for patients, in plain words. */
@@ -152,8 +155,11 @@ export default function RecommendationPanel(p: Props) {
   const segName = (id: string) => sc.segments.find((s) => s.id === id)?.name ?? "";
   const segClass = (id: string) => sc.segments.find((s) => s.id === id)?.road_class ?? "";
   const rec = recs?.recommendation ?? null;
+  // Most urgent first, then earliest deadline, so a critical patient is never behind "Show all".
+  const impactOrder = rec ? [...rec.beneficiaries].sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || a.deadline_min - b.deadline_min) : [];
   const inProgress = session.actions.filter((a) => a.status === "in_progress");
   const [mode, setMode] = useState<"none" | "reject" | "override">("none");
+  const [allImpact, setAllImpact] = useState(false);
   const [confirmApprove, setConfirmApprove] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [overrideSeg, setOverrideSeg] = useState("");
@@ -350,7 +356,7 @@ export default function RecommendationPanel(p: Props) {
                 <p className="mt-1 text-sm text-muted">{t("rec.noImpact")}</p>
               ) : (
                 <ul className="mt-1.5 divide-y divide-line rounded-[5px] border border-line">
-                  {rec.beneficiaries.map((b) => (
+                  {(allImpact ? impactOrder : impactOrder.slice(0, IMPACT_SHOWN)).map((b) => (
                     <li key={b.requirement_id} className="px-3 py-2 text-[13px]">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="seg font-semibold">{b.requirement_id}</span>
@@ -370,6 +376,11 @@ export default function RecommendationPanel(p: Props) {
                     </li>
                   ))}
                 </ul>
+              )}
+              {rec.beneficiaries.length > IMPACT_SHOWN && (
+                <button type="button" className="link mt-1 text-xs" aria-expanded={allImpact} onClick={() => setAllImpact((x) => !x)} data-testid="impact-more">
+                  {allImpact ? t("check.showFewer") : t("check.showAll", { n: rec.beneficiaries.length })}
+                </button>
               )}
 
               <details className="mt-3 border-t border-line pt-2" data-testid="why-details">

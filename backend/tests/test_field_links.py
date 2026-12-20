@@ -374,6 +374,26 @@ def test_unchanged_field_view_is_answered_304_and_a_change_or_revocation_is_not(
     assert r.status_code == 401 and r.json()["error"]["code"] == "field_link_revoked"
 
 
+def test_report_ages_do_not_defeat_revalidation_within_a_minute(client, clock):
+    # A view with a field report carries the report's age. At 0.1 min precision it changed every 6 s, so a phone
+    # re-downloading the road picture never got a 304. Ages are whole minutes: same minute, same view.
+    sid = new_op(client)
+    out = make_link(client, sid)
+    assert client.post(f"/api/field/{sid}/observations", headers={H: out["token"]},
+                       json={"observations": [obs()]}).status_code == 200  # observed 5 min before NOW
+    clock.now = NOW + timedelta(seconds=5)
+    first = client.get(f"/api/field/{sid}", headers={H: out["token"]})
+    latest = first.json()["conditions"]["KUP-011"]["latest"]
+    assert latest["age_min"] == 5
+    clock.now = NOW + timedelta(seconds=50)
+    assert client.get(f"/api/field/{sid}", headers={H: out["token"], "if-none-match": first.headers["etag"]}).status_code == 304
+    assert client.get(f"/api/sessions/{sid}").json()["conditions"]["KUP-011"]["latest"]["age_min"] == 5
+    # A minute later the age has changed, and so does the view.
+    clock.now = NOW + timedelta(seconds=65)
+    later = client.get(f"/api/field/{sid}", headers={H: out["token"], "if-none-match": first.headers["etag"]})
+    assert later.status_code == 200 and later.json()["conditions"]["KUP-011"]["latest"]["age_min"] == 6
+
+
 def test_unchanged_operation_is_answered_304_until_a_decision(client):
     sid = new_op(client)
     tag = client.get(f"/api/sessions/{sid}").headers["etag"]

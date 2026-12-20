@@ -130,6 +130,13 @@ async function axe(page) {
     }
     const last = stored[stored.length - 1];
     check(stored.length === obsBefore + 1 && last.segment_id === "KUP-016" && last.condition === "passable" && last.machine_passable === "no", "field report filed in Hindi on a phone is stored by the server");
+    await page.getByTestId("receipt-title").getByText(/मिल गई/).waitFor();
+    check(await noOverflow(page) && /दूसरी सड़क की रिपोर्ट करें/.test(await page.getByTestId("receipt").innerText()),
+      "the report status after saving is in Hindi, fits the phone, and offers the next road");
+    {
+      const rr = await axe(page);
+      check(rr.bad.length === 0, `axe: no serious/critical violations on the Hindi report status (${rr.total} minor)`);
+    }
     await page.goto(`${BASE}/#/console`);
     await page.getByText("अगली अनुशंसित सफ़ाई").waitFor();
     check(await noOverflow(page), "Hindi console fits a 390 px screen");

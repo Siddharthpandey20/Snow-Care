@@ -190,10 +190,10 @@ Browser tests against the real API, also run in CI:
 make api                                   # terminal 1
 (cd frontend && npx vite build && npx vite preview --port 4173)   # terminal 2
 node frontend/e2e/offline-flow.cjs         # 35 checks
-node frontend/e2e/operator-flow.cjs        # 42 checks
+node frontend/e2e/operator-flow.cjs        # 43 checks
 node frontend/e2e/field-link.cjs           # 39 checks
 node frontend/e2e/low-bandwidth.cjs        # 20 checks
-node frontend/e2e/language-mobile-a11y.cjs # 23 checks
+node frontend/e2e/language-mobile-a11y.cjs # 25 checks
 node frontend/e2e/signin-ui.cjs            # 13 checks
 ```
 

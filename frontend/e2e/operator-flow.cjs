@@ -57,6 +57,19 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     const lateOthers = r0.beneficiaries.filter((b) => !b.meets_deadline).length - (b0 && !b0.meets_deadline ? 1 : 0);
     check(lateOthers === 0 ? !/only after their deadline/.test(ach) : ach.includes(`Of these, ${lateOthers} only after their deadline`),
       `the sentence leads with a patient reached in time when there is one, and still counts the late ones (${lateOthers})`);
+    {
+      const routeBtns = page.getByRole("button", { name: /^Show route for P-/ });
+      const n = r0.beneficiaries.length;
+      const urgentIds = r0.beneficiaries.filter((b) => b.urgency === "critical").map((b) => b.requirement_id);
+      const shownFirst = (await routeBtns.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).join(" ");
+      let ok = (await routeBtns.count()) === Math.min(3, n) && urgentIds.slice(0, 3).every((id) => shownFirst.includes(id));
+      if (n > 3) {
+        await page.getByTestId("impact-more").click();
+        ok = ok && (await routeBtns.count()) === n;
+        await page.getByTestId("impact-more").click();
+      }
+      check(ok, `the impact list shows the ${Math.min(3, n)} most urgent of ${n} patients first, the rest one tap away`);
+    }
 
     // The text summary for SMS: cut-off count and each cut-off patient from the API, the next decision, simulated label.
     await page.getByTestId("summary-open").click();

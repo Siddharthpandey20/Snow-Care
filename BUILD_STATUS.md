@@ -25,6 +25,11 @@ reproduced, fixed and covered by an e2e check.
   reports exist.
 - **Recommendation sentence:** among equally urgent patients it now leads with one reached before the deadline. It
   adds "Of these, N only after their deadline", so a late patient is not hidden. Planner unchanged.
+- **304s were defeated by report ages:** `age_min` was rounded to 0.1 min, so any view containing a field report
+  changed every 6 s. A phone asking again re-downloaded the whole road picture (88 KB) instead of a 192-byte 304.
+  This surfaced as a CI failure of low-bandwidth check 19. Ages are now whole minutes, covered by a new backend test
+  with a controlled clock.
+- **Medical-access impact** under the recommendation lists the 3 most urgent patients; the rest are behind "Show all".
 - **Situation board:** the age beside the field-report count was the operation's last change ("0 · just now").
   It is now the newest report's.
 - **Less text:**
@@ -201,12 +206,12 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 - **Optimality gap measured:** exhaustive single-machine branch-and-bound; the lookahead reaches the proven optimum on 88 of 91 random instances and on `kupwara-1m` (`docs/OPTIMALITY.md`, checked in CI).
 - **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
-## Current test status (all run locally on `69f4eed`, 2026-12-20 ~13:25 UTC; smoke test against the local stack PASS)
+## Current test status (all run locally on `9d89d99`, 2026-12-20 ~13:35 UTC; smoke test against the local stack PASS)
 
-`pytest` 320 passed · `ruff` (CI rules) clean · `cfn-lint` clean ·
+`pytest` 321 passed · `ruff` (CI rules) clean · `cfn-lint` clean ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 107 passed · `vite build` OK · e2e: `operator-flow` 42 checks, `offline-flow` 35,
-`field-link` 39, `low-bandwidth` 20, `language-mobile-a11y` 23, `signin-ui` 13: all PASS.
+`tsc` clean · `vitest` 107 passed · `vite build` OK · e2e: `operator-flow` 43 checks, `offline-flow` 35,
+`field-link` 39, `low-bandwidth` 20, `language-mobile-a11y` 25, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 

@@ -245,7 +245,9 @@ def _brief(o: ObservationIn, now: datetime, params: PlannerParameters) -> Observ
         condition=o.condition,
         implied=implied_state(o),
         observed_at=o.observed_at,
-        age_min=round(age, 1),
+        # Whole minutes: the view must not change every few seconds, or a phone asking again never gets a 304
+        # (ETag revalidation) and re-downloads the road picture. Freshness below uses the exact age.
+        age_min=float(int(age)),
         freshness=freshness(age, params),
         reporter_id=o.reporter_id,
         snow_depth_range=o.snow_depth_range,
