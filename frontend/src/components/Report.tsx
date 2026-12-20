@@ -62,7 +62,7 @@ export default function Report() {
           <Mark size={40} />
           <div>
             <div className="display text-[26px]">{t("report.title")}</div>
-            <div className="text-[13px] text-muted">{sc.meta.title}</div>
+            <div className="text-[13px] text-muted" lang="en">{sc.meta.title}</div>
           </div>
         </div>
         <dl className="grid grid-cols-[auto_auto] gap-x-3 text-right text-[11px]">
@@ -154,7 +154,7 @@ export default function Report() {
 
       <H>{t("tab.history")}</H>
       <table className="data-table mt-2">
-        <thead><tr><th>#</th><th>{t("report.event")}</th><th>{t("report.when")}</th><th>{t("hist.by")}</th><th>{t("common.reason")}</th></tr></thead>
+        <thead><tr><th>#</th><th>{t("report.event")}</th><th>{t("report.when")}</th><th>{t("report.by")}</th><th>{t("common.reason")}</th></tr></thead>
         <tbody>
           {session.history.map((h) => (
             <tr key={h.seq} className="break-inside-avoid">
@@ -170,9 +170,9 @@ export default function Report() {
 
       <H>{t("report.provenance")}</H>
       <dl className="mt-2 grid grid-cols-[10rem_1fr] gap-x-4 gap-y-1 text-[11.5px]">
-        <dt className="text-muted">{t("report.roads")}</dt><dd>{sc.meta.provenance.road_data_source} ({sc.meta.provenance.geometry_status}; {sc.meta.provenance.licence})</dd>
-        <dt className="text-muted">{t("report.medical")}</dt><dd>{sc.meta.provenance.medical_data}</dd>
-        <dt className="text-muted">{t("report.note")}</dt><dd>{sc.meta.provenance.disclaimer}</dd>
+        <dt className="text-muted">{t("report.roads")}</dt><dd lang="en">{sc.meta.provenance.road_data_source} ({sc.meta.provenance.geometry_status}; {sc.meta.provenance.licence})</dd>
+        <dt className="text-muted">{t("report.medical")}</dt><dd lang="en">{sc.meta.provenance.medical_data}</dd>
+        <dt className="text-muted">{t("report.note")}</dt><dd lang="en">{sc.meta.provenance.disclaimer}</dd>
       </dl>
       <p className="mt-6 border-t border-line pt-2 text-[10.5px] text-muted">{t("app.footerDisclaimer")}</p>
     </main>

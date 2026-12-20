@@ -126,7 +126,7 @@ export default function ShareDialog({ session, online, onClose, onSession, onToa
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <h2 id="share-h" className="display text-xl">{t("share.title")}</h2>
-            <p className="mt-1 text-[13px] text-muted">{session.scenario.meta.title} · <span className="font-mono">{session.id}</span></p>
+            <p className="mt-1 text-[13px] text-muted"><span lang="en">{session.scenario.meta.title}</span> · <span className="font-mono">{session.id}</span></p>
           </div>
           <button onClick={onClose} aria-label={t("common.close")} className="btn btn-ghost btn-sm no-print">×</button>
         </div>

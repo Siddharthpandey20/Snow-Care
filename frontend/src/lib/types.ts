@@ -332,6 +332,10 @@ export type RoadCondition = "blocked" | "partially_passable" | "passable" | "unk
 export type DepthRange = "0-15" | "15-30" | "30-60" | "60-100" | "100+";
 export type MachinePassable = "yes" | "no" | "unknown";
 
+/** One-tap hazards a crew can mark (the API's Hazard). Evidence for the operator, never a plan change by itself. */
+export const HAZARDS = ["drift", "ice", "avalanche_risk", "rock_or_tree_fall", "vehicle_stuck", "water_on_road"] as const;
+export type Hazard = (typeof HAZARDS)[number];
+
 export interface ObservationBrief {
   id: string;
   condition: RoadCondition;
@@ -343,6 +347,7 @@ export interface ObservationBrief {
   snow_depth_range: DepthRange | null;
   machine_passable: MachinePassable;
   note: string | null;
+  hazards?: Hazard[];
 }
 
 export interface Resolution {
@@ -378,6 +383,8 @@ export interface ObservationPayload {
   snow_depth_range: DepthRange | null;
   machine_passable: MachinePassable;
   note: string | null;
+  /** Omitted when empty, so a report without hazards is byte-for-byte what it was before the field existed. */
+  hazards?: Hazard[];
   reporter_id: string;
   observed_at: string;
   created_at: string;

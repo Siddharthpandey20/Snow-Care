@@ -81,6 +81,9 @@ async function axe(page) {
     await page.getByText("अगली अनुशंसित सफ़ाई").waitFor();
     check(await page.evaluate(() => localStorage.getItem("snowcare.lang")) === "hi", "language choice survives a reload");
     const panel = page.getByRole("complementary").or(page.locator("aside")).first();
+    // The heading renders before the recommendation arrives; read the panel once its body is there.
+    await panel.getByTestId("achieves").waitFor();
+    await panel.getByText(/स्कोर/).first().waitFor();
     const explanation = await panel.innerText();
     check(devanagari.test(explanation) && /स्कोर/.test(explanation), "recommendation and its explanation are in Hindi");
     r = await axe(page);

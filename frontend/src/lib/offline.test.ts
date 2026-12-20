@@ -167,3 +167,18 @@ describe("timing helpers", () => {
     expect(freshnessOf(400, 30, 500)).toBe("aging");
   });
 });
+
+describe("hazards", () => {
+  it("are stored once each, in a fixed order, and sent with the report", () => {
+    const r = createObservation({ ...input, hazards: ["ice", "drift", "ice"] }, "FW-TEST", "s1");
+    expect(r.hazards).toEqual(["drift", "ice"]);
+    expect(toPayload(r).hazards).toEqual(["drift", "ice"]);
+  });
+
+  it("are left out entirely when none are marked, so the payload is unchanged from before the field existed", () => {
+    for (const r of [createObservation(input, "FW-TEST", "s1"), createObservation({ ...input, hazards: [] }, "FW-TEST", "s1")]) {
+      expect("hazards" in r).toBe(false);
+      expect("hazards" in toPayload(r)).toBe(false);
+    }
+  });
+});

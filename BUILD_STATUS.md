@@ -44,6 +44,10 @@ Working on: field-worker and operator usability for low-connectivity use. Each i
   describe the new field and console features; the README limitations table has rows for poor connectivity and
   terrain.
 
+- Field reports can mark hazards with one tap each (drift, ice, avalanche risk, rock or tree fall, vehicle stuck,
+  water on road), no typing. Stored with the report (deduplicated and sorted, so a retry in another order is still
+  a duplicate; reports without hazards keep their old idempotency hash) and shown to the operator on the road card.
+
 Next: continue the review pass (field mode without a link, shift report, Hindi strings on new screens), then a
 final full regression before the deadline.
 
@@ -87,10 +91,10 @@ final full regression before the deadline.
 
 ## Current test status (all run locally on the final commit)
 
-`pytest` 249 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`pytest` 253 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 84 passed · `vite build` OK · e2e: `operator-flow` 30 checks, `offline-flow` 27,
-`field-link` 34, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
+`tsc` clean · `vitest` 86 passed · `vite build` OK · e2e: `operator-flow` 30 checks, `offline-flow` 30,
+`field-link` 35, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 

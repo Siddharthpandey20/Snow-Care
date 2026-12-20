@@ -71,6 +71,10 @@ async function serverObservations(sid) {
     await page.getByLabel("Passable", { exact: true }).check();
     await page.getByLabel("Machine can pass").selectOption("yes");
     await page.getByLabel(/^Note/).fill("track cleared by villagers");
+    // Hazards are one tap each, no typing.
+    await page.getByTestId("hazards").getByRole("button", { name: "Ice" }).click();
+    await page.getByTestId("hazards").getByRole("button", { name: "Snow drift" }).click();
+    check(await page.getByTestId("hazards").getByRole("button", { name: /Ice/ }).getAttribute("aria-pressed") === "true", "a hazard is marked with one tap");
     await page.getByRole("button", { name: "Save report" }).click();
     await page.getByTestId("report-summary").getByText(/saved on this phone\. It will be sent automatically when there is signal/).waitFor();
     check(await page.getByTestId("report-state").first().getAttribute("data-state") === "on_phone", "the report itself says it is saved on this phone");
@@ -91,6 +95,7 @@ async function serverObservations(sid) {
     check(afterSync.length === startCount + 1, "exactly one observation stored after sync");
     const obsId = afterSync[0].id;
     check(afterSync[0].segment_id === "KUP-013" && afterSync[0].condition === "passable", "stored observation matches the report");
+    check(JSON.stringify(afterSync[0].hazards) === '["drift","ice"]', "hazards stored with the report");
 
     // 6. Force a retry of the already-synced record: idempotent, no duplicate.
     const retry = await page.evaluate(async (id) => {
@@ -111,6 +116,9 @@ async function serverObservations(sid) {
     await flag.click();
     await page.getByTestId("segment-condition").getByText("Needs review").waitFor();
     check(true, "inspector shows the condition needs review");
+    const tags = await page.getByTestId("hazard-tags").innerText();
+    check(/Snow drift/.test(tags) && /Ice/.test(tags) && /track cleared by villagers/.test(await page.getByTestId("segment-condition").innerText()),
+      "operator sees the crew's hazards and note on the road");
 
     // 8. Operator resolves the condition; recommendations recalculate.
     await page.getByRole("button", { name: "Set condition (operator)…" }).click();

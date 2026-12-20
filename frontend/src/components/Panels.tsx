@@ -413,6 +413,12 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
                 {t("insp.latest")} <b className="text-ink">{tk(`cond.${cond.latest.condition}`, cond.latest.condition)}</b>
                 {cond.latest.snow_depth_range && ` · ${cond.latest.snow_depth_range} cm`} · {t("insp.machinePasses")} {tk(cond.latest.machine_passable === "yes" ? "common.yes" : cond.latest.machine_passable === "no" ? "common.no" : "common.dontKnow")}
                 {" · "}{ageMinutesText(cond.latest.age_min)} · {t("insp.reporter")} {cond.latest.reporter_id}
+                {(cond.latest.hazards?.length ?? 0) > 0 && (
+                  <span className="mt-1 flex flex-wrap gap-1" data-testid="hazard-tags">
+                    {cond.latest.hazards!.map((h) => <span key={h} className="tag tag-warn">{t(`hazard.${h}`)}</span>)}
+                  </span>
+                )}
+                {cond.latest.note && <span className="mt-1 block italic text-ink/80">“{cond.latest.note}”</span>}
               </p>
             )}
             {cond.conflicting.length > 0 && (

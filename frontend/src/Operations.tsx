@@ -577,7 +577,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
               <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
                 <div className="min-w-0">
                   <div className="kpi-label">{t("field.operation")}</div>
-                  <div className="display text-[22px] text-ink">{session.scenario.meta.title}</div>
+                  <div className="display text-[22px] text-ink" lang="en">{session.scenario.meta.title}</div>
                 </div>
                 <button className="btn btn-secondary min-h-11" onClick={() => setFieldMap((v) => !v)} aria-expanded={fieldMap}>
                   {fieldMap ? t("field.hideMap") : t("field.pickOnMap")}

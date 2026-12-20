@@ -254,3 +254,38 @@ def test_unknown_condition_is_never_routed_or_planned(client):
     view = client.get(f"/api/sessions/{sid}").json()
     assert view["conditions"]["KUP-011"]["confidence"] == "none"
     assert view["observation_overview"]["unknown"] == 1
+
+
+# ------------------------------------------------------------------ hazards (one tap, no typing)
+def test_hazards_are_a_fixed_list_normalised_and_shown_to_the_operator(client):
+    sid = session(client)["id"]
+    item = obs(segment="KUP-013", condition="blocked", hazards=["ice", "drift", "ice"])
+    assert post(client, sid, item)["results"][0]["status"] == "created"
+    stored = client.get(f"/api/sessions/{sid}/observations").json()["observations"][0]
+    assert stored["hazards"] == ["drift", "ice"]  # deduplicated, in a fixed order
+    brief = client.get(f"/api/sessions/{sid}").json()["conditions"]["KUP-013"]["latest"]
+    assert brief["hazards"] == ["drift", "ice"]
+    bad = obs(hazards=["wolves"])
+    assert post(client, sid, bad)["results"][0]["code"] == "validation_error"
+
+
+def test_hazard_order_does_not_matter_but_a_different_set_is_an_id_conflict(client):
+    sid = session(client)["id"]
+    item = obs(condition="blocked", hazards=["ice", "drift"])
+    post(client, sid, item)
+    assert post(client, sid, {**item, "hazards": ["drift", "ice"]})["results"][0]["status"] == "duplicate"
+    res = post(client, sid, {**item, "hazards": ["drift"]})["results"][0]
+    assert res["status"] == "rejected" and res["code"] == "id_conflict"
+
+
+def test_reports_without_hazards_keep_their_idempotency_hash():
+    """A report queued on a phone before hazards existed must still be recognised as a duplicate."""
+    import hashlib
+    import json
+
+    body = obs(condition="blocked", snow_depth_range="30-60")
+    o = ObservationIn.model_validate(body)
+    legacy = {k: v for k, v in o.model_dump(mode="json").items() if k != "hazards"}
+    expected = hashlib.sha256(json.dumps(legacy, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert o.payload_hash() == expected
+    assert ObservationIn.model_validate({**body, "hazards": []}).payload_hash() == expected

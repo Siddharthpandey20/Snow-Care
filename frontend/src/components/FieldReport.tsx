@@ -9,6 +9,7 @@ import type { Key } from "../i18n/messages";
 
 const CHECK_LIMIT = 8;
 import type { ObservationInput } from "../lib/useFieldQueue";
+import { HAZARDS, type Hazard } from "../lib/types";
 import type { DepthRange, LocalObservation, MachinePassable, RoadCondition, Scenario, SegmentCondition, SessionView } from "../lib/types";
 
 const CONDITIONS: RoadCondition[] = ["blocked", "partially_passable", "passable", "unknown"];
@@ -53,6 +54,7 @@ export default function FieldReport(p: Props) {
   const [depth, setDepth] = useState<DepthRange | "">("");
   const [machine, setMachine] = useState<MachinePassable>("unknown");
   const [note, setNote] = useState("");
+  const [hazards, setHazards] = useState<Hazard[]>([]);
   const [, tick] = useState(0);
   const ref = useRef<HTMLElement>(null);
   const choices = useMemo(() => roadChoices(p.scenario), [p.scenario]);
@@ -90,11 +92,12 @@ export default function FieldReport(p: Props) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!segment || !condition) return;
-    await p.onSave({ segment_id: segment, condition, snow_depth_range: depth || null, machine_passable: machine, note: note || null });
+    await p.onSave({ segment_id: segment, condition, snow_depth_range: depth || null, machine_passable: machine, note: note || null, hazards });
     setCondition("");
     setDepth("");
     setMachine("unknown");
     setNote("");
+    setHazards([]);
   };
 
   const mine = [...p.records].reverse().slice(0, page ? 10 : 6);
@@ -200,6 +203,20 @@ export default function FieldReport(p: Props) {
             </select>
           </label>
         </div>
+        <fieldset>
+          <legend className="field-label">{t("field.hazards")}</legend>
+          <div className="mt-1 flex flex-wrap gap-2" data-testid="hazards">
+            {HAZARDS.map((h) => {
+              const on = hazards.includes(h);
+              return (
+                <button key={h} type="button" aria-pressed={on} onClick={() => setHazards((xs) => (on ? xs.filter((x) => x !== h) : [...xs, h]))}
+                  className={`btn btn-sm ${page ? "min-h-11 px-3 text-[14px]" : ""} ${on ? "btn-dark" : "btn-secondary"}`}>
+                  {on && <span aria-hidden>✓ </span>}{t(`hazard.${h}`)}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
         <label className="field-label">
           {t("field.note")}
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("field.notePlaceholder")} className={`field mt-1 ${big}`} />
@@ -229,6 +246,7 @@ export default function FieldReport(p: Props) {
                 <span className="seg font-medium">{r.segment_id}</span>
                 <span className="text-muted">{segName(r.segment_id)}</span>
                 <span>{tk(`cond.${r.condition}`, r.condition)}</span>
+                {r.hazards?.map((h) => <span key={h} className="tag tag-warn">{t(`hazard.${h}`)}</span>)}
                 <span className="text-muted">{ageText(r.observed_at)}</span>
                 {(() => {
                   const st = reportState(r, rctx);

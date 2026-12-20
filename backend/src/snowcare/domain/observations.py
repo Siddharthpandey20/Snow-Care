@@ -91,6 +91,17 @@ class Confidence(str, Enum):
     none = "none"
 
 
+class Hazard(str, Enum):
+    """Hazards a crew can mark with one tap (no typing). Evidence for the operator; never changes the plan by itself."""
+
+    drift = "drift"
+    ice = "ice"
+    avalanche_risk = "avalanche_risk"
+    rock_or_tree_fall = "rock_or_tree_fall"
+    vehicle_stuck = "vehicle_stuck"
+    water_on_road = "water_on_road"
+
+
 class ObservationIn(BaseModel):
     """What a device submits. ``id`` is generated on the device and is the idempotency key."""
 
@@ -102,6 +113,7 @@ class ObservationIn(BaseModel):
     snow_depth_range: DepthRange | None = None
     machine_passable: MachinePassable = MachinePassable.unknown
     note: str | None = Field(default=None, max_length=200)
+    hazards: tuple[Hazard, ...] = Field(default=(), max_length=len(Hazard))
     reporter_id: str = Field(pattern=REPORTER_PATTERN, description="Non-personal device/crew code")
     observed_at: datetime = Field(description="When the road was seen (device clock)")
     created_at: datetime = Field(description="When the record was created on the device")
@@ -124,6 +136,11 @@ class ObservationIn(BaseModel):
             raise ValueError("note looks like it contains a phone number or ID number; remove personal details")
         return v or None
 
+    @field_validator("hazards")
+    @classmethod
+    def _hazards(cls, v: tuple[Hazard, ...]) -> tuple[Hazard, ...]:
+        return tuple(sorted(set(v), key=lambda h: h.value))  # order and repeats carry no meaning
+
     @model_validator(mode="after")
     def _order(self) -> ObservationIn:
         if self.created_at + MAX_CLOCK_SKEW < self.observed_at:
@@ -131,7 +148,10 @@ class ObservationIn(BaseModel):
         return self
 
     def payload_hash(self) -> str:
-        canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        data = self.model_dump(mode="json")
+        if not data["hazards"]:
+            del data["hazards"]  # reports without hazards hash exactly as before the field existed
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -197,6 +217,7 @@ class ObservationBrief(BaseModel):
     snow_depth_range: DepthRange | None
     machine_passable: MachinePassable
     note: str | None
+    hazards: list[Hazard] = Field(default_factory=list)
 
 
 class SegmentCondition(BaseModel):
@@ -230,6 +251,7 @@ def _brief(o: ObservationIn, now: datetime, params: PlannerParameters) -> Observ
         snow_depth_range=o.snow_depth_range,
         machine_passable=o.machine_passable,
         note=o.note,
+        hazards=list(o.hazards),
     )
 
 

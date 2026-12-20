@@ -112,6 +112,7 @@ export interface ObservationInput {
   snow_depth_range: ObservationPayload["snow_depth_range"];
   machine_passable: ObservationPayload["machine_passable"];
   note: string | null;
+  hazards?: ObservationPayload["hazards"];
   observed_at?: Date;
 }
 
@@ -124,6 +125,7 @@ export function createObservation(input: ObservationInput, reporter: string, ses
     snow_depth_range: input.snow_depth_range,
     machine_passable: input.machine_passable,
     note: input.note?.trim() ? input.note.trim() : null,
+    ...(input.hazards?.length ? { hazards: [...new Set(input.hazards)].sort() } : {}),
     reporter_id: reporter,
     observed_at: observed.toISOString(),
     created_at: now.toISOString(),
@@ -144,6 +146,7 @@ export function toPayload(r: LocalObservation): ObservationPayload {
     snow_depth_range: r.snow_depth_range,
     machine_passable: r.machine_passable,
     note: r.note,
+    ...(r.hazards?.length ? { hazards: r.hazards } : {}),
     reporter_id: r.reporter_id,
     observed_at: r.observed_at,
     created_at: r.created_at,
