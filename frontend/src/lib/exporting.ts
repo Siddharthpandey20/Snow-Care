@@ -2,11 +2,11 @@ import type { SessionView } from "./types";
 
 /**
  * Exports of an operation's current state, built entirely from the session the server returned.
- * Nothing is added or inferred here: every value is copied from the session, and each file says it is simulated.
+ * Nothing is added or inferred here: every value is copied from the session, and each file says it comes from a planning scenario.
  */
 
 const DISCLAIMER =
-  "SnowCare simulation export. Road conditions, machines and medical requirements are simulated or assumed unless an attribute's source says otherwise. Not an official record.";
+  "SnowCare export from a planning scenario. Road conditions, machines and medical requirements are scenario inputs or assumptions unless an attribute's source says otherwise. Not an official record.";
 
 export function roadStateGeoJSON(session: SessionView, generatedAt = new Date().toISOString()) {
   const sc = session.scenario;

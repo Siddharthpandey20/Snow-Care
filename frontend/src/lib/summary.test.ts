@@ -42,8 +42,8 @@ describe("text summary", () => {
   const text = textSummary(i18n("en"), session, first.recs, 1, "20 Dec 11:40");
   const lines = text.split("\n");
 
-  it("heads with the operation, its version and the simulation label", () => {
-    expect(lines[0]).toBe(`SnowCare · ${sc.meta.title} · operation v4 · 20 Dec 11:40 · SIMULATED`);
+  it("heads with the operation, its version and the demo-scenario label", () => {
+    expect(lines[0]).toBe(`SnowCare · ${sc.meta.title} · operation v4 · 20 Dec 11:40 · PLANNING SCENARIO`);
     expect(lines[1]).toBe("Shift clock T+0h 00m");
   });
 
@@ -73,12 +73,12 @@ describe("text summary", () => {
     const hi = textSummary(i18n("hi"), session, first.recs, 0, "20 Dec 11:40");
     setFormatLang("en");
     expect(hi).toContain("इलाज से कटे: 2 (1 गंभीर/उच्च)");
-    expect(hi).toContain("सिम्युलेटेड");
+    expect(hi).toContain("योजना परिदृश्य");
   });
 
   it("has a short SMS version: urgent patients only, counts for the rest, at most three waiting items", () => {
     const sms = textSummary(i18n("en"), session, first.recs, 0, "20 Dec 11:40", true);
-    expect(sms.split("\n")[0]).toBe("SnowCare, operation v4, T+0h 00m, SIMULATED");
+    expect(sms.split("\n")[0]).toBe("SnowCare, operation v4, T+0h 00m, PLANNING SCENARIO");
     expect(sms).toContain("- P-04 critical Upper hamlet U1, deadline T+7h 00m: 4 blocked roads");
     expect(sms).not.toContain("- P-03 moderate");
     expect(sms).toContain("+ 1 moderate-urgency patient cut off");

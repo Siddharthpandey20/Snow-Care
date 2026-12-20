@@ -26,7 +26,7 @@ describe("exports", () => {
     expect(f.geometry.coordinates).toEqual(sc.segments.find((s) => s.id === "KUP-004")!.geometry);
     expect(g.metadata.state_version).toBe(3);
     expect(g.metadata.geometry_status).toBe(sc.meta.provenance.geometry_status);
-    expect(g.metadata.disclaimer).toMatch(/simulat/i);
+    expect(g.metadata.disclaimer).toMatch(/planning scenario/i);
   });
 
   it("GeoJSON carries the latest field report's condition and hazards, never its note", () => {

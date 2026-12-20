@@ -61,7 +61,7 @@ export default function TopBar({ route, online, busy, pending, minimal }: { rout
             </span>
           )}
           {busy && <span className="text-white/70" role="status">{t("common.working")}</span>}
-          <span className="hidden border border-[#fbbf24]/70 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[#fcd34d] md:inline" title={t("common.simulationTitle")}>
+          <span data-testid="scenario-badge" className="hidden border border-white/35 px-1.5 py-0.5 text-[11px] font-medium text-white/85 md:inline" title={t("common.simulationTitle")}>
             {t("common.simulation")}
           </span>
           <AccountBadge />

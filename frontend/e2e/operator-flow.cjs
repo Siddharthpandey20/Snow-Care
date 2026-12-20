@@ -75,7 +75,7 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     await page.getByTestId("summary-open").click();
     const smsText = await page.getByTestId("summary-text").inputValue();
     const urgentCut = start.access.filter((a) => !a.accessible && a.urgency !== "moderate").map((a) => a.requirement_id);
-    check(urgentCut.every((id) => smsText.includes(`- ${id} `)) && /SIMULATED/.test(smsText.split("\n")[0]),
+    check(urgentCut.every((id) => smsText.includes(`- ${id} `)) && /PLANNING SCENARIO/.test(smsText.split("\n")[0]),
       `short SMS summary lists the ${urgentCut.length} urgent cut-off patients (${smsText.length} characters)`);
     const size = await page.getByTestId("summary-size").innerText();
     check(new RegExp(`${smsText.length} characters · about ${Math.ceil(smsText.length / 153)} SMS`).test(size) && !/[^\x0a\x20-\x7e]/.test(smsText),
@@ -83,8 +83,8 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     await page.getByText("Full, for a messaging group").click();
     const sumText = await page.getByTestId("summary-text").inputValue();
     check(sumText.includes(`CUT OFF FROM CARE: ${cutIds.length} (`) && cutIds.every((id) => sumText.includes(`- ${id} `))
-      && sumText.includes(`Next: approve ${r0.segment_id}`) && /SIMULATED/.test(sumText.split("\n")[0]),
-      `text summary lists the ${cutIds.length} cut-off patients and the next decision, labelled simulated`);
+      && sumText.includes(`Next: approve ${r0.segment_id}`) && /PLANNING SCENARIO/.test(sumText.split("\n")[0]),
+      `text summary lists the ${cutIds.length} cut-off patients and the next decision, labelled as a planning scenario`);
     for (let i = 0; i < 8; i += 1) await page.keyboard.press("Tab");
     const inDialog = await page.evaluate(() => !!document.activeElement?.closest('[aria-modal="true"]'));
     await page.keyboard.press("Escape");
@@ -220,8 +220,8 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     await rp.getByRole("heading", { name: "Approved clearance jobs" }).waitFor();
     const rtext = await rp.locator("main").innerText();
     const live = await get(`/api/sessions/${sid}`);
-    check(rtext.includes("Hydraulic failure") && rtext.includes(`v${live.version}`) && rtext.includes("Simulation."),
-      "shift report shows the audit reasons, the operation version and the simulation notice");
+    check(rtext.includes("Hydraulic failure") && rtext.includes(`v${live.version}`) && rtext.includes("Planning scenario."),
+      "shift report shows the audit reasons, the operation version and the demo-scenario notice");
     const [dl] = await Promise.all([rp.waitForEvent("download"), rp.getByRole("button", { name: "Road state (GeoJSON)" }).click()]);
     const geo = JSON.parse(require("fs").readFileSync(await dl.path(), "utf8"));
     check(geo.features.length === live.scenario.segments.length && geo.features.every((f) => f.properties.status === live.segment_status[f.id])

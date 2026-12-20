@@ -4,7 +4,7 @@ import { section } from "../define";
 export default section(
   {
     "strip.label": "Current situation",
-    "strip.scenarioState": "Simulated",
+    "strip.scenarioState": "Roads and machines",
     "strip.clock": "Shift clock",
     "strip.clockTitle": "Simulated time since the start of the shift: the earliest clock among available machines",
     "strip.criticalHigh": "{n} critical/high",
@@ -28,7 +28,7 @@ export default section(
     "sum.chars": "{n} characters",
     "sum.sms": "about {n} SMS",
     "sum.version": "operation v{v}",
-    "sum.simulated": "SIMULATED",
+    "sum.simulated": "PLANNING SCENARIO",
     "sum.clock": "Shift clock {clock}",
     "sum.cutHead": "CUT OFF FROM CARE: {n} ({u} critical/high)",
     "sum.noneCut": "Every patient has a passable road to the assigned facility.",
@@ -225,7 +225,7 @@ export default section(
   },
   {
     "strip.label": "मौजूदा स्थिति",
-    "strip.scenarioState": "सिम्युलेटेड",
+    "strip.scenarioState": "सड़कें और मशीनें",
     "strip.clock": "पाली की घड़ी",
     "strip.clockTitle": "पाली शुरू होने के बाद का सिम्युलेटेड समय: उपलब्ध मशीनों में सबसे पहली घड़ी",
     "strip.criticalHigh": "{n} गंभीर/उच्च",
@@ -249,7 +249,7 @@ export default section(
     "sum.chars": "{n} अक्षर",
     "sum.sms": "लगभग {n} SMS",
     "sum.version": "ऑपरेशन संस्करण {v}",
-    "sum.simulated": "सिम्युलेटेड",
+    "sum.simulated": "योजना परिदृश्य",
     "sum.clock": "पाली की घड़ी {clock}",
     "sum.cutHead": "इलाज से कटे: {n} ({u} गंभीर/उच्च)",
     "sum.noneCut": "हर मरीज़ के पास निर्धारित स्वास्थ्य केंद्र तक चलने योग्य सड़क है।",

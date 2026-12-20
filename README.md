@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Siddharthpandey20/Snow-Care/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Siddharthpandey20/Snow-Care/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="Tests: 321 backend, 108 frontend, 177 browser checks" src="https://img.shields.io/badge/tests-321%20backend%20%C2%B7%20108%20web%20%C2%B7%20177%20browser-1f6f43?style=flat-square">
-  <img alt="Deployment: not yet deployed, runs locally" src="https://img.shields.io/badge/deployment-not%20yet%20deployed-555c66?style=flat-square">
+  <a href="https://main.d24xogrppk4lkf.amplifyapp.com/"><img alt="Live on AWS" src="https://img.shields.io/badge/live-on%20AWS-c2410c?style=flat-square"></a>
   <img alt="Languages: English and Hindi" src="https://img.shields.io/badge/UI-English%20%C2%B7%20Hindi-1d5c96?style=flat-square">
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-555c66?style=flat-square"></a>
 </p>
@@ -183,7 +183,7 @@ flowchart TB
   SCN --> API
 ```
 
-Locally, the same API runs with an in-memory store and an in-process comparison, so no AWS account is needed. Step Functions is used only for the comparison: three independent replays of the same input map to a Parallel state, while the interactive approve-and-recompute loop stays in the API for a synchronous answer. Design decisions are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+The deployed site is served by AWS Amplify Hosting while CloudFront awaits account verification, and calls API Gateway directly. Locally, the same API runs with an in-memory store and an in-process comparison, so no AWS account is needed. Step Functions is used only for the comparison: three independent replays of the same input map to a Parallel state, while the interactive approve-and-recompute loop stays in the API for a synchronous answer. Design decisions are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ### Operator and field-crew workflow
 
@@ -320,13 +320,13 @@ The scenarios were written to illustrate the trade-off. They are not evidence of
 
 ## Scope and current limitations
 
-SnowCare is a working, tested prototype. It is not deployed, has not been adopted by any agency, and does not replace JKSDMA or district control rooms. It does not triage patients, dispatch ambulances, track people or control machines.
+SnowCare is a working, tested prototype running on AWS. It has not been adopted by any agency, and does not replace JKSDMA or district control rooms. It does not triage patients, dispatch ambulances, track people or control machines.
 
 | | |
 |---|---|
 | **Implemented and verified by tests** | Planner, clearance model, human-approval loop and audit, field reporting with offline sync, field links, optional Cognito roles, English/Hindi interface, low-bandwidth behaviour, AWS integrations against moto, a SAM template that passes `cfn-lint`. |
 | **Demonstration inputs** | All medical requirements, snow depths, machines and closures are synthetic. Four scenarios use schematic road lines; `kupwara-mapped` uses third-party mapped lines, not a road-authority dataset. |
-| **Not yet integrated** | No live weather, road-sensor or vehicle-telematics feed. Cognito sign-in has not been run against a real user pool. The AWS stack has not been deployed, so Lambda and CloudFront behaviour is untested in the cloud. |
+| **Not yet integrated** | No live weather, road-sensor or vehicle-telematics feed. Cognito sign-in has not been run against a real user pool. The live site is served by AWS Amplify Hosting while CloudFront is pending account verification; the API, Lambda, DynamoDB, Step Functions and S3 run as designed. |
 | **Needs operational validation** | Clearance times are not calibrated against field data. The Hindi text has not been reviewed by a native-speaker domain expert. Offline use has not been tried on low-end phones or local networks. The axe-core scan covers some accessibility rules, not all. |
 
 <details>
@@ -433,8 +433,8 @@ docs/                          architecture, data, auth, deploy, demo script, wr
 
 | | |
 |---|---|
-| Live deployment | Not deployed yet. Run it locally with the steps above. |
-| Demo video | Not published yet. Demo script: [`docs/DEMO.md`](docs/DEMO.md) |
+| Live deployment | <https://main.d24xogrppk4lkf.amplifyapp.com/> (console at `#/console`, phone screen at `#/field`) |
+| Demo video | To be published on YouTube |
 | Submission write-up | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) |
 | Architecture and design decisions | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Security, sign-in and field links | [`docs/AUTH.md`](docs/AUTH.md) |

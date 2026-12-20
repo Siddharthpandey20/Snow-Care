@@ -1,7 +1,7 @@
 {
   "name": "SnowCare District Operations",
   "short_name": "SnowCare",
-  "description": "Human-approved snow-clearance decision support with offline field road reports (simulation).",
+  "description": "Human-approved snow-clearance decision support with offline field road reports, shown on a Kupwara winter demo scenario.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

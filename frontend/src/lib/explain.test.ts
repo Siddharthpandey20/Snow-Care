@@ -14,7 +14,7 @@ const make = (lang: Lang): T => {
   };
 };
 
-// Generated from the real API (see docs/BUILD_STATUS.md): opening state and mid-operation states of three scenarios,
+// Generated from the real API (scripts/make_ui_fixtures.py): opening state and mid-operation states of three scenarios,
 // including states where the shift lookahead reorders the candidates.
 const fx = fixtures as unknown as { scenarios: Record<string, Scenario>; cases: Record<string, { scenario_id: string; recs: Recommendations }> };
 const cases = Object.entries(fx.cases).map(([k, v]) => [k, { scenario: fx.scenarios[v.scenario_id], recs: v.recs }] as const);
