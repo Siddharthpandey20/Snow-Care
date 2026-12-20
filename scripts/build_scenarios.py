@@ -298,8 +298,175 @@ def build() -> dict[str, dict]:
             [M1],
             None,
         ),
+        "kupwara-mapped": mapped_scenario()[0],
     }
 
+
+
+# ---------------------------------------------------------------------------------------------
+# kupwara-mapped: the same kind of operation on the road network as mapped in OpenStreetMap and
+# TomTom data (via Overture Maps, committed snapshot data/sources/overture-kupwara.json). Road
+# lines, junctions, village and hospital positions are from that snapshot; road condition, snow
+# depth, clearance width, depots, machines and medical requirements are scenario assumptions.
+# ---------------------------------------------------------------------------------------------
+
+# name in the snapshot, scenario id
+MAPPED_VILLAGES = [
+    ("Chowkibal", "VIL-CKB"), ("MANZGAM", "VIL-MZG"), ("ALOOSA", "VIL-ALS"), ("Shaheen Pora", "VIL-SHP"),
+    ("Gund", "VIL-GND"), ("GASHIGUND", "VIL-GSG"), ("Punchi Mohalla", "VIL-PCM"), ("HIRRI BALA", "VIL-HRB"),
+    ("Woghbal", "VIL-WGB"), ("HATMULLA", "VIL-HTM"), ("NAGRI", "VIL-NGR"),
+]
+# name in the snapshot, scenario id, display name, kind
+MAPPED_FACILITIES = [
+    ("Government Sub District Hospital", "FAC-SDHK", "Sub-District Hospital Kralpora", "sub_district_hospital"),
+    ("Kupwara District Hospital", "FAC-DHK", "District Hospital Kupwara", "district_hospital"),
+]
+# Depots are assumptions: placed at the town junctions of Kralpora and Kupwara.
+MAPPED_DEPOTS = [("Kralpora", "DEP-KRL", "Kralpora machine depot (assumed)"), ("Kupwara", "DEP-KUP", "Kupwara machine depot (assumed)")]
+
+REQUIREMENTS_MAPPED = [
+    ("P-01", "VIL-CKB", "critical", "FAC-SDHK", 360, "emergency_obstetric", "Synthetic: obstetric referral entered by operator"),
+    ("P-02", "VIL-MZG", "high", "FAC-SDHK", 540, "dialysis", "Synthetic: scheduled dialysis"),
+    ("P-03", "VIL-ALS", "moderate", "FAC-SDHK", 720, "follow_up", "Synthetic: follow-up"),
+    ("P-04", "VIL-GND", "critical", "FAC-SDHK", 300, "emergency_referral", "Synthetic: emergency referral"),
+    ("P-05", "VIL-SHP", "high", "FAC-DHK", 600, "emergency_referral", "Synthetic: referral to the district hospital"),
+    ("P-06", "VIL-GSG", "moderate", "FAC-SDHK", 660, "scheduled_treatment", "Synthetic: scheduled treatment"),
+    ("P-07", "VIL-PCM", "high", "FAC-DHK", 480, "dialysis", "Synthetic: dialysis at the district hospital"),
+    ("P-08", "VIL-HRB", "critical", "FAC-DHK", 420, "emergency_obstetric", "Synthetic: obstetric referral"),
+    ("P-09", "VIL-WGB", "moderate", "FAC-DHK", 840, "follow_up", "Synthetic: follow-up"),
+    ("P-10", "VIL-HTM", "high", "FAC-DHK", 600, "emergency_referral", "Synthetic: referral"),
+    ("P-11", "VIL-NGR", "moderate", "FAC-DHK", 720, "scheduled_treatment", "Synthetic: scheduled treatment"),
+]
+
+# Scenario assumptions by mapped class: (open?, snow depth m, clearance width m)
+MAPPED_ASSUMPTIONS = {
+    "trunk": (True, None, 7.0),       # the national-highway corridor is assumed kept open
+    "primary": (False, 0.4, 6.0),
+    "secondary": (False, 0.45, 5.0),
+    "tertiary": (False, 0.5, 4.5),
+    "unclassified": (False, 0.6, 3.5),
+    "track": (False, 0.75, 3.0),
+}
+
+
+def mapped_scenario() -> tuple[dict, dict]:
+    import sys as _sys
+
+    _sys.path.insert(0, str(ROOT / "scripts"))
+    from mapped_network import build as build_mapped
+    from mapped_network import load_snapshot
+
+    snap = load_snapshot()
+    loc = {r["name"]: r for r in snap["localities"]}
+    hp = {r["name"]: r for r in snap["health_places"]}
+    anchors: dict[str, tuple[float, float]] = {}
+    for name, vid in MAPPED_VILLAGES:
+        anchors[vid] = (loc[name]["lon"], loc[name]["lat"])
+    for name, fid, _, _ in MAPPED_FACILITIES:
+        anchors[fid] = (hp[name]["lon"], hp[name]["lat"])
+    for name, did, _ in MAPPED_DEPOTS:
+        anchors[did] = (loc[name]["lon"], loc[name]["lat"])
+    jn, links, at, report = build_mapped(snap, anchors)
+
+    kind_of: dict[str, tuple[str, str]] = {}
+    for name, did, label in MAPPED_DEPOTS:
+        kind_of[at[did]] = ("depot", label)
+    for name, vid in MAPPED_VILLAGES:
+        kind_of[at[vid]] = ("village", loc[name]["name"].title() if loc[name]["name"].isupper() else loc[name]["name"])
+    for name, fid, label, _ in MAPPED_FACILITIES:
+        kind_of[at[fid]] = ("facility_access", f"{label} access")
+    nodes = []
+    for n in jn.values():
+        kind, label = kind_of.get(n["id"], ("junction", f"Junction {n['id']}"))
+        nodes.append({"id": n["id"], "name": label, "kind": kind, "lon": n["lon"], "lat": n["lat"]})
+
+    segs = []
+    for i, d in enumerate(links, start=1):
+        is_open, depth, width = MAPPED_ASSUMPTIONS[d["cls"]]
+        segs.append({
+            "id": f"KM-{i:03d}",
+            "name": (d["name"] or f"Unnamed {d['cls']} road")[:120],
+            "from_node": d["u"],
+            "to_node": d["v"],
+            "geometry": d["geom"],
+            "road_class": d["road_class"],
+            "width_m": width,
+            "snow_depth_m": depth,
+            "status": "open" if is_open else "blocked",
+            "geometry_source": "; ".join(d["sources"]) + f"; Overture segments {len(d['overture'])}",
+            "geometry_status": "mapped",
+            "attribute_sources": {
+                "road_class": "mapped",  # OSM/TomTom class mapped to a road-class proxy
+                "length_m": "mapped",
+                "width_m": "synthetic",
+                "snow_depth_m": "synthetic",
+                "status": "synthetic",
+            },
+        })
+
+    def vname(name: str) -> str:
+        return name.title() if name.isupper() else name
+
+    prov = {
+        "road_data_source": snap["source"] + ": road lines and junctions as mapped in OpenStreetMap and TomTom "
+                            f"data, retrieved {snap['retrieved']} (data/sources/overture-kupwara.json).",
+        "geometry_status": "mapped",
+        "licence": "Roads and localities: ODbL-1.0 (© OpenStreetMap contributors; TomTom; Overture Maps Foundation). "
+                   "Facility positions: CDLA-Permissive-2.0 (Overture places). Scenario assumptions: CC0.",
+        "retrieval_date": snap["retrieved"],
+        "transformations": [
+            f"Kept drivable classes inside {list(BOX_MAPPED)}; split at Overture connectors",
+            f"Largest connected component kept; {report['counts'].get('components_found', 1) - 1} minor components dropped",
+            f"{report['counts'].get('stubs_pruned', 0)} dead-end stubs under 800 m pruned (none serving a village, facility or depot)",
+            f"{report['counts'].get('chains_merged', 0)} same-class chains merged through degree-2 junctions (route lengths unchanged)",
+            f"{report['counts'].get('parallel_duplicates_dropped', 0)} parallel duplicate links dropped (same junctions, length within 5 %)",
+            "Village, facility and depot positions snapped to the nearest mapped junction: "
+            + ", ".join(f"{k} {v} m" for k, v in sorted(report["anchor_snap_m"].items())),
+            "Road class proxy: trunk→NH, primary→SH, secondary→MDR, tertiary→ODR, unclassified/track→VR",
+            "Road condition, snow depth and clearance width are scenario assumptions by class; the trunk corridor is assumed open",
+        ],
+        "medical_data": "Synthetic medical-access requirements at mapped village locations. No real patients, names or records.",
+        "disclaimer": (
+            "Road lines are third-party mapping (OpenStreetMap contributors and TomTom), not a road-authority dataset "
+            "and not field-verified; some village roads may be missing or misclassified. Which roads are blocked, snow "
+            "depths, machines and every medical requirement are assumptions. Outcomes are simulations, not predictions."
+        ),
+    }
+    data = {
+        "id": "kupwara-mapped",
+        "meta": {
+            "title": "Kupwara mapped road network – two machines",
+            "summary": (
+                f"The Chowkibal–Kralpora–Kupwara area on its mapped road network ({len(segs)} links, "
+                f"{sum(report['km_by_source_class'].values()):.0f} km from OpenStreetMap and TomTom data via Overture Maps). "
+                "The national-highway corridor is assumed open and every other road snow-blocked. Two machines from "
+                "assumed depots at Kralpora and Kupwara work a 12-hour shift. Eleven synthetic requirements sit at "
+                "mapped villages and are assigned to the mapped sub-district and district hospitals."
+            ),
+            "historical_anchor": None,
+            "provenance": prov,
+        },
+        "nodes": nodes,
+        "segments": segs,
+        "villages": [{"id": vid, "name": vname(name), "node_id": at[vid]} for name, vid in MAPPED_VILLAGES],
+        "facilities": [{"id": fid, "name": label, "kind": kind, "node_id": at[fid]} for _, fid, label, kind in MAPPED_FACILITIES],
+        "requirements": requirements([(i, at[o], *rest) for i, o, *rest in REQUIREMENTS_MAPPED]),
+        "machines": [
+            {**M1, "depot_node": at["DEP-KRL"]},
+            {**M2, "name": "Loader with snow plough", "depot_node": at["DEP-KUP"]},
+        ],
+        "parameters": {
+            "patient_travel_speed_kmh": 20,
+            "urgency_weights": {"critical": 10, "high": 5, "moderate": 2},
+            "late_access_value": 0.25,
+            "road_class_priority": ["NH", "SH", "MDR", "ODR", "VR"],
+            "score_tie_tolerance": 1e-6,
+        },
+    }
+    return data, report
+
+
+BOX_MAPPED = (74.03, 34.455, 74.275, 34.55)
 
 WEB_DATA = ROOT / "frontend" / "public" / "data"
 OFFLINE_SCENARIO = "kupwara-1m"  # bundled with the web app so it opens offline

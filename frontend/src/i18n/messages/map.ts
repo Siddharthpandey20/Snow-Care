@@ -24,6 +24,7 @@ export default section(
     "map.lMachine": "Machine",
     "map.basemap": "OpenStreetMap basemap",
     "map.disclaimer": "Road lines reconstructed or synthetic · not surveyed · *illustrative placement",
+    "map.disclaimerMapped": "Road lines: OpenStreetMap/TomTom via Overture Maps (ODbL) · not authority-verified · blockages and needs simulated",
   },
   {
     "map.region": "संचालन सड़क मानचित्र",
@@ -48,5 +49,6 @@ export default section(
     "map.lMachine": "मशीन",
     "map.basemap": "OpenStreetMap आधार मानचित्र",
     "map.disclaimer": "सड़क रेखाएँ पुनर्निर्मित या कृत्रिम · सर्वेक्षित नहीं · *उदाहरण हेतु स्थान",
+    "map.disclaimerMapped": "सड़क रेखाएँ: OpenStreetMap/TomTom, Overture Maps के माध्यम से (ODbL) · सड़क विभाग द्वारा सत्यापित नहीं · अवरोध और ज़रूरतें सिम्युलेटेड",
   },
 );

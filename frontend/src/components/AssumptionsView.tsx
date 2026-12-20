@@ -77,7 +77,7 @@ ${t("assume.fRestricted", { f: factor })}`}</pre>
           <table className="data-table" data-testid="provenance-table">
             <thead><tr><th>{t("assume.kind")}</th><th>{t("insp.geometry")}</th><th>{t("insp.roadClass")}</th><th>{t("insp.width")}</th><th>{t("insp.depth")}</th><th>{t("insp.status")}</th></tr></thead>
             <tbody>
-              {(["verified", "operator", "reconstructed", "synthetic", "unknown"] as const).map((k) => {
+              {(["verified", "mapped", "operator", "reconstructed", "synthetic", "unknown"] as const).map((k) => {
                 const n = (attr: "road_class" | "width_m" | "snow_depth_m" | "status") => sc.segments.filter((s) => (s.attribute_sources?.[attr] ?? "synthetic") === k).length;
                 const g = sc.segments.filter((s) => (s.geometry_status ?? "synthetic") === k).length;
                 return (

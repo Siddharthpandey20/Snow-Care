@@ -1,6 +1,7 @@
 """AWS integration tests against moto (no real AWS account needed)."""
 
 import json
+from pathlib import Path
 
 import boto3
 import pytest
@@ -8,7 +9,14 @@ from moto import mock_aws
 
 from snowcare import scenarios
 from snowcare.domain.session import ConflictError, NotFoundError, SessionEngine, new_session
-from snowcare.workflow import WorkflowError, handle_task, run_comparison
+from snowcare.workflow import (
+    SFN_PAYLOAD_LIMIT,
+    WorkflowError,
+    decode_scenario,
+    handle_task,
+    run_comparison,
+    workflow_input,
+)
 
 
 @pytest.fixture
@@ -156,7 +164,7 @@ def test_run_comparison_uses_step_functions_when_configured(monkeypatch):
     fake = _FakeSfn(output=expected.model_dump_json())
     got, runner = run_comparison(sc, sfn_client=fake)
     assert runner == "step-functions" and got == expected
-    assert json.loads(fake.calls[0]["input"])["scenario"]["id"] == "kupwara-1m"
+    assert decode_scenario(json.loads(fake.calls[0]["input"])).id == "kupwara-1m"
     with pytest.raises(WorkflowError):
         run_comparison(sc, sfn_client=_FakeSfn(status="FAILED"))
 
@@ -205,3 +213,29 @@ def test_dynamo_observations_are_append_only_and_idempotent(table):
     item = boto3.client("dynamodb").get_item(
         TableName=table, Key={"pk": {"S": "SESSION#abc"}, "sk": {"S": f"OBS#{o1.id}"}})["Item"]
     assert "expires_at" in item and item["segment_id"]["S"] == "KUP-011"
+
+
+def test_mapped_network_fits_the_step_functions_payload_limit():
+    """The mapped road network is over 256 KB as JSON; the workflow input is compressed to fit, and the
+    three state-machine branches read it from scenario_gz, giving the same result as in-process."""
+    sc = scenarios.get("kupwara-mapped")
+    assert len(sc.model_dump_json()) > SFN_PAYLOAD_LIMIT
+    body = workflow_input(sc)
+    assert len(body.encode()) <= SFN_PAYLOAD_LIMIT // 2
+    event = json.loads(body)
+    results = [handle_task({"task": "simulate", "role": r, **event}) for r in ("baseline", "planner", "greedy")]
+    state = json.dumps({**event, "results": results})
+    assert len(state.encode()) < SFN_PAYLOAD_LIMIT  # the Compare step's input
+    via_tasks = handle_task({"task": "compare", "results": results})
+    direct, _ = run_comparison(sc)
+    assert json.dumps(via_tasks, sort_keys=True) == json.dumps(direct.model_dump(mode="json"), sort_keys=True)
+    template = (Path(__file__).resolve().parents[2] / "infra" / "template.yaml").read_text()
+    assert template.count("scenario_gz.$: $.scenario_gz") == 3 and "scenario.$: $.scenario\n" not in template
+
+
+def test_compressed_scenario_is_validated():
+    with pytest.raises(WorkflowError):
+        decode_scenario({"task": "simulate"})
+    with pytest.raises(Exception):
+        decode_scenario({"scenario_gz": "not base64!"})
+

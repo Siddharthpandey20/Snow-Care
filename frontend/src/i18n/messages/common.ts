@@ -65,6 +65,7 @@ export default section(
 
     "src.verified": "Verified dataset",
     "src.operator": "Operator-entered",
+    "src.mapped": "Mapped (OpenStreetMap/TomTom)",
     "src.reconstructed": "Reconstructed",
     "src.synthetic": "Synthetic (scenario)",
     "src.unknown": "Unknown",
@@ -83,6 +84,7 @@ export default section(
     "fac.community_health_centre": "Community health centre",
     "fac.primary_health_centre": "Primary health centre",
     "fac.sub_district_hospital": "Sub-district hospital",
+    "fac.district_hospital": "District hospital",
 
     "reason.RESTORES_ROUTE": "Restores a previously unreachable medical route",
     "reason.BEFORE_DEADLINE": "Improves access before a required deadline",
@@ -175,6 +177,7 @@ export default section(
 
     "src.verified": "सत्यापित डेटासेट",
     "src.operator": "ऑपरेटर द्वारा दर्ज",
+    "src.mapped": "मैप किया गया (OpenStreetMap/TomTom)",
     "src.reconstructed": "पुनर्निर्मित (रीकंस्ट्रक्टेड)",
     "src.synthetic": "कृत्रिम (परिदृश्य)",
     "src.unknown": "अज्ञात",
@@ -193,6 +196,7 @@ export default section(
     "fac.community_health_centre": "सामुदायिक स्वास्थ्य केंद्र",
     "fac.primary_health_centre": "प्राथमिक स्वास्थ्य केंद्र",
     "fac.sub_district_hospital": "उप-ज़िला अस्पताल",
+    "fac.district_hospital": "ज़िला अस्पताल",
 
     "reason.RESTORES_ROUTE": "पहले से कटे चिकित्सा मार्ग को बहाल करता है",
     "reason.BEFORE_DEADLINE": "निर्धारित समय-सीमा से पहले पहुँच सुधारता है",

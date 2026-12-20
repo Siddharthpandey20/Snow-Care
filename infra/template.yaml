@@ -109,7 +109,7 @@ Resources:
                       Payload:
                         task: simulate
                         role: baseline
-                        scenario.$: $.scenario
+                        scenario_gz.$: $.scenario_gz
                     OutputPath: $.Payload
                     Retry:
                       - ErrorEquals: [Lambda.ServiceException, Lambda.TooManyRequestsException, Lambda.SdkClientException]
@@ -127,7 +127,7 @@ Resources:
                       Payload:
                         task: simulate
                         role: planner
-                        scenario.$: $.scenario
+                        scenario_gz.$: $.scenario_gz
                     OutputPath: $.Payload
                     Retry:
                       - ErrorEquals: [Lambda.ServiceException, Lambda.TooManyRequestsException, Lambda.SdkClientException]
@@ -145,7 +145,7 @@ Resources:
                       Payload:
                         task: simulate
                         role: greedy
-                        scenario.$: $.scenario
+                        scenario_gz.$: $.scenario_gz
                     OutputPath: $.Payload
                     Retry:
                       - ErrorEquals: [Lambda.ServiceException, Lambda.TooManyRequestsException, Lambda.SdkClientException]

@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 from collections.abc import Collection, Mapping
 from enum import Enum
+from functools import lru_cache
 
 from pydantic import BaseModel, Field
 
@@ -27,6 +28,21 @@ from snowcare.domain.network import RoadNetwork, Route
 
 EPS = 1e-9
 
+
+
+@lru_cache(maxsize=65536)
+def _work_min(length_m: float, width_m: float, depth_m: float | None, capacity: float, setup_min: float) -> float:
+    """Setup + clearing minutes. A pure function of numbers, so caching it can never go stale."""
+    from snowcare.domain.clearance import clearance_minutes, clearance_volume_m3
+
+    if depth_m is None:
+        raise ValueError("snow depth missing")
+    return setup_min + clearance_minutes(clearance_volume_m3(length_m, width_m, depth_m), capacity)
+
+
+@lru_cache(maxsize=65536)
+def _travel_min(distance_m: float, speed_kmh: float) -> float:
+    return travel_minutes(distance_m, speed_kmh)
 
 class Policy(str, Enum):
     baseline = "baseline"
@@ -423,8 +439,7 @@ class _Context:
 
     def segment_work_min(self, seg_id: str) -> float:
         seg = self.network.segments[seg_id]
-        est = estimate_clearance(seg, self.spec, 0.0)
-        return est.setup_min + est.clear_min
+        return _work_min(seg.effective_length_m, seg.width_m, seg.snow_depth_m, self.spec.capacity_m3_per_h, self.spec.setup_min)
 
     def eq_len(self, seg_id: str) -> float:
         """Time-equivalent length: a partially passable road counts as length / speed factor."""
@@ -434,8 +449,8 @@ class _Context:
         return seg.effective_length_m
 
     def _blocked_cost(self, seg) -> float:
-        est = estimate_clearance(seg, self.spec, 0.0)
-        return est.setup_min + est.clear_min + travel_minutes(seg.effective_length_m, self.spec.travel_speed_kmh)
+        return _work_min(seg.effective_length_m, seg.width_m, seg.snow_depth_m, self.spec.capacity_m3_per_h,
+                         self.spec.setup_min) + _travel_min(seg.effective_length_m, self.spec.travel_speed_kmh)
 
     def machine_routes(self) -> Mapping[str, Route]:
         """This machine's cheapest way (travel + any clearing on the way, in minutes) to every node.

@@ -1,0 +1,4 @@
+# Only for scripts/fetch_overture.py (refreshing the committed road snapshot). Not needed to build or run SnowCare.
+pyarrow>=17
+s3fs>=2024.6
+shapely>=2.0

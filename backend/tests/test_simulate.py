@@ -113,9 +113,16 @@ def test_bundled_scenarios_are_valid_and_labelled():
     for sc in all_sc.values():
         rep = RoadNetwork(sc).report()
         assert rep.components == 1 and not rep.possible_duplicates
-        assert sc.meta.provenance.geometry_status == "schematic"
-        assert all(s.geometry_source == "schematic" for s in sc.segments)
         assert all(r.synthetic for r in sc.requirements)
+        if sc.meta.provenance.geometry_status == "mapped":
+            # Third-party mapped lines: never labelled verified, and every assumption stays synthetic.
+            assert all(s.geometry_status.value == "mapped" for s in sc.segments)
+            assert all(s.attribute_sources["snow_depth_m"].value == "synthetic" for s in sc.segments)
+            assert all(s.attribute_sources["status"].value == "synthetic" for s in sc.segments)
+            assert all("OpenStreetMap" in s.geometry_source or "TomTom" in s.geometry_source for s in sc.segments)
+        else:
+            assert sc.meta.provenance.geometry_status == "schematic"
+            assert all(s.geometry_source == "schematic" for s in sc.segments)
 
 
 def test_inactive_requirements_are_ignored(chain):

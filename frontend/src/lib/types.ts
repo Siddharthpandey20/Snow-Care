@@ -3,8 +3,8 @@
 export type RoadClass = "NH" | "SH" | "MDR" | "ODR" | "VR";
 export type Urgency = "critical" | "high" | "moderate";
 export type RuntimeStatus = "open" | "blocked" | "in_progress" | "cleared" | "unknown" | "restricted";
-export type AttributeSource = "verified" | "operator" | "reconstructed" | "synthetic" | "unknown";
-export type GeometryStatus = "verified" | "reconstructed" | "synthetic";
+export type AttributeSource = "verified" | "operator" | "mapped" | "reconstructed" | "synthetic" | "unknown";
+export type GeometryStatus = "verified" | "mapped" | "reconstructed" | "synthetic";
 
 export interface RoadNode {
   id: string;

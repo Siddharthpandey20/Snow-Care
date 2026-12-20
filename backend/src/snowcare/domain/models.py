@@ -52,6 +52,7 @@ class GeometryStatus(str, Enum):
     """How much a segment's line on the map can be trusted."""
 
     verified = "verified"  # traced from a cited geospatial dataset
+    mapped = "mapped"  # traced in an open map dataset (OpenStreetMap/TomTom via Overture); not authority- or field-verified
     reconstructed = "reconstructed"  # a road documented to exist, drawn by hand (not traced)
     synthetic = "synthetic"  # invented for the scenario
 
@@ -59,6 +60,7 @@ class GeometryStatus(str, Enum):
 class AttributeSource(str, Enum):
     verified = "verified"  # from a cited dataset
     operator = "operator"  # entered or confirmed by an authorised operator
+    mapped = "mapped"  # from an open map dataset (OpenStreetMap/TomTom via Overture), not authority-verified
     reconstructed = "reconstructed"  # inferred from documentary sources
     synthetic = "synthetic"  # scenario assumption
     unknown = "unknown"
@@ -271,7 +273,7 @@ class PlannerParameters(_Model):
 
 class Provenance(_Model):
     road_data_source: str
-    geometry_status: Literal["verified", "partially_verified", "schematic"]
+    geometry_status: Literal["verified", "partially_verified", "mapped", "schematic"]
     licence: str
     retrieval_date: str | None = None
     transformations: list[str] = Field(default_factory=list)

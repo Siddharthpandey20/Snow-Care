@@ -312,7 +312,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
             <Row k={t("insp.length")} v={km(L)} source={s.length_m ? src("length_m") : t("insp.fromLine")} />
             <Row k={t("insp.volume")} v={s.snow_depth_m ? `${num(Math.round(L * s.width_m * s.snow_depth_m))} m³` : "—"} />
             <Row k={t("insp.geometry")} v={tk(`src.${s.geometry_status ?? "synthetic"}`)}
-              source={s.geometry_status === "reconstructed" ? t("insp.geomReconstructed") : s.geometry_status === "verified" ? t("insp.geomVerified") : t("insp.geomSynthetic")} />
+              source={s.geometry_status === "reconstructed" ? t("insp.geomReconstructed") : s.geometry_status === "verified" ? t("insp.geomVerified") : s.geometry_status === "mapped" ? t("insp.geomMapped") : t("insp.geomSynthetic")} />
           </tbody>
         </table>
         {st === "restricted" && <p className="note note-warn text-xs">{t("insp.restrictedNote", { pct: Math.round(factor * 100) })}</p>}

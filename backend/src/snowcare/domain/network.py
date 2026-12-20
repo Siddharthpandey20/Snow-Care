@@ -59,9 +59,29 @@ class LazyRoutes(Mapping[str, "Route"]):
         self._built: dict[str, Route] = {}
 
     def __getitem__(self, node: str) -> Route:
-        if node not in self._built:
-            self._built[node] = self._network._route(self._paths[node], self._cost, self._slow)
-        return self._built[node]
+        built = self._built
+        if node in built:
+            return built[node]
+        # Dijkstra paths are prefix-consistent (path[v] == path[parent] + [v]), so each route extends its
+        # parent's. Sums accumulate in path order, exactly as Network._route would add them.
+        path = self._paths[node]
+        start = len(path) - 1
+        while start > 0 and path[start] not in built:
+            start -= 1
+        if start == 0 and path[0] not in built:
+            built[path[0]] = Route(0, (path[0],), (), physical_m=0)  # ints, as sum() over an empty path gives
+        net, slow = self._network, self._slow or {}
+        for i in range(start + 1, len(path)):
+            prev = built[path[i - 1]]
+            key = net._best_key(path[i - 1], path[i], self._cost)
+            length = net.segments[key].effective_length_m
+            built[path[i]] = Route(
+                distance_m=prev.distance_m + length / slow.get(key, 1.0),
+                node_ids=prev.node_ids + (path[i],),
+                segment_ids=prev.segment_ids + (key,),
+                physical_m=prev.physical_m + length,
+            )
+        return built[node]
 
     def __contains__(self, node: object) -> bool:
         return node in self._paths

@@ -271,7 +271,7 @@ export default function MapView({ session, recommendation, selection, onSelect, 
         </label>
       </div>
       <div className="pointer-events-none absolute bottom-7 right-2 max-w-[60%] rounded-[3px] bg-white/90 px-2 py-1 text-[10.5px] text-muted">
-        {t("map.disclaimer")}
+        {scenario.meta.provenance.geometry_status === "mapped" ? t("map.disclaimerMapped") : t("map.disclaimer")}
       </div>
     </div>
   );
