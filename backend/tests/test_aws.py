@@ -204,10 +204,15 @@ def test_dynamo_observations_are_append_only_and_idempotent(table):
     # Same id, different content, even received later: refused, original kept.
     o1b = StoredObservation(**{**o1.model_dump(), "condition": "passable", "received_at": datetime.now(timezone.utc)})
     assert store.put_observation(o1b) == ID_CONFLICT
-    o2 = StoredObservation(id="0b8f0f9e-6a4e-4c41-9b0c-000000000002", **{**base, "condition": "passable"})
+    o2 = StoredObservation(id="0b8f0f9e-6a4e-4c41-9b0c-000000000002", **{**base, "condition": "passable",
+                                                                          "hazards": ["ice", "avalanche_risk"]})
     assert store.put_observation(o2) == CREATED
+    # Hazards survive the round trip; the same set in another order is still the same report.
+    o2_retry = StoredObservation(**{**o2.model_dump(), "hazards": ["avalanche_risk", "ice"]})
+    assert store.put_observation(o2_retry) == DUPLICATE
     listed = store.list_observations("abc")
     assert [o.id for o in listed] == [o1.id, o2.id] and listed[0].condition.value == "blocked"
+    assert [h.value for h in listed[1].hazards] == ["avalanche_risk", "ice"] and listed[0].hazards == ()
     assert store.list_observations("abc", limit=1) == listed[:1]
     assert store.list_observations("other") == []
     item = boto3.client("dynamodb").get_item(

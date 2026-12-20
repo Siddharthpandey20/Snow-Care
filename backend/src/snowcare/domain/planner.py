@@ -912,6 +912,9 @@ def _fmt_min(v: float) -> str:
     return f"{v:.0f} min"
 
 
+_URGENCY_ORDER = {Urgency.critical: 0, Urgency.high: 1, Urgency.moderate: 2}
+
+
 def explain(c: ClearanceAction, network: RoadNetwork, scenario: Scenario) -> str:
     """A plain-language explanation built only from computed values."""
     seg = network.segments[c.segment_id]
@@ -948,7 +951,9 @@ def explain(c: ClearanceAction, network: RoadNetwork, scenario: Scenario) -> str
             txt += f"; it is the only feasible single clearance that restores {', '.join(sole)}"
         parts.append(txt)
     gate = [b for b in later if b.access_clearances]
-    route_steps = [b for b in later if not b.access_clearances]
+    # Most urgent first, then earliest deadline: the patient the console's opening sentence names comes first.
+    route_steps = sorted((b for b in later if not b.access_clearances),
+                         key=lambda b: (_URGENCY_ORDER.get(b.urgency, 9), b.deadline_min))
     if route_steps:
         ids = ", ".join(
             f"{b.requirement_id} (+{len(b.remaining_clearances)} more clearance{'s' if len(b.remaining_clearances) != 1 else ''})"

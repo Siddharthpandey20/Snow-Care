@@ -29,6 +29,18 @@ describe("exports", () => {
     expect(g.metadata.disclaimer).toMatch(/simulat/i);
   });
 
+  it("GeoJSON carries the latest field report's condition and hazards, never its note", () => {
+    const latest = { id: "o1", condition: "blocked", implied: "blocked", observed_at: "2026-12-20T06:50:00Z", age_min: 10, freshness: "fresh",
+      reporter_id: "FW-7KQ2", snow_depth_range: "30-60", machine_passable: "no", note: "Zainab waiting", hazards: ["avalanche_risk", "ice"] };
+    const withReport = { ...session, conditions: { "KUP-011": { segment_id: "KUP-011", observations: 1, latest, needs_review: false } } } as unknown as SessionView;
+    const g = roadStateGeoJSON(withReport, "2026-12-20T07:00:00Z");
+    const f = g.features.find((x) => x.id === "KUP-011")!;
+    expect(f.properties.latest_report_condition).toBe("blocked");
+    expect(f.properties.latest_report_hazards).toEqual(["avalanche_risk", "ice"]);
+    expect(JSON.stringify(g)).not.toContain("Zainab");
+    expect(g.features.find((x) => x.id === "KUP-004")!.properties.latest_report_hazards).toEqual([]);
+  });
+
   it("CSV quotes separators and neutralises spreadsheet formulas", () => {
     expect(csvField('a,"b"')).toBe('"a,""b"""');
     expect(csvField("=1+1")).toBe("'=1+1");

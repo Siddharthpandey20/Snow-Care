@@ -24,6 +24,8 @@ export function segLabel(sc: Scenario, id: string): string {
   return `${s.id} (${s.road_class}${s.name ? `, ${s.name}` : ""})`;
 }
 
+const URGENCY_ORDER: Record<string, number> = { critical: 0, high: 1, moderate: 2 };
+
 export function explainCandidate(T: T, sc: Scenario, c: ClearanceAction): string {
   const { t, tn } = T;
   const e = c.estimate;
@@ -49,7 +51,9 @@ export function explainCandidate(T: T, sc: Scenario, c: ClearanceAction): string
     parts.push(txt);
   }
   const gate = later.filter((b) => b.access_clearances?.length);
-  const steps = later.filter((b) => !b.access_clearances?.length);
+  // Most urgent first, then earliest deadline: the same patient the recommendation's opening sentence names.
+  const steps = later.filter((b) => !b.access_clearances?.length)
+    .sort((a, b) => (URGENCY_ORDER[a.urgency] ?? 9) - (URGENCY_ORDER[b.urgency] ?? 9) || a.deadline_min - b.deadline_min);
   if (steps.length) {
     parts.push(t("explain.firstStep", {
       ids: steps.map((b) => `${b.requirement_id} ${tn("explain.moreClearances", b.remaining_clearances.length)}`).join(", "),

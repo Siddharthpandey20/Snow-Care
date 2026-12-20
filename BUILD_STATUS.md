@@ -61,9 +61,17 @@ Working on: field-worker and operator usability for low-connectivity use. Each i
   operation version on screen (`operator-flow.cjs` compares it with the API).
 - The phone's report list keeps every waiting or refused report visible, however old; before, only the latest 10
   were listed, so a refusal (and its reason) could scroll out of reach behind newer sent reports.
+- Hazards reported on the recommended road or the machine's approach route are shown on the recommendation, above
+  the approve button, with the report's age ("check with the crew before approving"); evidence, not a block.
+- The explanation lists first-step patients most urgent first, so it leads with the patient the opening sentence
+  names (planner wording and the client's English/Hindi composition changed together; fixtures regenerated).
 
-Next: continue the review pass (field mode without a link, shift report, Hindi strings on new screens), then a
-final full regression before the deadline.
+Reviewed this round (no change needed or fixed above): field mode without a link (Hindi), shift report (Hindi),
+destructive actions (all confirmed), planner counterexamples (covered; late access valued at 0.25), DynamoDB
+round-trip of hazards, landing copy. PR #1 description updated to this state.
+
+Next: small review items only; a final full regression (all six e2e flows, pytest, vitest, doc checks) before the
+deadline. No large features: the stack must stay deployable at every pushed commit.
 
 ## Latest round (continuation)
 
@@ -107,7 +115,7 @@ final full regression before the deadline.
 
 `pytest` 254 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 89 passed · `vite build` OK · e2e: `operator-flow` 31 checks, `offline-flow` 32,
+`tsc` clean · `vitest` 90 passed · `vite build` OK · e2e: `operator-flow` 33 checks, `offline-flow` 32,
 `field-link` 35, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
@@ -118,6 +126,7 @@ final full regression before the deadline.
   link limits what the phone shows but is not a security boundary: the open API is reachable anyway.
 - Terrain: a 30 m surface model; shown as context, not used by the planner.
 - Hindi: no native-speaker domain review; no Kashmiri or Urdu.
+- Field use: not tried on real low-end phones or on the networks around Kupwara; basemap tiles are not cached offline.
 - Planner: a heuristic with a four-candidate shift lookahead, never claimed optimal.
 
 ## Actions requiring the owner

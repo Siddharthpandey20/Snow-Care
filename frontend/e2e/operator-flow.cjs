@@ -53,6 +53,23 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     check(b0 && ach.includes(start.scenario.facilities.find((f) => f.id === b0.facility_id).name)
       && /(before|after) the T\+\d+h \d\dm deadline/.test(ach), `recommendation says whom it reconnects and when (${ach.slice(0, 80)}…)`);
 
+    // A field report of avalanche risk on the recommended road shows on the recommendation before approval.
+    {
+      const now = new Date().toISOString();
+      const res = await fetch(`${API}/api/sessions/${sid}/observations`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ observations: [{ id: crypto.randomUUID(), segment_id: r0.segment_id, condition: "blocked", snow_depth_range: "30-60",
+          machine_passable: "no", note: null, hazards: ["avalanche_risk"], reporter_id: "FW-E2E1", observed_at: now, created_at: now, source_type: "field_device" }] }),
+      });
+      check(res.ok && (await res.json()).results[0].status === "created", "a hazard report on the recommended road is accepted");
+      await page.reload();
+      const hz = page.getByTestId("rec-hazards");
+      await hz.waitFor();
+      const text = await hz.innerText();
+      check(text.includes(`${r0.segment_id}: Avalanche risk`) && /check with the crew before approving/.test(text) && await page.getByTestId("review-required").count() === 0,
+        "the recommendation shows the reported hazard and asks to check with the crew (a report agreeing with the plan needs no review)");
+    }
+
     // 1. Override the recommendation with a reason.
     let recs = await get(`/api/sessions/${sid}/recommendations`);
     const top = recs.recommendation.segment_id;

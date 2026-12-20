@@ -48,6 +48,8 @@ export function roadStateGeoJSON(session: SessionView, generatedAt = new Date().
           field_reports: c?.observations ?? 0,
           needs_review: c?.needs_review ?? false,
           latest_report_age_min: c?.latest?.age_min ?? null,
+          latest_report_condition: c?.latest?.condition ?? null,
+          latest_report_hazards: c?.latest?.hazards ?? [], // free-text notes are left out of exports
         },
       };
     }),

@@ -254,6 +254,27 @@ export default function RecommendationPanel(p: Props) {
                   : null;
               })()}
 
+              {(() => {
+                // Hazards from the latest field report on the road to clear or on the machine's way there.
+                const ids = [...new Set([rec.segment_id, ...rec.route_segment_ids])];
+                const found = ids.flatMap((id) => {
+                  const l = session.conditions?.[id]?.latest;
+                  return l?.hazards?.length ? [{ id, hazards: l.hazards, at: l.observed_at }] : [];
+                });
+                if (!found.length) return null;
+                return (
+                  <div className="note note-warn mt-2" data-testid="rec-hazards">
+                    <b>{t("rec.hazardsTitle")}</b>
+                    <ul className="mt-1 space-y-0.5">
+                      {found.map((f) => (
+                        <li key={f.id}><span className="seg font-medium">{f.id}</span>: {f.hazards.map((h) => t(`hazard.${h}`)).join(", ")} <span className="text-muted">({ageText(f.at)})</span></li>
+                      ))}
+                    </ul>
+                    <span className="mt-1 block">{t("rec.hazardsCheck")}</span>
+                  </div>
+                );
+              })()}
+
               {review.length > 0 && (
                 <div role="alert" className="note note-warn mt-3" data-testid="review-required">
                   <b>{t("rec.reviewTitle")}</b> {t("rec.reviewBody1")}{" "}
