@@ -57,7 +57,7 @@ async function axe(page) {
     await page.goto(`${BASE}/`);
     await page.getByRole("heading", { level: 1 }).waitFor();
     check(await page.evaluate(() => document.documentElement.lang) === "en", "English is the default language");
-    check(await page.getByText("is a reconstruction, not a replay").isVisible(), "landing separates the documented case from the reconstructed scenario");
+    check(await page.getByText("are reconstructions, not replays").isVisible(), "landing separates the documented case from the reconstructed scenario");
     check(await page.getByText(/not deployed by, or affiliated with, any government department/).isVisible(), "landing states it is not a government deployment");
     let r = await axe(page);
     check(r.bad.length === 0, `axe: no serious/critical WCAG A/AA violations on the landing page (${r.total} minor)`);
@@ -66,6 +66,11 @@ async function axe(page) {
     check(page.url().endsWith("#/console"), "landing call to action opens the console");
     r = await axe(page);
     check(r.bad.length === 0, `axe: no serious/critical violations in the English console (${r.total} minor)`);
+    await page.getByRole("tab", { name: "Machine timeline" }).click();
+    await page.getByRole("img", { name: /Machine timeline/ }).waitFor();
+    r = await axe(page);
+    check(r.bad.length === 0, `axe: no serious/critical violations on the machine timeline (${r.total} minor)`);
+    await page.getByRole("tab", { name: /Patient access/ }).click();
 
     // 2. Switch to Hindi: page language, navigation and the recommendation change; the choice persists.
     await page.getByLabel("Language").selectOption("hi");

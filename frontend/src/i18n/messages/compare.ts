@@ -24,6 +24,8 @@ export default section(
     "compare.short.restored_before_deadline": "On time",
     "compare.short.time_critical_before_deadline": "Critical on time",
     "compare.short.still_unreachable": "Unreachable",
+    "compare.scheduleTitle": "Clearance schedule per machine under each strategy (simulated)",
+    "compare.orderText": "Clearance order as text",
     "compare.disclaimer": "All strategies receive identical inputs: road network, blockages, machines, shift limits, clearance-time assumptions and medical requirements. Road class is a transparent proxy for conventional fixed-priority ordering, not a model of any agency's actual dispatch process. Results are scenario simulations, not evidence of real-world performance. Neither planner is proven optimal.",
   },
   {
@@ -49,6 +51,8 @@ export default section(
     "compare.short.restored_before_deadline": "समय पर",
     "compare.short.time_critical_before_deadline": "गंभीर, समय पर",
     "compare.short.still_unreachable": "पहुँच से बाहर",
+    "compare.scheduleTitle": "हर रणनीति में हर मशीन की सफ़ाई समय-सारणी (सिम्युलेटेड)",
+    "compare.orderText": "सफ़ाई का क्रम पाठ के रूप में",
     "compare.disclaimer": "सभी रणनीतियों को समान इनपुट मिलते हैं: सड़क नेटवर्क, अवरोध, मशीनें, पाली की सीमाएँ, सफ़ाई-समय की धारणाएँ और चिकित्सा आवश्यकताएँ। सड़क श्रेणी पारंपरिक निश्चित-प्राथमिकता क्रम का एक पारदर्शी प्रतिनिधि (प्रॉक्सी) है, किसी एजेंसी की वास्तविक डिस्पैच प्रक्रिया का मॉडल नहीं। परिणाम परिदृश्य सिमुलेशन हैं, वास्तविक प्रदर्शन का प्रमाण नहीं। किसी भी प्लानर को सर्वोत्तम (ऑप्टिमल) सिद्ध नहीं किया गया है।",
   },
 );

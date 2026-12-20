@@ -5,7 +5,7 @@ import { messages, sectionKeys, type Key } from "./messages";
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const DEVANAGARI = /[\u0900-\u097F]/;
 // Strings that are legitimately identical in both languages (product names, codes).
-const SAME_OK = new Set<Key>(["compare.snowcare"]);
+const SAME_OK = new Set<Key>(["compare.snowcare", "land.resSnow"]);
 
 describe("i18n catalogue", () => {
   const en = messages.en;

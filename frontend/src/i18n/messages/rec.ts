@@ -4,6 +4,8 @@ import { section } from "../define";
 export default section(
   {
     "rec.title": "Next recommended clearance",
+    "rec.nextAction": "Recommended · awaiting approval",
+    "rec.estimatedTime": "Estimated operational time",
     "rec.machineToPlan": "Machine to plan for",
     "rec.nextFreeMachine": "Next free machine",
     "rec.busy": "busy",
@@ -106,6 +108,8 @@ export default section(
   },
   {
     "rec.title": "अगली अनुशंसित सफ़ाई",
+    "rec.nextAction": "सिफ़ारिश · स्वीकृति की प्रतीक्षा",
+    "rec.estimatedTime": "अनुमानित परिचालन समय",
     "rec.machineToPlan": "किस मशीन के लिए योजना",
     "rec.nextFreeMachine": "अगली ख़ाली मशीन",
     "rec.busy": "व्यस्त",

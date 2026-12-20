@@ -25,6 +25,7 @@ export default section(
     "map.basemap": "OpenStreetMap basemap",
     "map.disclaimer": "Road lines reconstructed or synthetic · not surveyed · *illustrative placement",
     "map.disclaimerMapped": "Road lines: OpenStreetMap/TomTom via Overture Maps (ODbL) · not authority-verified · blockages and needs simulated",
+    "map.keyTagsOnly": "{n} roads not open: tags shown only for the recommended, selected, in-progress and review roads; click any road for details",
   },
   {
     "map.region": "संचालन सड़क मानचित्र",
@@ -50,5 +51,6 @@ export default section(
     "map.basemap": "OpenStreetMap आधार मानचित्र",
     "map.disclaimer": "सड़क रेखाएँ पुनर्निर्मित या कृत्रिम · सर्वेक्षित नहीं · *उदाहरण हेतु स्थान",
     "map.disclaimerMapped": "सड़क रेखाएँ: OpenStreetMap/TomTom, Overture Maps के माध्यम से (ODbL) · सड़क विभाग द्वारा सत्यापित नहीं · अवरोध और ज़रूरतें सिम्युलेटेड",
+    "map.keyTagsOnly": "{n} सड़कें खुली नहीं हैं: टैग केवल सुझाई गई, चुनी गई, सफ़ाई-जारी और समीक्षा वाली सड़कों पर दिखाए गए हैं; विवरण के लिए किसी भी सड़क पर क्लिक करें",
   },
 );

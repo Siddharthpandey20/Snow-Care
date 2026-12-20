@@ -1,11 +1,6 @@
-import "@fontsource/ibm-plex-sans/latin-400.css";
-import "@fontsource/ibm-plex-sans/latin-500.css";
-import "@fontsource/ibm-plex-sans/latin-600.css";
-import "@fontsource/ibm-plex-sans-devanagari/devanagari-400.css";
-import "@fontsource/ibm-plex-sans-devanagari/devanagari-500.css";
-import "@fontsource/ibm-plex-sans-devanagari/devanagari-600.css";
-import "@fontsource/ibm-plex-mono/latin-400.css";
-import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource-variable/archivo/standard.css"; // wght + wdth axes (Latin)
+import "@fontsource-variable/noto-sans-devanagari/wght.css"; // Hindi
+import "@fontsource-variable/jetbrains-mono/wght.css"; // IDs and codes
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";

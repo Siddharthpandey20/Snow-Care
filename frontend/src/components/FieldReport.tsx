@@ -26,6 +26,15 @@ interface Props {
   variant?: "panel" | "page";
 }
 
+
+/** The same line styles as the map legend, so a crew's report reads like the map it will change. */
+const COND_STYLE: Record<string, [string, string | undefined]> = {
+  blocked: ["#B42318", "3 2"],
+  partially_passable: ["#A16207", "6 3"],
+  passable: ["#15803D", undefined],
+  unknown: ["#6D28D9", "1 3"],
+};
+
 export default function FieldReport(p: Props) {
   const { t, tk, tn } = useI18n();
   const page = p.variant === "page";
@@ -75,7 +84,7 @@ export default function FieldReport(p: Props) {
         <h2 id="field-h" className="h-section">{t("field.title")}</h2>
         {p.onClose && <button onClick={p.onClose} aria-label={t("field.close")} className="btn btn-ghost btn-sm min-h-0 px-1.5 py-0.5">×</button>}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-subtle px-4 py-2 text-xs">
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-subtle px-4 py-2 text-xs ${page ? `border-l-4 ${p.online ? "border-l-ok" : "border-l-warn-line"} text-[13px]` : ""}`}>
         <span data-testid="connection" className={`tag ${p.online ? "tag-ok" : "tag-warn"}`}>{p.online ? t("common.online") : t("common.offline")}</span>
         <span data-testid="pending-count">{tn("app.pendingCount", p.counts.pending)}</span>
         {p.counts.failed > 0 && <span className="text-critical">{t("field.refusedCount", { n: p.counts.failed })}</span>}
@@ -95,9 +104,10 @@ export default function FieldReport(p: Props) {
           <legend className="field-label">{t("field.condition")}</legend>
           <div className="mt-1 grid grid-cols-2 gap-1.5">
             {CONDITIONS.map((v) => (
-              <label key={v} className={`flex cursor-pointer items-center gap-2 rounded-[5px] border px-2.5 py-2 ${big} ${condition === v ? "border-accent bg-accent-soft font-medium" : "border-line-strong bg-white"}`}>
-                <input type="radio" name="condition" value={v} checked={condition === v} onChange={() => setCondition(v)} required className="accent-[#0f6e74]" aria-label={t(`cond.${v}`)} />
-                {t(`cond.${v}`)}
+              <label key={v} className={`flex cursor-pointer items-center gap-2 rounded-[2px] border px-2.5 py-2 ${page ? "min-h-14 text-[15px]" : ""} ${condition === v ? "border-ink bg-subtle font-semibold shadow-[inset_0_0_0_1px_#12171e]" : "border-line-strong bg-white"}`}>
+                <input type="radio" name="condition" value={v} checked={condition === v} onChange={() => setCondition(v)} required className="accent-[#12171e]" aria-label={t(`cond.${v}`)} />
+                <span className="flex-1">{t(`cond.${v}`)}</span>
+                <svg width="22" height="8" aria-hidden className="shrink-0"><line x1="1" y1="4" x2="21" y2="4" stroke={COND_STYLE[v][0]} strokeWidth="3.5" strokeDasharray={COND_STYLE[v][1]} /></svg>
               </label>
             ))}
           </div>
@@ -123,9 +133,9 @@ export default function FieldReport(p: Props) {
           {t("field.note")}
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("field.notePlaceholder")} className={`field mt-1 ${big}`} />
         </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <button disabled={!segment || !condition} className={`btn btn-primary ${page ? "min-h-11 flex-1" : ""}`}>{t("field.save")}</button>
-          <button type="button" onClick={p.onSync} disabled={!p.online || p.syncing || p.counts.pending === 0} className={`btn btn-secondary ${page ? "min-h-11" : ""}`}>
+        <div className={`flex flex-wrap items-center gap-2 ${page ? "sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-line bg-white/95 px-4 py-3 backdrop-blur" : ""}`}>
+          <button disabled={!segment || !condition} className={`btn btn-dark ${page ? "min-h-12 flex-1 text-[15px]" : ""}`}>{t("field.save")}</button>
+          <button type="button" onClick={p.onSync} disabled={!p.online || p.syncing || p.counts.pending === 0} className={`btn btn-secondary ${page ? "min-h-12" : ""}`}>
             {p.syncing ? t("field.sending") : t("field.sendNow")}
           </button>
         </div>

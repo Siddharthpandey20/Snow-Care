@@ -26,12 +26,13 @@ const BASE_STYLE: StyleSpecification = {
     },
   },
   layers: [
-    { id: "bg", type: "background", paint: { "background-color": "#eef0ec" } },
+    { id: "bg", type: "background", paint: { "background-color": "#ecebe6" } },
     // A quiet, desaturated basemap so operational symbology carries the meaning.
-    { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.9, "raster-contrast": -0.15, "raster-brightness-min": 0.18, "raster-opacity": 0.85 } },
+    { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -1, "raster-contrast": -0.2, "raster-brightness-min": 0.2, "raster-opacity": 0.8 } },
   ],
 };
 
+const TAG_LIMIT = 40;
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 type T = (k: Key, p?: Record<string, string | number>) => string;
@@ -42,14 +43,14 @@ function nodeMarker(t: T, kind: string, unmet: number, label: string, selected: 
   el.className = "sc-marker";
   const ring = selected ? "outline outline-2 outline-[#1d5c96] outline-offset-2" : "";
   if (kind === "facility_access") {
-    el.innerHTML = `<span class="flex h-6 w-6 items-center justify-center rounded-[4px] border-2 border-white bg-[#1f6f43] text-[16px] font-semibold leading-none text-white shadow-sm ${ring}">+</span>`;
+    el.innerHTML = `<span class="flex h-6 w-6 items-center justify-center rounded-[2px] border-2 border-white bg-[#0f766e] shadow-sm ${ring}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.4 0h3.2v4.4H12v3.2H7.6V12H4.4V7.6H0V4.4h4.4z" fill="#fff"/></svg></span>`;
     el.setAttribute("aria-label", `+ ${label}, ${t("map.facility")}`);
   } else if (kind === "depot") {
-    el.innerHTML = `<span class="flex h-5 w-5 items-center justify-center rounded-[3px] border-2 border-white bg-[#3f4c5a] text-[9px] font-semibold text-white ${ring}">D</span>`;
+    el.innerHTML = `<span class="flex h-5 w-5 items-center justify-center rounded-[3px] border-2 border-white bg-[#555c66] text-[9px] font-semibold text-white ${ring}">D</span>`;
     el.setAttribute("aria-label", `D ${label}, ${t("map.depot")}`);
   } else {
-    const fill = unmet > 0 ? "bg-[#b42318] text-white" : "bg-white text-[#13212e]";
-    el.innerHTML = `<span class="flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#13212e] px-1 text-[10px] font-semibold ${fill} ${ring}">${unmet > 0 ? unmet : ""}</span>`;
+    const fill = unmet > 0 ? "bg-[#b42318] text-white" : "bg-white text-[#12171e]";
+    el.innerHTML = `<span class="flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#12171e] px-1 text-[10px] font-semibold ${fill} ${ring}">${unmet > 0 ? unmet : ""}</span>`;
     // The accessible name starts with the visible text (count, then place name) so speech input matches what is seen.
     el.setAttribute("aria-label", unmet > 0 ? `${unmet} ${hideLabel ? "" : label}`.trim() + `, ${t("map.unmetNeeds", { n: unmet })}` : label);
   }
@@ -69,9 +70,9 @@ function machineMarker(t: T, id: string, busy: boolean, available: boolean, sele
   el.type = "button";
   el.setAttribute("aria-label", `${t("common.machine")} ${id}`);
   el.className = "sc-marker";
-  const tone = !available ? "bg-[#8a97a5] text-white" : busy ? "bg-[#1d5c96] text-white" : "bg-[#0f2537] text-white";
-  el.innerHTML = `<span class="flex h-6 items-center gap-1 rounded-[4px] border-2 border-white px-1.5 text-[11px] font-semibold shadow-sm ${tone} ${
-    selected ? "outline outline-2 outline-[#e0a800] outline-offset-2" : ""
+  const tone = !available ? "bg-[#8e949b] text-white" : busy ? "bg-[#1d5c96] text-white" : "bg-[#12171e] text-white";
+  el.innerHTML = `<span class="flex h-6 items-center gap-1 rounded-[2px] border-2 border-white px-1.5 text-[11px] font-semibold shadow-sm ${tone} ${
+    selected ? "outline outline-2 outline-[#1d5c96] outline-offset-2" : ""
   }"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 17h13l3-6h-6V7H6v10"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>${id}</span>`;
   return el;
 }
@@ -105,7 +106,7 @@ export default function MapView({ session, recommendation, selection, onSelect, 
       style: BASE_STYLE,
       bounds: bounds(scenario),
       fitBoundsOptions: {
-        padding: container.current.clientWidth < 640 ? { top: 30, bottom: 40, left: 20, right: 20 } : { top: 40, bottom: 40, left: 50, right: 210 },
+        padding: container.current.clientWidth < 640 ? { top: 30, bottom: 40, left: 20, right: 20 } : { top: 40, bottom: 30, left: 60, right: 40 },
       },
       attributionControl: { compact: true },
       dragRotate: false,
@@ -123,7 +124,7 @@ export default function MapView({ session, recommendation, selection, onSelect, 
         paint: { "line-color": "#ffffff", "line-width": casing } });
       map.addLayer({ id: "seg-recommended", type: "line", source: "segments", filter: ["==", ["get", "recommended"], true],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": COLORS.recommended, "line-width": 18, "line-opacity": 0.55 } });
+        paint: { "line-color": COLORS.recommended, "line-width": 16, "line-opacity": 0.6 } });
       map.addLayer({ id: "patient-route", type: "line", source: "patient", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": ["case", ["get", "bottleneck"], COLORS.recommended, COLORS.patientRoute], "line-width": 13, "line-opacity": 0.45 } });
       map.addLayer({ id: "seg-open", type: "line", source: "segments", filter: ["==", ["get", "status"], "open"],
@@ -139,7 +140,7 @@ export default function MapView({ session, recommendation, selection, onSelect, 
       map.addLayer({ id: "seg-unknown", type: "line", source: "segments", filter: ["==", ["get", "status"], "unknown"],
         layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": COLORS.unknown, "line-width": width, "line-dasharray": [0.1, 1.7] } });
       map.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": COLORS.route, "line-width": 3, "line-dasharray": [0.4, 1.6], "line-offset": 6 } });
+        paint: { "line-color": COLORS.route, "line-width": 2.5, "line-dasharray": [0.5, 1.5], "line-offset": 6 } });
       map.addLayer({ id: "seg-hit", type: "line", source: "segments", paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 } });
       map.on("click", "seg-hit", (e) => {
         const id = e.features?.[0]?.properties?.id as string | undefined;
@@ -204,24 +205,35 @@ export default function MapView({ session, recommendation, selection, onSelect, 
       add(nodeMarker(t, n.kind, unmet.get(n.id) ?? 0, label || n.name, selected, !label), [n.lon, n.lat], { type: "node", id: n.id });
     }
     // Tags on roads that are not simply open, so operators can match the map to the panel.
+    // On a large mapped network a tag on every blocked road buries the map, so only the roads that matter for
+    // the decision are tagged there: the recommendation, roads being cleared, roads needing review and the
+    // selected road or patient route. Every road stays clickable on the map and listed in the panels.
+    const tagged = scenario.segments.filter((s) => !["open", "cleared"].includes(session.segment_status[s.id]) || review.has(s.id));
+    const keyOnly = tagged.length > TAG_LIMIT;
+    const keySet = new Set<string>([
+      ...(recId ? [recId] : []),
+      ...(selection?.type === "segment" ? [selection.id] : []),
+      ...(selection?.type === "route" ? selection.bottleneck : []),
+    ]);
     for (const s of scenario.segments) {
       const st = session.segment_status[s.id];
       const flagged = review.has(s.id);
       if ((st === "open" || st === "cleared") && !flagged) continue;
+      if (keyOnly && !flagged && st !== "in_progress" && !keySet.has(s.id)) continue;
       const mid = s.geometry[Math.floor(s.geometry.length / 2)];
       const el = document.createElement("button");
       el.type = "button";
       const rec = s.id === recId;
       const tone =
-        rec ? "bg-[#e0a800] text-[#13212e] border-[#13212e]" :
+        rec ? "bg-[#f06a1a] text-[#12171e] border-[#12171e]" :
         flagged ? "bg-[#fdf3e1] text-[#8a5300] border-[#d99a2b]" :
         st === "blocked" ? "bg-white text-[#b42318] border-[#b42318]" :
         st === "in_progress" ? "bg-white text-[#1d5c96] border-[#1d5c96]" :
-        st === "restricted" ? "bg-white text-[#8a5300] border-[#b7791f]" :
-        st === "unknown" ? "bg-white text-[#3f4c5a] border-[#3f4c5a] border-dotted" :
-        "bg-white text-[#0f6e74] border-[#0f6e74]";
-      el.className = `rounded-[3px] border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
-      const visible = s.id.replace("KUP-", "") + (flagged ? " !" : st === "unknown" ? " ?" : st === "restricted" ? " ~" : "");
+        st === "restricted" ? "bg-white text-[#8a5300] border-[#a16207]" :
+        st === "unknown" ? "bg-white text-[#6d28d9] border-[#6d28d9] border-dotted" :
+        "bg-white text-[#15803d] border-[#15803d]";
+      el.className = `rounded-[2px] border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
+      const visible = s.id.replace(/^[A-Z]+-/, "") + (flagged ? " !" : st === "unknown" ? " ?" : st === "restricted" ? " ~" : "");
       el.textContent = visible;
       // The name contains the visible tag text, then what it means.
       el.setAttribute("aria-label", `${visible} ${t("map.segmentAria", { id: s.id })}, ` + (flagged ? t("map.needsReview") : t(`status.${st}`).toLowerCase()));
@@ -239,39 +251,56 @@ export default function MapView({ session, recommendation, selection, onSelect, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, scenario, session.access, session.machines, session.segment_status, selection, recId, review, t]);
 
+  const lines: [string, string | undefined, Key, boolean?][] = [
+    [COLORS.blocked, "3 2", "map.lBlocked"],
+    [COLORS.in_progress, "7 2", "map.lProgress"],
+    [COLORS.restricted, "6 3", "map.lRestricted"],
+    [COLORS.cleared, undefined, "map.lCleared"],
+    [COLORS.open, undefined, "map.lOpen"],
+    [COLORS.unknown, "1 3", "map.lUnknown"],
+    [COLORS.recommended, undefined, "map.lRecommended", true],
+    [COLORS.route, "1 3", "map.lMachineRoute"],
+    [COLORS.patientRoute, undefined, "map.lPatientRoute", true],
+  ];
+  const legend = (
+    <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+      {lines.map(([c, d, k, thick]) => <LegendLine key={k} color={c} dash={d} label={t(k)} thick={thick} />)}
+      <li className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-critical" />{t("map.lVillageUnmet")}</li>
+      <li className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-white" />{t("map.lVillage")}</li>
+      <li className="flex items-center gap-1.5"><span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] bg-[#0f766e]"><svg width="8" height="8" viewBox="0 0 12 12" aria-hidden><path d="M4.4 0h3.2v4.4H12v3.2H7.6V12H4.4V7.6H0V4.4h4.4z" fill="#fff" /></svg></span>{t("map.facility")}</li>
+      <li className="flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-[2px] bg-navy" />{t("map.lMachine")}</li>
+      <li className="flex items-center gap-1.5"><span className="rounded-[2px] border border-[#d99a2b] bg-[#fdf3e1] px-1 font-mono text-[9px] font-semibold text-[#8a5300]">01 !</span>{t("map.lReview")}</li>
+    </ul>
+  );
+  const tagCount = scenario.segments.filter((s) => !["open", "cleared"].includes(session.segment_status[s.id])).length;
+
   return (
-    <div className="relative h-full w-full">
-      <div className="absolute inset-0">
-        <div ref={container} className="h-full w-full" role="region" aria-label={t("map.region")} />
-      </div>
-      <div className="pointer-events-none absolute right-2 top-2 flex flex-col items-end gap-2">
-        <details open={!compact && (typeof window === "undefined" || window.innerWidth >= 640)}
-          className="pointer-events-auto max-w-[15rem] rounded-[5px] border border-line bg-white/95 px-3 py-2 text-[11.5px] text-ink shadow-sm">
-          <summary className="cursor-pointer font-semibold">{t("map.legend")}</summary>
-          <div className="mt-1.5 space-y-0.5">
-            <LegendLine color={COLORS.blocked} dash="3 2" label={t("map.lBlocked")} />
-            <LegendLine color={COLORS.in_progress} dash="7 2" label={t("map.lProgress")} />
-            <LegendLine color={COLORS.restricted} dash="6 3" label={t("map.lRestricted")} />
-            <LegendLine color={COLORS.cleared} label={t("map.lCleared")} />
-            <LegendLine color={COLORS.open} label={t("map.lOpen")} />
-            <LegendLine color={COLORS.unknown} dash="1 3" label={t("map.lUnknown")} />
-            <LegendLine color={COLORS.recommended} label={t("map.lRecommended")} thick />
-            <LegendLine color={COLORS.route} dash="1 3" label={t("map.lMachineRoute")} />
-            <LegendLine color={COLORS.patientRoute} label={t("map.lPatientRoute")} thick />
-            <div className="flex items-center gap-2 pt-1"><span className="rounded-[3px] border border-[#d99a2b] bg-[#fdf3e1] px-1 font-mono text-[9px] font-semibold text-[#8a5300]">01 !</span> {t("map.lReview")}</div>
-            <div className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-critical" /> {t("map.lVillageUnmet")}</div>
-            <div className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-white" /> {t("map.lVillage")}</div>
-            <div className="flex items-center gap-2"><span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-[2px] bg-ok text-[10px] font-semibold text-white">+</span> {t("map.facility")}</div>
-            <div className="flex items-center gap-2"><span className="inline-block h-3 w-4 rounded-[2px] bg-navy" /> {t("map.lMachine")}</div>
-          </div>
-        </details>
-        <label className="pointer-events-auto flex items-center gap-2 rounded-[5px] border border-line bg-white/95 px-2 py-1 text-[11.5px]">
-          <input type="checkbox" checked={basemap} onChange={(e) => setBasemap(e.target.checked)} className="accent-[#0f6e74]" />
+    <div className="flex h-full w-full flex-col">
+      <div className="relative min-h-0 flex-1">
+        <div className="absolute inset-0">
+          <div ref={container} className="h-full w-full" role="region" aria-label={t("map.region")} />
+        </div>
+        <label className="absolute right-2 top-2 flex items-center gap-2 rounded-[2px] border border-line bg-white/95 px-2 py-1 text-[11.5px]">
+          <input type="checkbox" checked={basemap} onChange={(e) => setBasemap(e.target.checked)} className="accent-[#12171e]" />
           {t("map.basemap")}
         </label>
       </div>
-      <div className="pointer-events-none absolute bottom-7 right-2 max-w-[60%] rounded-[3px] bg-white/90 px-2 py-1 text-[10.5px] text-muted">
-        {scenario.meta.provenance.geometry_status === "mapped" ? t("map.disclaimerMapped") : t("map.disclaimer")}
+      <div className="shrink-0 border-t border-line bg-surface px-3 py-1.5 text-[11px] text-ink">
+        {compact ? (
+          <details>
+            <summary className="cursor-pointer font-semibold">{t("map.legend")}</summary>
+            <div className="mt-1.5">{legend}</div>
+          </details>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="eyebrow">{t("map.legend")}</span>
+            {legend}
+          </div>
+        )}
+        <p className="mt-1 text-[10.5px] text-muted">
+          {scenario.meta.provenance.geometry_status === "mapped" ? t("map.disclaimerMapped") : t("map.disclaimer")}
+          {tagCount > TAG_LIMIT && <> · {t("map.keyTagsOnly", { n: tagCount })}</>}
+        </p>
       </div>
     </div>
   );
@@ -279,12 +308,12 @@ export default function MapView({ session, recommendation, selection, onSelect, 
 
 function LegendLine({ color, label, dash, thick }: { color: string; label: string; dash?: string; thick?: boolean }) {
   return (
-    <div className="flex items-center gap-2">
-      <svg width="26" height="8" aria-hidden className="shrink-0">
-        <line x1="1" y1="4" x2="25" y2="4" stroke={color} strokeWidth={thick ? 6 : 3} strokeDasharray={dash}
+    <li className="flex items-center gap-1.5">
+      <svg width="22" height="8" aria-hidden className="shrink-0">
+        <line x1="1" y1="4" x2="21" y2="4" stroke={color} strokeWidth={thick ? 6 : 3} strokeDasharray={dash}
           strokeLinecap={dash ? "butt" : "round"} opacity={thick ? 0.7 : 1} />
       </svg>
       {label}
-    </div>
+    </li>
   );
 }

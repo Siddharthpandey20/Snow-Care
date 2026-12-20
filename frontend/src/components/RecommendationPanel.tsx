@@ -43,6 +43,37 @@ function ReasonList({ codes }: { codes?: string[] }) {
   );
 }
 
+/** Travel, setup and clearing as one proportional bar, so the dominant cost is visible at a glance. */
+function TimeBar({ travel, setup, clear, total }: { travel: number; setup: number; clear: number; total: number }) {
+  const { t } = useI18n();
+  const parts: [string, number, string][] = [
+    [t("common.travel"), travel, "bg-[#8E949B]"],
+    [t("common.setup"), setup, "bg-[#555c66]"],
+    [t("common.clearing"), clear, "bg-ink"],
+  ];
+  const sum = Math.max(1, travel + setup + clear);
+  return (
+    <div className="mt-3" data-testid="time-bar">
+      <div className="flex items-baseline justify-between">
+        <span className="kpi-label">{t("rec.estimatedTime")}</span>
+        <span className="seg text-lg font-bold">{duration(total)}</span>
+      </div>
+      <div className="mt-1 flex h-2.5 w-full gap-px overflow-hidden bg-line" aria-hidden>
+        {parts.map(([k, v, c]) => v > 0 && <span key={k} className={c} style={{ width: `${(v / sum) * 100}%` }} />)}
+      </div>
+      <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[11.5px]">
+        {parts.map(([k, v, c]) => (
+          <div key={k} className="flex items-center gap-1.5">
+            <span aria-hidden className={`inline-block h-2 w-2 ${c}`} />
+            <dt className="text-muted">{k}</dt>
+            <dd className="seg font-medium">{duration(v)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function SectionHead({ id, title, action }: { id: string; title: string; action?: React.ReactNode }) {
   return (
     <div className="panel-head">
@@ -141,20 +172,21 @@ export default function RecommendationPanel(p: Props) {
 
           {rec && (
             <article aria-label={t("rec.recommendationFor", { seg: rec.segment_id })}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <button onClick={() => p.onFocusSegment(rec.segment_id)} className="text-left">
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden className="inline-block h-3 w-3 rounded-[2px] bg-highlight" />
-                    <span className="seg text-[22px] font-semibold leading-none text-ink">{rec.segment_id}</span>
+              <div className="-mx-4 -mt-4 border-t-[3px] border-accent bg-accent-soft/60 px-4 pb-3 pt-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="eyebrow text-accent-strong">{t("rec.nextAction")}</span>
+                  <span className="text-xs text-muted">
+                    {t("common.machine")} <b className="seg text-ink">{rec.machine_id}</b> · {t("common.score")} <span className="seg text-ink">{rec.score.toFixed(2)}</span>
+                    {rec.fallback && <span className="tag tag-neutral ml-1">{t("rec.fallback")}</span>}
+                  </span>
+                </div>
+                <button onClick={() => p.onFocusSegment(rec.segment_id)} className="mt-1 block text-left">
+                  <span className="flex items-baseline gap-2">
+                    <span className="seg text-[30px] font-bold leading-none tracking-tight text-ink">{rec.segment_id}</span>
                     <span className="tag tag-neutral">{segClass(rec.segment_id)}</span>
                   </span>
-                  <span className="mt-1 block text-sm text-muted">{segName(rec.segment_id)}</span>
+                  <span className="mt-1 block text-sm text-ink/80">{segName(rec.segment_id)}</span>
                 </button>
-                <dl className="text-right text-xs text-muted">
-                  <div><dt className="inline">{t("common.machine")} </dt><dd className="inline font-semibold text-ink">{rec.machine_id}</dd></div>
-                  <div><dt className="inline">{t("common.score")} </dt><dd className="seg inline text-ink">{rec.score.toFixed(2)}</dd></div>
-                  {rec.fallback && <dd className="tag tag-neutral mt-1">{t("rec.fallback")}</dd>}
-                </dl>
               </div>
 
               {swapped && (
@@ -170,74 +202,13 @@ export default function RecommendationPanel(p: Props) {
                   : t("rec.alreadyThere", { at: nodeName(rec.approach_node) })}
               </p>
 
-              <dl className="mt-3 grid grid-cols-4 divide-x divide-line rounded-[5px] border border-line text-center">
-                {([
-                  [t("common.travel"), rec.estimate.travel_min],
-                  [t("common.setup"), rec.estimate.setup_min],
-                  [t("common.clearing"), rec.estimate.clear_min],
-                  [t("common.total"), rec.estimate.total_min],
-                ] as [string, number][]).map(([k, v], i) => (
-                  <div key={k} className={`px-1 py-2 ${i === 3 ? "bg-subtle" : ""}`}>
-                    <dt className="text-[11px] text-muted">{k}</dt>
-                    <dd className={`seg text-sm ${i === 3 ? "font-semibold" : ""}`}>{duration(v)}</dd>
-                  </div>
-                ))}
-              </dl>
+              <TimeBar travel={rec.estimate.travel_min} setup={rec.estimate.setup_min} clear={rec.estimate.clear_min} total={rec.estimate.total_min} />
               <p className="mt-1.5 text-xs text-muted">
                 {t("rec.volume", {
                   vol: num(Math.round(rec.estimate.volume_m3)), len: km(rec.estimate.length_m), w: rec.estimate.width_m, d: rec.estimate.snow_depth_m,
                   cap: num(rec.estimate.capacity_m3_per_h), done: simTime(rec.finish_time_min),
                 })}
               </p>
-
-              <h4 className="eyebrow mt-4">{t("rec.why")}</h4>
-              <ReasonList codes={rec.reason_codes} />
-              <p className="mt-2 text-sm leading-relaxed text-ink">{explainCandidate(i18n, sc, rec)}</p>
-
-              <h4 className="eyebrow mt-4">{t("rec.impact")}</h4>
-              {rec.beneficiaries.length === 0 ? (
-                <p className="mt-1 text-sm text-muted">{t("rec.noImpact")}</p>
-              ) : (
-                <ul className="mt-1.5 divide-y divide-line rounded-[5px] border border-line">
-                  {rec.beneficiaries.map((b) => (
-                    <li key={b.requirement_id} className="px-3 py-2 text-[13px]">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="seg font-semibold">{b.requirement_id}</span>
-                        <UrgencyTag u={b.urgency} />
-                        <span className="text-muted">→ {facName(b.facility_id)}</span>
-                        <button onClick={() => p.onShowRoute(b, rec)} className="link ml-auto text-xs" aria-label={t("rec.showRouteFor", { id: b.requirement_id })}>{t("common.route")}</button>
-                      </div>
-                      <div className="mt-0.5 text-muted">
-                        {b.restores_now ? <span className="font-medium text-ok">{t("rec.routeRestored")}</span>
-                          : b.access_clearances && b.access_clearances.includes(rec.segment_id)
-                            ? <span title={t("rec.machineAccessTitle")}>{t("rec.machineAccessThen", { ids: b.remaining_clearances.join(", ") })}</span>
-                            : <span>{tn("rec.stepOne", b.remaining_clearances.length, { ids: b.remaining_clearances.join(", ") })}</span>}
-                        {" · "}{t("rec.arrival", { travel: duration(b.patient_travel_min), arrive: simTime(b.est_arrival_min), deadline: simTime(b.deadline_min) })}{" "}
-                        {b.meets_deadline ? <b className="text-ok">{t("rec.beforeDeadline")}</b> : <b className="text-critical">{t("rec.afterDeadline")}</b>}
-                        {b.only_restoring_option && <span className="text-warn"> · {t("rec.onlyOption")}</span>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {inputs.length > 0 && (
-                <details className={`mt-3 rounded-[5px] border px-3 py-2 text-xs ${warnInputs.length ? "border-warn-line bg-warn-soft" : "border-line bg-subtle"}`} data-testid="input-confidence">
-                  <summary className="cursor-pointer">
-                    {tn("rec.inputs", inputs.length)} · {byCategory.map(([k, n]) => `${n} ${tk(`cat.${k}`, k).toLowerCase()}`).join(" · ")}
-                    {warnInputs.length > 0 && <b> · {tn("rec.needAttention", warnInputs.length)}</b>}
-                  </summary>
-                  <ul className="mt-1.5 space-y-1">
-                    {inputs.map((x) => (
-                      <li key={x.segment_id} className={WARN.has(x.category) ? "text-warn" : "text-muted"}>
-                        <button className="link seg" onClick={() => p.onFocusSegment(x.segment_id)}>{x.segment_id}</button>{" "}
-                        {tk(`cat.${x.category}`, x.category)} · {t("rec.confidence")} {tk(`conf.${x.confidence}`, x.confidence)}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-1 text-[11px] text-muted">{t("rec.confidenceNote")}</p>
-                </details>
-              )}
 
               {review.length > 0 && (
                 <div role="alert" className="note note-warn mt-3" data-testid="review-required">
@@ -298,6 +269,56 @@ export default function RecommendationPanel(p: Props) {
                   </div>
                 </form>
               )}
+
+              <h4 className="eyebrow mt-4">{t("rec.why")}</h4>
+              <ReasonList codes={rec.reason_codes} />
+              <p className="mt-2 text-sm leading-relaxed text-ink">{explainCandidate(i18n, sc, rec)}</p>
+
+              <h4 className="eyebrow mt-4">{t("rec.impact")}</h4>
+              {rec.beneficiaries.length === 0 ? (
+                <p className="mt-1 text-sm text-muted">{t("rec.noImpact")}</p>
+              ) : (
+                <ul className="mt-1.5 divide-y divide-line rounded-[5px] border border-line">
+                  {rec.beneficiaries.map((b) => (
+                    <li key={b.requirement_id} className="px-3 py-2 text-[13px]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="seg font-semibold">{b.requirement_id}</span>
+                        <UrgencyTag u={b.urgency} />
+                        <span className="text-muted">→ {facName(b.facility_id)}</span>
+                        <button onClick={() => p.onShowRoute(b, rec)} className="link ml-auto text-xs" aria-label={t("rec.showRouteFor", { id: b.requirement_id })}>{t("common.route")}</button>
+                      </div>
+                      <div className="mt-0.5 text-muted">
+                        {b.restores_now ? <span className="font-medium text-ok">{t("rec.routeRestored")}</span>
+                          : b.access_clearances && b.access_clearances.includes(rec.segment_id)
+                            ? <span title={t("rec.machineAccessTitle")}>{t("rec.machineAccessThen", { ids: b.remaining_clearances.join(", ") })}</span>
+                            : <span>{tn("rec.stepOne", b.remaining_clearances.length, { ids: b.remaining_clearances.join(", ") })}</span>}
+                        {" · "}{t("rec.arrival", { travel: duration(b.patient_travel_min), arrive: simTime(b.est_arrival_min), deadline: simTime(b.deadline_min) })}{" "}
+                        {b.meets_deadline ? <b className="text-ok">{t("rec.beforeDeadline")}</b> : <b className="text-critical">{t("rec.afterDeadline")}</b>}
+                        {b.only_restoring_option && <span className="text-warn"> · {t("rec.onlyOption")}</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {inputs.length > 0 && (
+                <details className={`mt-3 rounded-[5px] border px-3 py-2 text-xs ${warnInputs.length ? "border-warn-line bg-warn-soft" : "border-line bg-subtle"}`} data-testid="input-confidence">
+                  <summary className="cursor-pointer">
+                    {tn("rec.inputs", inputs.length)} · {byCategory.map(([k, n]) => `${n} ${tk(`cat.${k}`, k).toLowerCase()}`).join(" · ")}
+                    {warnInputs.length > 0 && <b> · {tn("rec.needAttention", warnInputs.length)}</b>}
+                  </summary>
+                  <ul className="mt-1.5 space-y-1">
+                    {inputs.map((x) => (
+                      <li key={x.segment_id} className={WARN.has(x.category) ? "text-warn" : "text-muted"}>
+                        <button className="link seg" onClick={() => p.onFocusSegment(x.segment_id)}>{x.segment_id}</button>{" "}
+                        {tk(`cat.${x.category}`, x.category)} · {t("rec.confidence")} {tk(`conf.${x.confidence}`, x.confidence)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-[11px] text-muted">{t("rec.confidenceNote")}</p>
+                </details>
+              )}
+
             </article>
           )}
         </div>

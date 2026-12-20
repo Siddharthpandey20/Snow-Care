@@ -3,6 +3,7 @@ import { useI18n } from "../i18n";
 import { comparisonVerdict, lookaheadNote } from "../lib/explain";
 import { COLORS, num, simTime } from "../lib/format";
 import type { Comparison, SimulationResult } from "../lib/types";
+import ScheduleChart from "./ScheduleChart";
 
 interface Props {
   comparison: Comparison | null;
@@ -69,7 +70,7 @@ function Body({ c }: { c: Comparison }) {
       <div className="note note-info text-sm">{comparisonVerdict(i18n, c)}</div>
       {note && <p className="text-[13px] text-muted" data-testid="lookahead-compare">{note}</p>}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="overflow-x-auto rounded-[5px] border border-line">
+        <div className="overflow-x-auto border border-line">
           <table className="data-table">
             <caption className="sr-only">{t("compare.caption")}</caption>
             <thead>
@@ -99,7 +100,7 @@ function Body({ c }: { c: Comparison }) {
             </tbody>
           </table>
         </div>
-        <figure className="rounded-[5px] border border-line p-3">
+        <figure className="border border-line p-3">
           <figcaption className="mb-2 text-xs font-medium text-muted">{t("compare.barTitle")}</figcaption>
           <div className="h-56">
             <ResponsiveContainer>
@@ -117,7 +118,7 @@ function Body({ c }: { c: Comparison }) {
           </div>
         </figure>
       </div>
-      <figure className="rounded-[5px] border border-line p-3">
+      <figure className="border border-line p-3">
         <figcaption className="mb-2 text-xs font-medium text-muted">{t("compare.lineTitle")}</figcaption>
         <div className="h-56">
           <ResponsiveContainer>
@@ -134,9 +135,36 @@ function Body({ c }: { c: Comparison }) {
           </ResponsiveContainer>
         </div>
       </figure>
-      <div className={`grid gap-3 ${greedy ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
+      <figure className="border border-line p-3">
+        <figcaption className="mb-2 text-xs font-medium text-muted">{t("compare.scheduleTitle")}</figcaption>
+        <ScheduleChart caption={t("compare.scheduleTitle")} rows={series.flatMap(([n, r, color]) => {
+          const ids = Array.from(new Set(r.actions.map((a) => a.machine_id))).sort();
+          return (ids.length ? ids : ["—"]).map((mid, i) => ({
+            key: `${n}-${mid}`,
+            label: i === 0 ? n : "",
+            sub: mid,
+            color,
+            bars: r.actions.filter((a) => a.machine_id === mid).map((a) => {
+              const restores = a.beneficiaries.filter((b) => b.restores_now).map((b) => b.requirement_id);
+              return {
+                key: `${a.id}-${a.segment_id}`,
+                label: a.segment_id.replace(/^[A-Z]+-/, ""),
+                title: `${n} · ${a.segment_id} · ${a.machine_id} · ${simTime(a.start_time_min)}–${simTime(a.finish_time_min)}` +
+                  (restores.length ? ` · ${t("compare.restores", { ids: restores.join(", ") })}` : ""),
+                start: a.start_time_min,
+                finish: a.finish_time_min,
+                tone: "strategy" as const,
+                restores: restores.length,
+              };
+            }),
+          }));
+        })} />
+      </figure>
+      <details className="border border-line">
+        <summary className="cursor-pointer bg-subtle px-3 py-2 text-xs font-semibold">{t("compare.orderText")}</summary>
+      <div className={`grid gap-3 p-3 ${greedy ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
         {series.map(([n, r]) => (
-          <div key={n} className="rounded-[5px] border border-line">
+          <div key={n} className="border border-line">
             <div className="border-b border-line bg-subtle px-3 py-1.5 text-xs font-semibold">{t("compare.order", { name: n })}</div>
             <ol className="divide-y divide-line text-xs">
               {r.actions.length === 0 && <li className="px-3 py-1.5 text-muted">—</li>}
@@ -154,6 +182,7 @@ function Body({ c }: { c: Comparison }) {
           </div>
         ))}
       </div>
+      </details>
       <p className="text-xs leading-relaxed text-muted">{t("compare.disclaimer")}</p>
     </>
   );

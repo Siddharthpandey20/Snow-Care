@@ -6,17 +6,18 @@ import MapView from "./components/MapView";
 import { AccessTable, HistoryList, InspectCard, MachinesPanel, StatusStrip } from "./components/Panels";
 import RecommendationPanel from "./components/RecommendationPanel";
 import SetupDialog from "./components/SetupDialog";
+import TimelineView from "./components/TimelineView";
 import TopBar from "./components/TopBar";
 import { useI18n } from "./i18n";
 import { api, ApiError } from "./lib/api";
 import { errorText } from "./lib/explain";
-import { ageText } from "./lib/format";
+import { ageText, simTime } from "./lib/format";
 import { loadSnapshot, saveSnapshot, useFieldQueue, useOnline } from "./lib/useFieldQueue";
 import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, Selection, SensitivityReport, SessionEdits, SessionView, WhatIfReport, ScenarioSummary } from "./lib/types";
 
 const ComparisonView = lazy(() => import("./components/ComparisonView"));
 
-type Tab = "access" | "history" | "comparison" | "assumptions";
+type Tab = "access" | "timeline" | "history" | "comparison" | "assumptions";
 type Toast = { kind: "ok" | "error"; text: string } | null;
 
 const SESSION_KEY = "snowcare.session";
@@ -86,6 +87,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }
   const [whatIf, setWhatIf] = useState<WhatIfReport | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   const [tab, setTab] = useState<Tab>("access");
+  const [drawer, setDrawer] = useState(true);
   const [busy, setBusy] = useState(false);
   const [fatal, setFatal] = useState<{ code: string; message: string } | null>(null);
   const [toast, setToast] = useState<Toast>(null);
@@ -381,16 +383,6 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }
     </div>
   );
 
-  const scenarioPicker = (
-    <label className="flex min-w-0 items-center gap-2 text-sm">
-      <span className="text-muted">{t("app.scenario")}</span>
-      <select aria-label={t("app.scenario")} value={scenarioId} onChange={(e) => setScenarioId(e.target.value)} disabled={busy || offline}
-        className="field max-w-[22rem] py-1 min-h-0">
-        {scenarios.length === 0 && <option value={scenarioId}>{scenarioId}</option>}
-        {scenarios.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-      </select>
-    </label>
-  );
 
   // ---------------------------------------------------------------- field mode (phones)
   if (mode === "field") {
@@ -402,14 +394,17 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }
           {!session && !fatal && <p className="text-muted" role="status">{t("app.loadingScenario")}</p>}
           {session && (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="text-muted">{t("field.operation")}: <b className="text-ink">{session.scenario.meta.title}</b></span>
-                <button className="btn btn-secondary btn-sm" onClick={() => setFieldMap((v) => !v)} aria-expanded={fieldMap}>
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+                <div className="min-w-0">
+                  <div className="kpi-label">{t("field.operation")}</div>
+                  <div className="display text-[22px] text-ink">{session.scenario.meta.title}</div>
+                </div>
+                <button className="btn btn-secondary min-h-11" onClick={() => setFieldMap((v) => !v)} aria-expanded={fieldMap}>
                   {fieldMap ? t("field.hideMap") : t("field.pickOnMap")}
                 </button>
               </div>
               {fieldMap && (
-                <div className="relative h-[45vh] min-h-[280px] overflow-hidden rounded-[6px] border border-line">
+                <div className="relative h-[50vh] min-h-[300px] overflow-hidden border border-ink">
                   <MapView session={session} recommendation={null} selection={selection} onSelect={onMapSelect} compact />
                 </div>
               )}
@@ -430,61 +425,88 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }
   }
 
   // ---------------------------------------------------------------- control-room console
+  // Desktop: a full-height, map-first shell. The map and an operation drawer share the left column; the
+  // decision rail on the right scrolls on its own. Narrow screens stack: figures, map, decision, details.
   const tabs: [Tab, string][] = [
     ["access", `${t("tab.access")} (${session?.access.length ?? 0})`],
-    ["history", `${t("tab.history")} (${session?.history.length ?? 0})`],
+    ["timeline", t("tab.timeline")],
     ["comparison", t("tab.comparison")],
+    ["history", `${t("tab.history")} (${session?.history.length ?? 0})`],
     ["assumptions", t("tab.assumptions")],
   ];
+  const clockVals = session?.machines.filter((m) => m.available).map((m) => m.clock_min) ?? [];
+  const clock = clockVals.length ? Math.min(...clockVals) : 0;
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
       <TopBar route="console" online={online} busy={busy} pending={queue.counts.pending} />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-3 py-2 sm:px-4">
-        {scenarioPicker}
-        <button onClick={openSetup} disabled={busy || offline} className="btn btn-secondary btn-sm">{t("app.editScenario")}</button>
-        <button onClick={() => { if (confirm(t("app.resetConfirm"))) void openSession(scenarioId, undefined, true); }} disabled={busy || offline}
-          className="btn btn-ghost btn-sm">{t("app.reset")}</button>
-        <button onClick={() => (fieldOpen ? setFieldOpen(false) : openField(selection?.type === "segment" ? selection.id : null))}
-          aria-pressed={fieldOpen} className={`btn btn-sm ${fieldOpen ? "btn-primary" : "btn-secondary"}`}>
-          {t("app.fieldReport")}{queue.counts.pending ? ` (${tn("app.pendingCount", queue.counts.pending)})` : ""}
-        </button>
-        <span className="ml-auto hidden text-xs text-muted md:inline" title={t("common.simulationTitle")}>{t("app.decisionSupportOnly")}</span>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface px-3 py-1.5 sm:px-4">
+        <label className="flex min-w-0 flex-col">
+          <span className="kpi-label">{t("app.scenario")}</span>
+          <select aria-label={t("app.scenario")} value={scenarioId} onChange={(e) => setScenarioId(e.target.value)} disabled={busy || offline}
+            className="display -ml-1 max-w-[26rem] cursor-pointer truncate bg-transparent py-0.5 pr-1 text-[17px] text-ink outline-offset-1 disabled:cursor-default">
+            {scenarios.length === 0 && <option value={scenarioId}>{scenarioId}</option>}
+            {scenarios.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+          </select>
+        </label>
+        {session && (
+          <div className="border-l border-line pl-4" title={t("strip.clockTitle")}>
+            <div className="kpi-label">{t("strip.clock")}</div>
+            <div className="seg text-[17px] font-semibold leading-snug" data-testid="sim-clock">{simTime(clock)}</div>
+          </div>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button onClick={() => (fieldOpen ? setFieldOpen(false) : openField(selection?.type === "segment" ? selection.id : null))}
+            aria-pressed={fieldOpen} className={`btn btn-sm ${fieldOpen ? "btn-dark" : "btn-secondary"}`}>
+            {t("app.fieldReport")}{queue.counts.pending ? ` (${tn("app.pendingCount", queue.counts.pending)})` : ""}
+          </button>
+          <button onClick={openSetup} disabled={busy || offline} className="btn btn-secondary btn-sm">{t("app.editScenario")}</button>
+          <button onClick={() => { if (confirm(t("app.resetConfirm"))) void openSession(scenarioId, undefined, true); }} disabled={busy || offline}
+            className="btn btn-ghost btn-sm">{t("app.reset")}</button>
+        </div>
       </div>
       {banners}
 
       {!session && !fatal && <div className="flex flex-1 items-center justify-center text-muted" role="status">{t("app.loadingScenario")}</div>}
 
       {session && (
-        <main id="main" tabIndex={-1} className="grid flex-1 grid-cols-1 items-start gap-3 p-3 outline-none lg:grid-cols-[minmax(0,64fr)_minmax(0,36fr)] lg:gap-4 lg:p-4">
-          <div className="order-1 flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
-            <StatusStrip session={session} pending={queue.counts.pending} offline={offline} recs={recs} />
-            <div className="relative h-[52vh] min-h-[340px] overflow-hidden rounded-[6px] border border-line bg-white lg:h-[58vh]">
+        <main id="main" tabIndex={-1} className="grid flex-1 grid-cols-1 outline-none lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_468px]">
+          <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col">
+            <div className="order-1 min-w-0 shrink-0"><StatusStrip session={session} pending={queue.counts.pending} offline={offline} recs={recs} /></div>
+            <div className="relative order-2 h-[58vh] min-h-[340px] min-w-0 bg-[#e9e8e3] lg:h-auto lg:min-h-[260px] lg:flex-1">
               <MapView session={session} recommendation={rec} selection={selection} onSelect={onMapSelect} />
               <InspectCard session={session} selection={selection} onClose={() => setSelection(null)} onReport={openField}
                 onResolve={resolve} readOnly={offline} busy={busy} />
             </div>
-          </div>
-          <section className="panel order-3 min-w-0 lg:order-none lg:col-start-1 lg:row-start-2">
-            <div role="tablist" aria-label={t("tab.label")} className="flex overflow-x-auto border-b border-line text-sm">
-              {tabs.map(([k, label]) => (
-                <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`} onClick={() => setTab(k)}
-                  className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 ${tab === k ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
-                  {label}
+            <section aria-label={t("tab.label")} className={`order-4 flex min-w-0 flex-col border-t border-line-strong bg-surface ${drawer ? "lg:h-[40%] lg:shrink-0" : ""}`}>
+              <div className="flex items-stretch border-b border-line bg-subtle">
+                <div role="tablist" aria-label={t("tab.label")} className="flex min-w-0 flex-1 overflow-x-auto text-[13px]">
+                  {tabs.map(([k, label]) => (
+                    <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`}
+                      onClick={() => { setTab(k); setDrawer(true); }}
+                      className={`-mb-px whitespace-nowrap border-b-2 px-3.5 py-2 ${tab === k && drawer ? "border-ink bg-surface font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setDrawer((v) => !v)} aria-expanded={drawer} aria-controls={`panel-${tab}`}
+                  className="hidden shrink-0 border-l border-line px-3 text-xs text-muted hover:text-ink lg:block">
+                  {drawer ? t("app.drawerCollapse") : t("app.drawerExpand")}
                 </button>
-              ))}
-            </div>
-            <div className="p-3 sm:p-4" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-              {tab === "access" && <AccessTable session={session} onSelect={setSelection} />}
-              {tab === "history" && <HistoryList session={session} />}
-              {tab === "comparison" && (
-                <Suspense fallback={<p className="text-sm text-muted" role="status">{t("common.loading")}</p>}>
-                  <ComparisonView comparison={comparison} runner={runner} busy={busy || offline} onRun={runComparison} />
-                </Suspense>
-              )}
-              {tab === "assumptions" && <AssumptionsView session={session} />}
-            </div>
-          </section>
-          <aside aria-label={t("app.decisionPanel")} className="order-2 flex min-w-0 flex-col gap-3 lg:order-none lg:sticky lg:top-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto">
+              </div>
+              <div className={`min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 ${drawer ? "" : "lg:hidden"}`} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+                {tab === "access" && <AccessTable session={session} onSelect={setSelection} />}
+                {tab === "timeline" && <TimelineView session={session} recommendation={rec} />}
+                {tab === "history" && <HistoryList session={session} />}
+                {tab === "comparison" && (
+                  <Suspense fallback={<p className="text-sm text-muted" role="status">{t("common.loading")}</p>}>
+                    <ComparisonView comparison={comparison} runner={runner} busy={busy || offline} onRun={runComparison} />
+                  </Suspense>
+                )}
+                {tab === "assumptions" && <AssumptionsView session={session} />}
+              </div>
+            </section>
+          </div>
+          <aside aria-label={t("app.decisionPanel")} className="rail order-3 flex min-w-0 flex-col border-line bg-surface lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:border-l">
             {fieldOpen && (
               <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
@@ -514,7 +536,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }
               />
             )}
             <MachinesPanel session={session} onSelect={setSelection} onAvailability={availability} busy={busy || offline} />
-            <p className="px-1 text-xs leading-relaxed text-muted">{t("app.footerDisclaimer")}</p>
+            <p className="px-4 py-3 text-xs leading-relaxed text-muted"><b className="font-semibold text-ink">{t("app.decisionSupportOnly")}.</b> {t("app.footerDisclaimer")}</p>
           </aside>
         </main>
       )}
@@ -527,4 +549,3 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }
     </div>
   );
 }
-

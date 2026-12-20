@@ -19,8 +19,6 @@ export function StatusStrip({ session, pending, offline }: { session: SessionVie
   const avail = session.machines.filter((m) => m.available);
   const idle = avail.filter((m) => !m.action_id).length;
   const ov = session.observation_overview;
-  const clockVals = avail.map((m) => m.clock_min);
-  const clock = clockVals.length ? Math.min(...clockVals) : 0;
 
   type Item = { label: string; value: string | number; sub?: string; tone?: string; title?: string; testid?: string };
   const scenario: Item[] = [
@@ -38,27 +36,27 @@ export function StatusStrip({ session, pending, offline }: { session: SessionVie
     { label: t("strip.received"), title: t("strip.receivedTitle"), value: ov?.total ?? 0 },
   ];
   const Cell = ({ i }: { i: Item }) => (
-    <div className="min-w-0 px-3 py-2" data-testid={i.testid} title={i.title ?? i.label}>
-      <div className="text-[11px] leading-tight text-muted">{i.label}</div>
-      <div className={`seg text-lg font-semibold leading-tight ${i.tone ?? "text-ink"}`}>{i.value}</div>
-      {i.sub && <div className="text-[11px] leading-tight text-muted">{i.sub}</div>}
+    <div className="min-w-[4.5rem] shrink-0 border-r border-line px-2.5 py-1.5 last:border-r-0" data-testid={i.testid} title={i.title ?? i.label}>
+      <div className="kpi-label truncate">{i.label}</div>
+      <div className="flex items-baseline gap-1.5">
+        <span className={`kpi-value tnum ${i.tone ?? "text-ink"}`}>{i.value}</span>
+        {i.sub && <span className="truncate text-[11px] text-muted">{i.sub}</span>}
+      </div>
+    </div>
+  );
+  const Group = ({ label, meta, items }: { label: string; meta?: string; items: Item[] }) => (
+    <div className="flex shrink-0 items-stretch border-r border-line-strong last:border-r-0">
+      <div className="flex max-w-[6.5rem] shrink-0 flex-col justify-center border-r border-line bg-subtle px-2.5 py-1.5">
+        <span className="eyebrow leading-tight">{label}</span>
+        {meta && <span className="mt-0.5 text-[10.5px] leading-tight text-muted">{meta}</span>}
+      </div>
+      {items.map((i) => <Cell key={i.label} i={i} />)}
     </div>
   );
   return (
-    <section aria-label={t("strip.label")} className="panel grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="min-w-0 border-b border-line xl:border-b-0 xl:border-r">
-        <div className="flex items-baseline justify-between gap-2 px-3 pt-2 text-[11px] text-muted">
-          <span className="eyebrow">{t("strip.scenarioState")}</span><span className="seg">{t("strip.clock")} {simTime(clock)}</span>
-        </div>
-        <div className="grid grid-cols-3 divide-x divide-line sm:grid-cols-6">{scenario.map((i) => <Cell key={i.label} i={i} />)}</div>
-      </div>
-      <div className="min-w-0">
-        <div className="flex items-baseline justify-between gap-2 px-3 pt-2 text-[11px] text-muted">
-          <span className="eyebrow">{t("strip.fieldReports")}</span>
-          <span>{offline ? t("strip.lastSynced") : t("strip.updated")} {session.latest_update ? ageText(session.latest_update) : "—"}</span>
-        </div>
-        <div className="grid grid-cols-4 divide-x divide-line">{field.map((i) => <Cell key={i.label} i={i} />)}</div>
-      </div>
+    <section aria-label={t("strip.label")} tabIndex={0} className="flex overflow-x-auto border-b border-line bg-surface">
+      <Group label={t("strip.scenarioState")} items={scenario} />
+      <Group label={t("strip.fieldReports")} meta={session.latest_update ? `${offline ? t("strip.lastSynced") : t("strip.updated")} ${ageText(session.latest_update)}` : undefined} items={field} />
     </section>
   );
 }
@@ -356,8 +354,8 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
               <legend className="field-label text-xs">{t("insp.newCondition")}</legend>
               <div className="mt-1 grid grid-cols-2 gap-1.5">
                 {RESOLVE_STATUSES.map((v) => (
-                  <label key={v} className={`flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2 py-1.5 ${status === v ? "border-accent bg-accent-soft" : "border-line"}`}>
-                    <input type="radio" name="resolve-status" checked={status === v} onChange={() => setStatus(v)} className="accent-[#0f6e74]" /> {t(`status.${v}`)}
+                  <label key={v} className={`flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2 py-1.5 ${status === v ? "border-ink bg-subtle" : "border-line"}`}>
+                    <input type="radio" name="resolve-status" checked={status === v} onChange={() => setStatus(v)} className="accent-[#12171e]" /> {t(`status.${v}`)}
                   </label>
                 ))}
               </div>

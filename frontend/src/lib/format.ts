@@ -69,16 +69,16 @@ export function clockTime(iso: string): string {
 
 /** Map and chart palette, chosen for a light basemap. Status is also encoded by dash pattern, so colour is never the only cue. */
 export const COLORS = {
-  open: "#7C8B99",
+  open: "#8E949B",
   blocked: "#B42318",
   in_progress: "#1D5C96",
-  restricted: "#B7791F",
-  cleared: "#0F6E74",
-  unknown: "#3F4C5A",
-  patientRoute: "#1F7A45",
-  recommended: "#E0A800",
-  route: "#6B46A8",
-  baseline: "#7C8B99",
-  snowcare: "#0F6E74",
+  restricted: "#A16207",
+  cleared: "#15803D",
+  unknown: "#6D28D9",
+  patientRoute: "#0F766E",
+  recommended: "#F06A1A",
+  route: "#12171E",
+  baseline: "#8E949B",
+  snowcare: "#C2410C",
   greedy: "#1D5C96",
 };

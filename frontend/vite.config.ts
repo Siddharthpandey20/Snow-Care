@@ -29,9 +29,9 @@ function serviceWorker(): Plugin {
       const publicDir = join(__dirname, "public");
       const fromPublic = walk(publicDir).map((p) => "/" + relative(publicDir, p).split("\\").join("/"));
       const built = Object.keys(bundle).map((f) => "/" + f);
-      // .woff duplicates of the .woff2 fonts are only for very old browsers: not worth precaching on field devices.
+      // Precache only the font subsets the interface uses (Latin, Devanagari); others still load online on demand.
       const files = [...new Set(["/", "/index.html", ...built, ...fromPublic])]
-        .filter((f) => !f.endsWith(".map") && !f.endsWith(".woff"))
+        .filter((f) => !f.endsWith(".map") && !f.endsWith(".woff") && !/-(cyrillic|cyrillic-ext|greek|greek-ext|vietnamese|latin-ext)-/.test(f))
         .sort();
       const version = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 12);
       const source = readFileSync(join(__dirname, "pwa", "sw.js"), "utf8")

@@ -1,0 +1,157 @@
+{
+  "generated_by": "scripts/results_table.py",
+  "metrics": [
+    "restored_access",
+    "restored_before_deadline",
+    "time_critical_before_deadline",
+    "still_unreachable",
+    "weighted_access_restored"
+  ],
+  "scenarios": [
+    {
+      "id": "budnamal-reported-length",
+      "title": "Budnamal road at its reported length – two machines, 24 h",
+      "geometry": "schematic",
+      "machines": 2,
+      "requirements": 8,
+      "baseline": {
+        "restored_access": 5,
+        "restored_before_deadline": 4,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 2,
+        "weighted_access_restored": 12.25
+      },
+      "greedy": {
+        "restored_access": 5,
+        "restored_before_deadline": 4,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 2,
+        "weighted_access_restored": 12.25
+      },
+      "snowcare": {
+        "restored_access": 7,
+        "restored_before_deadline": 3,
+        "time_critical_before_deadline": 3,
+        "still_unreachable": 0,
+        "weighted_access_restored": 18.0
+      },
+      "outcome": "mixed"
+    },
+    {
+      "id": "control-aligned",
+      "title": "Control – medical routes follow the main road",
+      "geometry": "schematic",
+      "machines": 1,
+      "requirements": 3,
+      "baseline": {
+        "restored_access": 2,
+        "restored_before_deadline": 2,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 0,
+        "weighted_access_restored": 15.0
+      },
+      "greedy": {
+        "restored_access": 2,
+        "restored_before_deadline": 2,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 0,
+        "weighted_access_restored": 15.0
+      },
+      "snowcare": {
+        "restored_access": 2,
+        "restored_before_deadline": 2,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 0,
+        "weighted_access_restored": 15.0
+      },
+      "outcome": "same"
+    },
+    {
+      "id": "kupwara-1m",
+      "title": "Kupwara winter access – one machine",
+      "geometry": "schematic",
+      "machines": 1,
+      "requirements": 8,
+      "baseline": {
+        "restored_access": 3,
+        "restored_before_deadline": 1,
+        "time_critical_before_deadline": 1,
+        "still_unreachable": 4,
+        "weighted_access_restored": 3.75
+      },
+      "greedy": {
+        "restored_access": 2,
+        "restored_before_deadline": 1,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 5,
+        "weighted_access_restored": 12.5
+      },
+      "snowcare": {
+        "restored_access": 2,
+        "restored_before_deadline": 1,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 5,
+        "weighted_access_restored": 12.5
+      },
+      "outcome": "mixed"
+    },
+    {
+      "id": "kupwara-2m",
+      "title": "Kupwara winter access – two machines",
+      "geometry": "schematic",
+      "machines": 2,
+      "requirements": 8,
+      "baseline": {
+        "restored_access": 3,
+        "restored_before_deadline": 3,
+        "time_critical_before_deadline": 2,
+        "still_unreachable": 4,
+        "weighted_access_restored": 9.0
+      },
+      "greedy": {
+        "restored_access": 5,
+        "restored_before_deadline": 3,
+        "time_critical_before_deadline": 3,
+        "still_unreachable": 2,
+        "weighted_access_restored": 20.0
+      },
+      "snowcare": {
+        "restored_access": 6,
+        "restored_before_deadline": 5,
+        "time_critical_before_deadline": 3,
+        "still_unreachable": 1,
+        "weighted_access_restored": 23.5
+      },
+      "outcome": "snowcare"
+    },
+    {
+      "id": "kupwara-mapped",
+      "title": "Kupwara mapped road network – two machines",
+      "geometry": "mapped",
+      "machines": 2,
+      "requirements": 11,
+      "baseline": {
+        "restored_access": 0,
+        "restored_before_deadline": 0,
+        "time_critical_before_deadline": 1,
+        "still_unreachable": 10,
+        "weighted_access_restored": 0.0
+      },
+      "greedy": {
+        "restored_access": 5,
+        "restored_before_deadline": 5,
+        "time_critical_before_deadline": 4,
+        "still_unreachable": 5,
+        "weighted_access_restored": 24.0
+      },
+      "snowcare": {
+        "restored_access": 6,
+        "restored_before_deadline": 6,
+        "time_critical_before_deadline": 5,
+        "still_unreachable": 4,
+        "weighted_access_restored": 29.0
+      },
+      "outcome": "snowcare"
+    }
+  ]
+}

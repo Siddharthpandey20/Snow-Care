@@ -101,7 +101,7 @@ export default function SetupDialog({ scenario, onClose, onStart, busy }: Props)
             <div className="space-y-2">
               {scenario.machines.map((m) => (
                 <div key={m.id} className="flex flex-wrap items-center gap-4 text-[13px]">
-                  <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-[#0f6e74]" checked={machines[m.id].available}
+                  <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-[#12171e]" checked={machines[m.id].available}
                     onChange={(e) => setMachines({ ...machines, [m.id]: { ...machines[m.id], available: e.target.checked } })} /> {t("setup.available", { id: m.id })}</label>
                   <label className="flex items-center gap-1.5">{t("insp.capacity")}
                     <input type="number" min={50} max={20000} step={50} value={machines[m.id].capacity}
@@ -119,7 +119,7 @@ export default function SetupDialog({ scenario, onClose, onStart, busy }: Props)
                   {scenario.requirements.map((r) => (
                     <tr key={r.id}>
                       <td className="seg">{r.id}</td><td>{t(`urgency.${r.urgency}`)}</td>
-                      <td><input type="checkbox" aria-label={t("setup.activeAria", { id: r.id })} checked={reqs[r.id].active} className="accent-[#0f6e74]"
+                      <td><input type="checkbox" aria-label={t("setup.activeAria", { id: r.id })} checked={reqs[r.id].active} className="accent-[#12171e]"
                         onChange={(e) => setReqs({ ...reqs, [r.id]: { ...reqs[r.id], active: e.target.checked } })} /></td>
                       <td><input type="number" aria-label={t("setup.deadlineAria", { id: r.id })} min={1} max={10080} step={10} value={reqs[r.id].deadline}
                         onChange={(e) => setReqs({ ...reqs, [r.id]: { ...reqs[r.id], deadline: Number(e.target.value) } })} className={`${small} w-24`} /></td>

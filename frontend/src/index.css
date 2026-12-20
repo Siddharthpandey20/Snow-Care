@@ -1,28 +1,33 @@
 @import "tailwindcss";
 
 /*
- * SnowCare design tokens. A restrained operations palette: navy chrome, off-white canvas, white
- * surfaces, one teal accent, red reserved for critical, amber for attention. Every text colour
- * below meets WCAG AA (4.5:1) on white and on the canvas.
+ * SnowCare design tokens.
+ *
+ * Identity: winter infrastructure read like a printed map. Ink chrome, a warm paper canvas, white
+ * working surfaces, hairline rules and sharp corners. One brand colour, snowplough orange, and it has
+ * one meaning everywhere: the recommended next action (map halo, decision panel, primary button).
+ * Status colours are reserved for road and patient state and never used decoratively.
+ * Text colours meet WCAG AA (4.5:1) on white and on the canvas.
  */
 @theme {
-  --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-sans: "Archivo Variable", "Noto Sans Devanagari Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --color-navy: #0f2537;
-  --color-navy-2: #183449;
-  --color-ink: #13212e;
-  --color-muted: #52606d;
-  --color-faint: #6b7884;
-  --color-canvas: #f4f5f2;
+  --color-navy: #12171e;     /* chrome (top bar, landing bands) */
+  --color-navy-2: #1d242d;
+  --color-ink: #151a21;
+  --color-muted: #555c66;
+  --color-faint: #6b717a;
+  --color-canvas: #f2f1ed;
   --color-surface: #ffffff;
-  --color-subtle: #f8f9f7;
-  --color-line: #d9dee2;
-  --color-line-strong: #b8c1c8;
+  --color-subtle: #f7f6f3;
+  --color-line: #dedbd3;
+  --color-line-strong: #b9b5ab;
 
-  --color-accent: #0f6e74;
-  --color-accent-strong: #0b575c;
-  --color-accent-soft: #e5f1f1;
+  --color-accent: #c2410c;   /* snowplough orange: the recommended next action */
+  --color-accent-strong: #9a3412;
+  --color-accent-soft: #fdeee4;
+  --color-accent-bright: #f06a1a; /* map halo only (not text) */
   --color-critical: #b42318;
   --color-critical-soft: #fdecea;
   --color-warn: #8a5300;
@@ -32,24 +37,32 @@
   --color-ok-soft: #e7f3ec;
   --color-info: #1d5c96;
   --color-info-soft: #e8f0f8;
-  --color-highlight: #e0a800;
+  --color-highlight: #f06a1a;
 
-  --radius-sm: 3px;
-  --radius: 5px;
-  --radius-md: 6px;
+  --radius-sm: 2px;
+  --radius: 3px;
+  --radius-md: 4px;
 }
 
 :root {
   color-scheme: light;
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 0;
+  font-optical-sizing: auto;
 }
-body { background: var(--color-canvas); color: var(--color-ink); }
+body { background: var(--color-canvas); color: var(--color-ink); font-size: 0.9375rem; }
+
+/* Numbers line up in tables and estimates. */
+.tnum, .data-table td, .kpi-value { font-variant-numeric: tabular-nums; }
+/* Signage-style headings: Archivo at a narrower width. */
+.display { font-stretch: 82%; font-weight: 700; letter-spacing: -0.01em; line-height: 1.02; }
+.condensed { font-stretch: 88%; }
 
 /* Devanagari needs more vertical room for matras; keep the rhythm without clipping. */
 html[lang="hi"] body { line-height: 1.62; }
 html[lang="hi"] .leading-tight { line-height: 1.4; }
 html[lang="hi"] .uppercase { text-transform: none; letter-spacing: 0; }
+html[lang="hi"] .display { font-stretch: 100%; line-height: 1.25; letter-spacing: 0; }
+html[lang="hi"] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
 
 :focus-visible { outline: 2px solid var(--color-info); outline-offset: 2px; }
 
@@ -86,7 +99,11 @@ html[lang="hi"] .uppercase { text-transform: none; letter-spacing: 0; }
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--color-line);
   }
-  .eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+  .eyebrow { font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; color: var(--color-muted); font-stretch: 90%; }
+  .kpi-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-muted); font-stretch: 88%; }
+  .kpi-value { font-size: 1.25rem; font-weight: 700; line-height: 1.1; font-stretch: 90%; }
+  /* The orange rule marks the recommended next action and nothing else. */
+  .rule-action { border-top: 3px solid var(--color-accent); }
   .h-section { font-size: 0.95rem; font-weight: 600; color: var(--color-ink); }
 
   .tag {
@@ -98,7 +115,7 @@ html[lang="hi"] .uppercase { text-transform: none; letter-spacing: 0; }
   .tag-ok { background: var(--color-ok-soft); color: var(--color-ok); border-color: #b5d9c3; }
   .tag-info { background: var(--color-info-soft); color: var(--color-info); border-color: #b9cfe5; }
   .tag-neutral { background: var(--color-subtle); color: var(--color-muted); border-color: var(--color-line); }
-  .tag-accent { background: var(--color-accent-soft); color: var(--color-accent-strong); border-color: #a9d0d2; }
+  .tag-accent { background: var(--color-accent-soft); color: var(--color-accent-strong); border-color: #f3c3a5; }
 
   .note { border-left: 3px solid var(--color-line-strong); background: var(--color-subtle); padding: 0.5rem 0.75rem; font-size: 0.8125rem; border-radius: 0 var(--radius) var(--radius) 0; }
   .note-warn { border-left-color: var(--color-warn-line); background: var(--color-warn-soft); color: #5c3800; }
@@ -107,12 +124,13 @@ html[lang="hi"] .uppercase { text-transform: none; letter-spacing: 0; }
   .note-ok { border-left-color: var(--color-ok); background: var(--color-ok-soft); color: #154d2f; }
 
   .data-table { width: 100%; font-size: 0.8125rem; border-collapse: collapse; }
-  .data-table th { text-align: left; font-weight: 600; font-size: 0.72rem; color: var(--color-muted); padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--color-line); background: var(--color-subtle); }
+  .data-table th { text-align: left; font-weight: 650; font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: uppercase; font-stretch: 90%; color: var(--color-muted); padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--color-line-strong); background: var(--color-subtle); }
+  html[lang="hi"] .data-table th { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
   .data-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
   .data-table tr:last-child td { border-bottom: 0; }
   .link { color: var(--color-info); text-decoration: underline; text-underline-offset: 2px; }
   .link:hover { color: #123d66; }
-  .seg { font-family: var(--font-mono); font-weight: 500; }
+  .seg { font-family: var(--font-mono); font-weight: 500; font-size: 0.92em; letter-spacing: -0.01em; }
 }
 
 /* Map attribution links must not rely on colour alone. */
@@ -131,4 +149,11 @@ html[lang="hi"] .uppercase { text-transform: none; letter-spacing: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+/* The decision rail: sections are separated by rules, not floated as cards. */
+.rail > .panel, .rail > section.panel { border-width: 0 0 1px 0; border-radius: 0; }
+@layer components {
+  .btn-dark { background: var(--color-navy); color: #fff; border-color: var(--color-navy); }
+  .btn-dark:hover:not(:disabled) { background: var(--color-navy-2); }
 }
