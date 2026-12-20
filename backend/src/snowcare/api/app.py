@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from snowcare import scenarios
+from snowcare.api import auth as authmod
 from snowcare.domain import observations as obsmod
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.observations import MAX_BATCH, MAX_CLOCK_SKEW, ObservationIn, SegmentCondition, StoredObservation
@@ -178,12 +179,8 @@ def actor_from_scope(scope: dict) -> tuple[str | None, bool]:
     authorizer configured, as in the demo stack, there is no identity and decisions are recorded as
     unauthenticated. Request headers are never trusted for identity.
     """
-    event = scope.get("aws.event") or {}
-    claims = (((event.get("requestContext") or {}).get("authorizer") or {}).get("jwt") or {}).get("claims") or {}
-    subject = claims.get("cognito:username") or claims.get("username") or claims.get("sub")
-    if isinstance(subject, str) and subject.strip():
-        return subject.strip()[:128], True
-    return None, False
+    principal = authmod.principal_from_scope(scope)
+    return principal.subject, principal.verified
 
 
 def freshness_info(session: Session, stored: list[StoredObservation] | None) -> dict:
@@ -262,16 +259,24 @@ def create_app() -> FastAPI:
         description="Human-approved, patient-access-aware snow-clearance decision support. All data is simulated.",
     )
     origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()]
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS"],
-                       allow_headers=["content-type"])
 
     @app.middleware("http")
     async def _actor(request: Request, call_next):
-        token = CURRENT_ACTOR.set(actor_from_scope(request.scope))
+        principal = authmod.principal_from_scope(request.scope)
+        refused = authmod.authorize(request.method, request.url.path, principal)
+        if refused:
+            status, code, message = refused
+            return error_body(code, message, status, roles=sorted(principal.roles))
+        token = CURRENT_ACTOR.set((principal.subject, principal.verified))
         try:
             return await call_next(request)
         finally:
             CURRENT_ACTOR.reset(token)
+
+    # Added after the auth middleware so that it wraps it: refusals still carry CORS headers, and preflight
+    # requests are answered before any sign-in check.
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS"],
+                       allow_headers=["content-type", "authorization"])
 
     @app.exception_handler(SessionError)
     async def _session_error(_req: Request, exc: SessionError):
@@ -325,7 +330,13 @@ def create_app() -> FastAPI:
             "store": type(store()).__name__,
             "comparison_runner": "step-functions" if os.environ.get("SIMULATION_STATE_MACHINE_ARN") else "in-process",
             "scenario_source": "s3+bundled" if os.environ.get("SCENARIO_BUCKET") else "bundled",
+            "auth": authmod.auth_config(),
         }
+
+    @app.get("/api/me")
+    def me(request: Request):
+        """Who the API believes the caller is. With sign-in off this is always unauthenticated."""
+        return {**authmod.principal_from_scope(request.scope).as_dict(), "auth_mode": authmod.auth_mode()}
 
     # ---------------------------------------------------------------- scenarios
     @app.get("/api/scenarios")

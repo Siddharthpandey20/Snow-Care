@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { go, type Route } from "../App";
 import { LanguageSelect, useI18n } from "../i18n";
+import { AccountBadge } from "./AuthGate";
 
 /**
  * The SnowCare mark: a switchback mountain road (white) that ends at a medical cross (orange).
@@ -63,6 +64,7 @@ export default function TopBar({ route, online, busy, pending }: { route: Route;
           <span className="hidden border border-[#fbbf24]/70 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[#fcd34d] md:inline" title={t("common.simulationTitle")}>
             {t("common.simulation")}
           </span>
+          <AccountBadge />
           <LanguageSelect />
         </div>
       </div>

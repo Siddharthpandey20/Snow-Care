@@ -23,6 +23,7 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | `domain/observations.py` | Field observations: validation, freshness, per-segment confidence, conflict and contradiction detection. Pure functions; evidence never changes the plan by itself. |
 | `domain/sensitivity.py` | Deterministic sensitivity analysis over 11 fixed input configurations. |
 | `domain/whatif.py` | Shift what-if: forces one first clearance, replays the rest of the shift with the SnowCare policy, and diffs every requirement's outcome against the recommended choice. |
+| `api/auth.py` | Optional sign-in: reads the caller and their `operator`/`field` role from claims API Gateway has verified, and decides which requests each role may make. Enforced only with `AUTH_MODE=cognito`. |
 | `stress.py` | Stress scenarios D–H, run through the real API (`docs/STRESS.md` is generated from it). |
 
 ## Key decisions
@@ -51,7 +52,7 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 - DynamoDB writes the new state and its audit events in one `TransactWriteItems` guarded by `version = :expected`. Two concurrent approvals of the same recommendation therefore cannot both succeed. This is tested with moto.
 - `approve` must match the current top recommendation. Anything else must go through `override` with a reason.
 
-**Step Functions is used only for the comparison.** The comparison is a genuine fan-out: three independent replays of identical input (road-class baseline, SnowCare with shift lookahead, plain greedy for reference), then a join. That maps directly to a Parallel state, and the execution graph shows reviewers that every strategy got the same input. The interactive approve → complete → recompute loop takes milliseconds and needs a synchronous answer for the operator. Routing it through Step Functions would add latency and cost without benefit, so it stays in the API Lambda and is persisted transactionally in DynamoDB.
+**Step Functions is used only for the comparison.** The comparison is a genuine fan-out: three independent replays of identical input (road-class baseline, SnowCare with shift lookahead, plain greedy for reference), then a join. That maps directly to a Parallel state, and the execution graph shows reviewers that every strategy got the same input. The interactive approve → complete → recompute loop takes milliseconds and needs a synchronous answer for the operator. Routing it through Step Functions would add latency and cost without benefit, so it stays in the API Lambda and is persisted transactionally in DynamoDB. The scenario travels through the state machine gzip-compressed and base64-encoded (`scenario_gz`), because the mapped scenario is about 580 KB as plain JSON, over Step Functions' 256 KB payload limit, and about 100 KB compressed.
 
 **Same-origin API through CloudFront.** `/api/*` and `/health` are CloudFront behaviours pointing at the HTTP API, with caching disabled. The SPA therefore needs no build-time API URL and no CORS, and the demo has a single URL. The distribution has no custom error responses: those apply to every behaviour and would turn an API 404 into a 200 HTML page. The app is a single page with query-string state, so it needs no SPA fallback. AWS managed security headers are added to responses.
 
@@ -63,6 +64,12 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 
 **Audit and identity.** Every event stores the fields it changed (before and after), the operation version and both clocks. `actor` is filled only from the claims of a JWT that API Gateway has verified; without an authorizer (the demo stack) it is empty and `actor_verified` is false, and the UI says so. Nothing sent by the browser can set it.
 
+**Optional sign-in without changing the demo stack.** SAM cannot make an `HttpApi`'s `Auth` conditional, and the permissions it generates for a function's events do not inherit the API's condition. The template therefore holds two API/function pairs with opposite conditions (`NoAuth`, `UseCognito`), and exactly one exists. With `AuthMode=cognito` the second pair adds a JWT authorizer on `/api/*` (with `/health` public), plus a user pool, a public client and the `operator` and `field` groups. The API then refuses requests without verified claims (401) and requests outside the caller's role (403). Translating both modes offline with the SAM translator showed that the default stack is unchanged, resource by resource. Details and the unverified parts are in [`AUTH.md`](AUTH.md).
+
+**Mapped roads are built offline.** `scripts/fetch_overture.py` reads only the intersecting row groups of Overture's GeoParquet on AWS Open Data into a committed snapshot. `scripts/mapped_network.py` turns it into a planning graph deterministically (largest component, stub pruning, chain merging, anchors refused beyond 500 m). Nothing fetches road data at runtime.
+
+**Shift report and exports run in the browser.** `#/report` renders a printable A4 report of the operation (approved jobs with estimated and recorded durations, machines, patient access, roads needing attention, audit history, provenance). It exports road state as GeoJSON with provenance metadata, and patient access and audit history as CSV. CSV fields are quoted per RFC 4180, and cells starting with `= + - @` are prefixed so spreadsheets do not run them as formulas. The data is the API's session view; no extra endpoint is needed.
+
 **Offline-first field reporting.** A dependency-free service worker (generated at build time with an exact precache list) serves the app shell, the bundled scenario and its GeoJSON. Navigation is network-first with a cached fallback; API writes are network-only. Reports are queued in IndexedDB and synced in batches of up to 50 with capped exponential backoff; per-record refusals stay visible as failed, never deleted. The last session snapshot is cached so the map and plan stay readable offline (decisions are disabled offline). `frontend/e2e/offline-flow.cjs` tests the whole path offline → reload → online → sync → retry → review → resolve → approve.
 
 **Uncertainty is shown, not hidden.** Each candidate lists the confidence of the inputs on its paths by category (observed fresh/aging, stale, unobserved scenario assumption, operator-resolved, conflicting). Sensitivity re-ranks under 11 fixed configurations (each of snow depth, capacity, travel speed and setup time at ±25 %, plus all-pessimistic and all-optimistic) and reports how often the top candidate stays first and which input moves the ranking most. Labels are rule-based (robust / sensitive / insufficient data), not calibrated probabilities.
@@ -73,7 +80,8 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/health` | Status, store type, comparison runner, scenario source |
+| GET | `/health` | Status, store type, comparison runner, scenario source, public sign-in settings (`auth`) |
+| GET | `/api/me` | The caller as the API sees them: subject, roles, whether verified |
 | GET | `/api/scenarios` | Scenario summaries |
 | GET | `/api/scenarios/{id}` | Full scenario and network quality report |
 | POST | `/api/scenarios/{id}/simulate` | Compare policies on the base scenario |

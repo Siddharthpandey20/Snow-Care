@@ -10,6 +10,18 @@ Parameters:
     Type: String
     Default: "*"
     Description: Comma-separated allowed origins for direct API calls (the web app uses same-origin /api via CloudFront).
+  AuthMode:
+    Type: String
+    Default: none
+    AllowedValues: [none, cognito]
+    Description: >
+      none (default, the public demo): no sign-in; decisions are recorded as unauthenticated.
+      cognito: creates a Cognito user pool with operator and field groups, puts a JWT authorizer on /api/*
+      and has the API enforce roles from the verified token. Users are created by an administrator.
+
+Conditions:
+  UseCognito: !Equals [!Ref AuthMode, cognito]
+  NoAuth: !Not [!Condition UseCognito]
 
 Globals:
   Function:
@@ -184,8 +196,11 @@ Resources:
                 - xray:GetSamplingTargets
               Resource: "*"
 
+  # Exactly one API/function pair exists, chosen by AuthMode. SAM cannot make an HttpApi's Auth conditional,
+  # so the signed-in variant is a separate pair; with AuthMode=none the stack is the same as before.
   HttpApi:
     Type: AWS::Serverless::HttpApi
+    Condition: NoAuth
     Properties:
       DefaultRouteSettings:
         ThrottlingBurstLimit: 50
@@ -198,6 +213,7 @@ Resources:
 
   ApiFunction:
     Type: AWS::Serverless::Function
+    Condition: NoAuth
     Properties:
       Description: SnowCare HTTP API (FastAPI on Lambda)
       Handler: snowcare.aws.api_handler.handler
@@ -232,10 +248,131 @@ Resources:
             Path: "/api/{proxy+}"
             Method: ANY
 
+  # ------------------------------------------------------------------ optional sign-in (AuthMode=cognito)
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Condition: UseCognito
+    Properties:
+      UserPoolName: !Sub ${AWS::StackName}-users
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true   # no self sign-up: an administrator creates operators and field staff
+      UsernameConfiguration:
+        CaseSensitive: false
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 3
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: admin_only
+            Priority: 1
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Condition: UseCognito
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: snowcare-web
+      GenerateSecret: false              # a browser app cannot keep a secret
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 12
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: hours
+
+  OperatorGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Condition: UseCognito
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: operator
+      Description: Control-room operators. May approve, override, reject and complete clearance actions.
+
+  FieldGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Condition: UseCognito
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: field
+      Description: Field staff. May read the situation and submit road observations only.
+
+  HttpApiAuth:
+    Type: AWS::Serverless::HttpApi
+    Condition: UseCognito
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+      CorsConfiguration:
+        AllowOrigins: !Split [",", !Ref CorsOrigins]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type, authorization]
+        MaxAge: 600
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience: [!Ref UserPoolClient]   # matched against the access token's client_id
+        DefaultAuthorizer: CognitoJwt
+
+  ApiFunctionAuth:
+    Type: AWS::Serverless::Function
+    Condition: UseCognito
+    Properties:
+      Description: SnowCare HTTP API (FastAPI on Lambda), signed-in variant
+      Handler: snowcare.aws.api_handler.handler
+      Timeout: 29
+      Environment:
+        Variables:
+          SESSION_TABLE: !Ref SessionTable
+          SCENARIO_BUCKET: !Ref AssetsBucket
+          SCENARIO_PREFIX: scenarios/
+          SIMULATION_STATE_MACHINE_ARN: !Ref ComparisonStateMachine
+          CORS_ORIGINS: !Ref CorsOrigins
+          AUTH_MODE: cognito
+          COGNITO_REGION: !Ref AWS::Region
+          COGNITO_USER_POOL_ID: !Ref UserPool
+          COGNITO_CLIENT_ID: !Ref UserPoolClient
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SessionTable
+        - S3ReadPolicy:
+            BucketName: !Ref AssetsBucket
+        - Statement:
+            - Effect: Allow
+              Action: states:StartSyncExecution
+              Resource: !Ref ComparisonStateMachine
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiAuth
+            Path: /health
+            Method: GET
+            Auth:
+              Authorizer: NONE   # health and the public sign-in configuration stay reachable
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiAuth
+            Path: "/api/{proxy+}"
+            Method: ANY
+
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: !Sub /aws/lambda/${ApiFunction}
+      LogGroupName: !If [UseCognito, !Sub "/aws/lambda/${ApiFunctionAuth}", !Sub "/aws/lambda/${ApiFunction}"]
       RetentionInDays: 14
 
   # ------------------------------------------------------------------ web
@@ -276,7 +413,10 @@ Resources:
             S3OriginConfig:
               OriginAccessIdentity: ""
           - Id: api
-            DomainName: !Sub ${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+            DomainName: !If
+              - UseCognito
+              - !Sub ${HttpApiAuth}.execute-api.${AWS::Region}.amazonaws.com
+              - !Sub ${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
             CustomOriginConfig:
               OriginProtocolPolicy: https-only
               OriginSSLProtocols: [TLSv1.2]
@@ -323,7 +463,10 @@ Outputs:
     Value: !Sub https://${WebDistribution.DomainName}
   ApiUrl:
     Description: Direct API Gateway endpoint
-    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+    Value: !If
+      - UseCognito
+      - !Sub https://${HttpApiAuth}.execute-api.${AWS::Region}.amazonaws.com
+      - !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
   WebBucketName:
     Value: !Ref WebBucket
   AssetsBucketName:
@@ -334,3 +477,10 @@ Outputs:
     Value: !Ref SessionTable
   ComparisonStateMachineArn:
     Value: !Ref ComparisonStateMachine
+  UserPoolId:
+    Condition: UseCognito
+    Description: Create users here (aws cognito-idp admin-create-user) and add them to the operator or field group
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Condition: UseCognito
+    Value: !Ref UserPoolClient

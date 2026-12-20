@@ -1,3 +1,4 @@
+import { accessToken, signedOutByServer, type AuthConfig } from "./auth";
 import type { Comparison, ObservationPayload, Recommendations, ScenarioSummary, SensitivityReport, SessionEdits, WhatIfReport, SessionView, SyncResult } from "./types";
 
 // Same-origin by default (CloudFront routes /api to API Gateway; Vite proxies it in dev).
@@ -16,10 +17,14 @@ export class ApiError extends Error {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let resp: Response;
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const token = await accessToken(); // null unless sign-in is configured and the user is signed in
+  if (token) headers.authorization = `Bearer ${token}`;
   try {
     resp = await fetch(`${BASE}${path}`, {
       method,
-      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -33,6 +38,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(resp.status, "bad_response", `Unexpected response from the API (HTTP ${resp.status}).`);
   }
   if (!resp.ok) {
+    if (resp.status === 401) signedOutByServer();
     const err = (data as { error?: { code?: string; message?: string; details?: Record<string, unknown> } }).error;
     throw new ApiError(resp.status, err?.code ?? "http_error", err?.message ?? `HTTP ${resp.status}`, err?.details ?? {});
   }
@@ -40,7 +46,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const api = {
-  health: () => request<{ status: string; store: string; comparison_runner: string; scenario_source: string }>("GET", "/health"),
+  health: () => request<{ status: string; store: string; comparison_runner: string; scenario_source: string; auth?: AuthConfig }>("GET", "/health"),
   scenarios: () => request<{ scenarios: ScenarioSummary[] }>("GET", "/api/scenarios"),
   createSession: (scenarioId: string, edits?: SessionEdits) =>
     request<SessionView>("POST", `/api/scenarios/${encodeURIComponent(scenarioId)}/sessions`, edits ?? {}),

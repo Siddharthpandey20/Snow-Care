@@ -13,7 +13,7 @@ SnowCare's own code is MIT-licensed (see `LICENSE`). It depends on the following
 | [Vite](https://vitejs.dev) and @vitejs/plugin-react | Build tooling | MIT |
 | [TypeScript](https://www.typescriptlang.org) | Language | Apache-2.0 |
 | [Vitest](https://vitest.dev) | Tests | MIT |
-| [IBM Plex Sans, IBM Plex Sans Devanagari, IBM Plex Mono](https://github.com/IBM/plex) via [Fontsource](https://fontsource.org) | Typefaces for English and Hindi, bundled with the app | SIL Open Font License 1.1 (fonts), MIT (Fontsource packages) |
+| [Archivo](https://github.com/Omnibus-Type/Archivo), [Noto Sans Devanagari](https://github.com/notofonts/devanagari), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) via [Fontsource](https://fontsource.org) (variable) | Typefaces for English, Hindi and figures, bundled with the app | SIL Open Font License 1.1 (fonts), MIT (Fontsource packages) |
 | [Playwright](https://playwright.dev), @types/node (development only) | Browser tests, Node typings for the build config | Apache-2.0 / MIT |
 | [axe-core](https://github.com/dequelabs/axe-core) (development only) | Automated accessibility scan in the browser tests | MPL-2.0 |
 
@@ -35,7 +35,9 @@ SnowCare's own code is MIT-licensed (see `LICENSE`). It depends on the following
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) raster tiles | Optional basemap in the browser | © OpenStreetMap contributors, ODbL; tiles used under the OSM tile usage policy |
 | Greater Kashmir, 8 January 2022 (Tarique Raheem) | Motivating news report; place names only | Cited, not reproduced |
 | Kupwara Times, 20 November 2020 | Context: reported road length (~21 km), single-track PMGSY road | Cited, not reproduced |
-| Bundled scenarios | Reconstructed/synthetic road network and synthetic medical requirements authored for this project | CC0 |
+| [Overture Maps](https://overturemaps.org) release 2026-12-16.0 via the [AWS Open Data registry](https://registry.opendata.aws/overture/): transportation (from OpenStreetMap and TomTom) and divisions | Road lines, junctions and locality names of the `kupwara-mapped` scenario (snapshot in `data/sources/`) | ODbL-1.0: © OpenStreetMap contributors, TomTom, Overture Maps Foundation |
+| Overture Maps places | Positions of the two facilities in `kupwara-mapped` | CDLA-Permissive-2.0 |
+| Bundled scenarios | Reconstructed/synthetic road network and synthetic medical requirements authored for this project; snow, machines and requirements in `kupwara-mapped` | CC0 |
 
 ## AI tools
 

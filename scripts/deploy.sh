@@ -3,6 +3,7 @@
 #   Requirements: AWS CLI v2 with credentials, Python 3.11+, Node 20+.
 #   Usage: scripts/deploy.sh            (defaults: stack "snowcare", region ap-south-1)
 #          STACK_NAME=snowcare-dev AWS_REGION=us-east-1 scripts/deploy.sh
+#          AUTH_MODE=cognito scripts/deploy.sh   (optional sign-in with operator/field roles; see docs/AUTH.md)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STACK="${STACK_NAME:-snowcare}"
@@ -48,7 +49,7 @@ aws cloudformation package --template-file "$ROOT/infra/template.yaml" \
   --s3-bucket "$ARTIFACTS" --s3-prefix "$STACK" --output-template-file "$ROOT/build/packaged.yaml" >/dev/null
 aws cloudformation deploy --template-file "$ROOT/build/packaged.yaml" --stack-name "$STACK" \
   --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --no-fail-on-empty-changeset \
-  --parameter-overrides "CorsOrigins=${CORS_ORIGINS:-*}"
+  --parameter-overrides "CorsOrigins=${CORS_ORIGINS:-*}" "AuthMode=${AUTH_MODE:-none}"
 
 out() { aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
 WEB_URL="$(out WebsiteUrl)"; API_URL="$(out ApiUrl)"; WEB_BUCKET="$(out WebBucketName)"
@@ -76,3 +77,6 @@ SnowCare deployed.
 Smoke test:
   python3 scripts/smoke.py $WEB_URL
 MSG
+if [ "${AUTH_MODE:-none}" = "cognito" ]; then
+  echo "Sign-in is on. User pool: $(out UserPoolId). Create accounts as described in docs/AUTH.md."
+fi

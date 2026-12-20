@@ -91,3 +91,6 @@ jobs:
       - name: Landing, Hindi journey, phone layout, axe-core scan
         working-directory: frontend
         run: node e2e/language-mobile-a11y.cjs http://localhost:4173
+      - name: Optional sign-in screens (Cognito answered by the test; enforcement is in backend/tests/test_auth.py)
+        working-directory: frontend
+        run: node e2e/signin-ui.cjs http://localhost:4173

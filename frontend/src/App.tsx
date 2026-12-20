@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useI18n } from "./i18n";
 import Landing from "./components/Landing";
+import AuthGate from "./components/AuthGate";
 
 const Operations = lazy(() => import("./Operations"));
 const Report = lazy(() => import("./components/Report"));
@@ -46,7 +47,7 @@ export default function App() {
         <Landing />
       ) : (
         <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-muted" role="status">{t("common.loading")}</div>}>
-          {route === "report" ? <Report /> : <Operations mode={route} />}
+          <AuthGate>{route === "report" ? <Report /> : <Operations mode={route} />}</AuthGate>
         </Suspense>
       )}
     </>

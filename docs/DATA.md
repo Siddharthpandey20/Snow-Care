@@ -25,19 +25,33 @@ Each source got a bounded attempt (about 30–45 minutes in total for the second
 | 6 | J&K State GIS portal (stategisportal.nic.in) | **Not retrievable.** No response after the host was allowed. |
 | 7 | Survey of India online maps (onlinemaps.surveyofindia.gov.in) | **Not retrievable.** No response. Survey of India data also needs registration and licence review before any reuse. |
 
-**Outcome (brief's outcome 2): no sufficiently reliable road data was available.** The reconstructed scenario stays. No geometry was invented to look surveyed, and SnowCare never depends on an external GIS server at runtime. The effort went into showing provenance per attribute instead.
+**Outcome of rounds 1–3: no authoritative road data was available.** The reconstructed scenarios stay. No geometry was invented to look surveyed, and SnowCare never depends on an external GIS server at runtime. The effort went into showing provenance per attribute instead.
 
-So none of the following could be performed on real data: locating the latest J&K extract, checking that Budnamal and its connecting roads are present, and validating geometry, connectivity, CRS and attributes. No unrelated road geometry was substituted silently.
+So none of the following could be done with authoritative data: locating the latest J&K extract, checking that Budnamal and its connecting roads are present, and validating geometry, connectivity, CRS and attributes. No unrelated road geometry was substituted silently.
+
+## Round 4: Overture Maps on AWS Open Data (2026-12-20), used for `kupwara-mapped`
+
+| | |
+|---|---|
+| Source | [Overture Maps Foundation](https://overturemaps.org), release `2026-12-16.0`, read anonymously from the AWS Open Data registry (`s3://overturemaps-us-west-2`). Overture's transportation layer is built from OpenStreetMap and TomTom data. |
+| What was taken | `scripts/fetch_overture.py` read only the row groups intersecting `74.02,34.45,74.28,34.56`. It found 1,280 road segments with Overture's own junction (connector) IDs, 41 localities and 21 health places, saved in the committed snapshot `data/sources/overture-kupwara.json` (retrieved 2026-12-20). Scenario builds are offline and deterministic. |
+| Licence | Roads and localities ODbL-1.0 (© OpenStreetMap contributors, TomTom, Overture Maps Foundation); places CDLA-Permissive-2.0. Attribution is shown on the map, in the landing-page footer, in exports and in [`CREDITS.md`](../CREDITS.md). |
+| Build and validation | `scripts/mapped_network.py` keeps drivable classes inside `74.03,34.455,74.275,34.55` and splits at connectors, so the topology is Overture's, not snapped. It then keeps the largest connected component (19 minor components dropped), prunes dead-end stubs under 800 m that serve no anchor (181), merges same-class chains through degree-2 junctions (349, route lengths unchanged) and drops one parallel duplicate. Villages, facilities and depots are snapped to the nearest junction and **refused beyond 500 m**: the largest snap is 323 m and every distance is listed in the scenario. Finally it checks for one component, no zero-length links and no self-loops. Result: 195 junctions and 256 links (237 km). |
+| Class proxy | OSM/Overture class → SnowCare class: trunk→NH, primary→SH, secondary→MDR, tertiary→ODR, unclassified/track→VR. This is a proxy, not the official road classification. |
+| Label | `geometry_status: mapped`, with `road_class` and `length_m` marked *mapped* and width, snow depth and status marked *synthetic*. **Never "verified".** |
+| What it is not | Not a road-authority dataset (PMGSY GeoSadak / PWD). It is not field-checked, village roads may be missing or misclassified, and nothing in it describes width, snow or winter closure. Budnamal could not be located reliably in the snapshot, so the Budnamal-story scenarios (`kupwara-1m`, `kupwara-2m`, `budnamal-reported-length`) stay schematic, and a national-scale layer is not presented as village-road geometry. |
+| Scenario assumptions | The trunk (NH) corridor is assumed open and every other road snow-blocked. Two machines start from assumed depots at Kralpora and Kupwara for a 12 h shift. Eleven synthetic requirements sit at mapped villages, assigned to the mapped Sub-District Hospital Kralpora and District Hospital Kupwara. |
 
 ## What the bundled scenarios use
 
-`backend/src/snowcare/data/scenarios/*.json`, generated deterministically by `scripts/build_scenarios.py`. Four scenarios: `kupwara-1m`, `kupwara-2m`, `budnamal-reported-length` and `control-aligned`.
+`backend/src/snowcare/data/scenarios/*.json`, generated deterministically by `scripts/build_scenarios.py`. Five scenarios: `kupwara-1m`, `kupwara-2m`, `budnamal-reported-length` and `control-aligned` on a schematic network, and `kupwara-mapped` on mapped road lines (above).
 
 Every segment carries a `geometry_status` and an `attribute_sources` map, and the UI shows both (inspect card, Assumptions & data → *Provenance by segment*, map footer):
 
 | Label | Meaning | Where it applies |
 |---|---|---|
 | `verified` | Checked against an authoritative source | **Nothing** in the bundled data |
+| `mapped` | Road line, junctions, length and class proxy from third-party mapping (OpenStreetMap / TomTom via Overture) | All of `kupwara-mapped`'s geometry; its widths, snow and status are still `synthetic` |
 | `reconstructed` | Follows a published description, but not surveyed | KUP-011 and KUP-012 (Chowkibal–Budnamal): road class (village road), single-track width and closure status follow the two news reports; the 10.5 km lengths in `budnamal-reported-length` follow the reported 21 km |
 | `synthetic` | Authored scenario assumption | All other geometry and attributes, all snow depths, machines and requirements |
 | `operator` | Set by an operator in this session (edit or condition resolution, with a reason) | Runtime only |
@@ -55,7 +69,7 @@ Every segment carries a `geometry_status` and an `attribute_sources` map, and th
 
 ### What the reported length changes (simulated)
 
-`budnamal-reported-length`, baseline vs SnowCare: the two plans clear roads in a different order but reach the same outcome: 5 requirements restored (4 before deadline), 2 still unreachable, time-critical on-time access 2 vs 2. At 21 km the Budnamal route (KUP-004, KUP-011, KUP-012) needs about 1,025 min of serial clearing by the estimate, against an 8 h (480 min) deadline for P-01, and neither plan opens it within the 24 h horizon. With the schematic 4.3 km road, SnowCare restores P-01 on time in `kupwara-1m`. The length of a single road changes the answer completely. The model is only as good as these assumptions.
+`budnamal-reported-length`, baseline vs SnowCare: the baseline restores 5 requirements (4 before their deadline) and leaves 2 unreachable; SnowCare restores 7 (3 before their deadline) and leaves none unreachable. This is a mixed result: one fewer on time. At 21 km the Budnamal route (KUP-004, KUP-011, KUP-012) needs about 1,025 min of serial clearing by the estimate, against an 8 h (480 min) deadline for P-01, so no plan opens it in time. With the schematic 4.3 km road, SnowCare restores P-01 on time in `kupwara-1m`. The length of a single road changes the answer completely. The model is only as good as these assumptions.
 
 ## Using verified data later
 

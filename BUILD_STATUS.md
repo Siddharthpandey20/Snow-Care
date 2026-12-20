@@ -1,30 +1,47 @@
 # Build status
 
-Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). Nothing has been deployed.
+Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). **Nothing has been deployed, and no AWS
+account was used.**
 
-## Completed improvements
+## In this round
 
-- **Planner (counterexample-tested):** credit for clearances that open machine access to a patient route; restoration plans avoid operator-rejected roads; multi-step plans defer to a free machine that restores the same patient sooner; unreachable candidates name the clearances needed first.
-- **Shift what-if:** `GET /api/sessions/{sid}/whatif` and "Compare choices" in the UI; per-patient gains, losses and lateness; flags when another first move beats the greedy choice over the shift.
-- **Network checks:** components, isolated places, possible duplicates, unservable and unknown-dependent requirements, in the API and the Assumptions tab.
-- **Operator safety:** two-step confirmation for approve and complete; field reports orphaned by a new operation are kept and can be re-sent explicitly.
-- **Performance:** union-find reachability and lazy routes; 900-node grid simulation ~2 s, what-if ~4 s, identical outputs.
-- **Accessibility and mobile:** contrast, labels, headings and focus fixed (axe-core run ad hoc: 0 violations desktop and mobile); field report usable on phones.
-- **AWS:** removed CloudFront custom error responses that turned API 404s into 200 HTML; managed security headers; 14-day Lambda log retention; DynamoDB point-in-time recovery; deploy script refuses stuck stack states; smoke test covers 404s, observation idempotency, sensitivity and what-if.
-- **Stress H:** operator rejection added to `docs/STRESS.md`.
+- **Identity and redesign:** an original mark and favicon, ink/paper/orange colour system, Archivo, Noto Sans
+  Devanagari and JetBrains Mono. A map-first console with a status ticker, a legend in the map footer, a single
+  orange "next action" rail and a collapsible drawer. Editorial landing page, independent phone field mode.
+- **Machine timeline and schedule chart:** approved and planned jobs per machine; per-strategy schedules in the
+  comparison, with the moments a job restores patient access.
+- **Mapped roads:** `kupwara-mapped` on 256 links from Overture Maps (OpenStreetMap and TomTom) on AWS Open Data,
+  validated and labelled *mapped* (`docs/DATA.md`).
+- **Clearance model:** mass-limited throughput with snow density, an estimate range on every recommendation, and
+  per-road snow type in scenario setup.
+- **Shift report and exports:** printable A4 report; GeoJSON road state with provenance; patient access and audit
+  CSV (formula-injection safe).
+- **Optional sign-in:** `AuthMode=cognito` with operator and field roles enforced by the API from verified claims.
+  The default stack is unchanged (`docs/AUTH.md`).
+- **Hindi:** glossary with a test that enforces it (`docs/HINDI_GLOSSARY.md`).
+- **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
-## Current test status
+## Current test status (all run locally on the final commit)
 
-`pytest` 133 passed · `ruff` clean · `cfn-lint` clean · `build_scenarios.py --check` · `stress_report.py --check` · `tsc` clean · `vitest` 16 passed · `vite build` OK · `e2e/offline-flow.cjs` 25 checks PASS · `e2e/operator-flow.cjs` 17 checks PASS · `scripts/smoke.py` PASS against the local API.
+`pytest` 178 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `tsc` clean · `vitest` 61
+passed · `vite build` OK · e2e: `operator-flow` 22 checks, `offline-flow` 25, `language-mobile-a11y` 22,
+`signin-ui` 13: all PASS.
 
-## Remaining blockers
+## Remaining limits (see the README table)
 
-- No verified road geometry was reachable from the build environment (see `docs/DATA.md`); all geometry is reconstructed or synthetic and labelled so.
-- The AWS deployment has not been exercised: it needs the owner's credentials.
+- Road geometry: third-party mapping for one scenario, schematic for the others; nothing is authority-verified.
+- Clearance durations: estimates, not validated against field data.
+- Sign-in: not run against a real Cognito user pool; the public demo runs without it.
+- Hindi: no native-speaker domain review; no Kashmiri or Urdu.
+- Planner: a heuristic with a four-candidate shift lookahead, never claimed optimal.
 
 ## Actions requiring the owner
 
-1. `scripts/deploy.sh` with your AWS credentials, then `python3 scripts/smoke.py https://<cloudfront-domain>`.
+1. `scripts/deploy.sh` with your AWS credentials (default `AuthMode=none`), then
+   `python3 scripts/smoke.py https://<cloudfront-domain>`.
 2. Put the CloudFront URL and video link in `README.md` and `docs/SUBMISSION.md`.
-3. Record the video from `docs/DEMO.md` and submit before 20 Dec 2026, midnight IST.
+3. Record the video from `docs/DEMO.md` and submit before **Sunday 20 December 2026, midnight IST (18:30 UTC)**.
 4. Review and merge PR #1 yourself.
+5. Optional: to try sign-in, redeploy with `AUTH_MODE=cognito`, create accounts as in `docs/AUTH.md` and run the
+   smoke test with `SNOWCARE_TOKEN`.
