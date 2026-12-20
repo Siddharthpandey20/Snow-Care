@@ -315,7 +315,7 @@ Resources:
       CorsConfiguration:
         AllowOrigins: !Split [",", !Ref CorsOrigins]
         AllowMethods: [GET, POST, OPTIONS]
-        AllowHeaders: [content-type, authorization]
+        AllowHeaders: [content-type, authorization, x-snowcare-field-key]
         MaxAge: 600
       Auth:
         Authorizers:
@@ -368,6 +368,17 @@ Resources:
             ApiId: !Ref HttpApiAuth
             Path: "/api/{proxy+}"
             Method: ANY
+        FieldLinks:
+          # A field link's key, checked by the API, stands in for sign-in on these two routes only:
+          # GET /api/field/<operation> and POST /api/field/<operation>/observations (snowcare.domain.sharing).
+          # API Gateway picks this more specific route over /api/{proxy+}.
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiAuth
+            Path: "/api/field/{proxy+}"
+            Method: ANY
+            Auth:
+              Authorizer: NONE
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup

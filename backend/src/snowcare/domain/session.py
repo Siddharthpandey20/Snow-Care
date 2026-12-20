@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
 
+from snowcare.domain import sharing
 from snowcare.domain.engine import TransitionError, complete_action, start_action
 from snowcare.domain.models import AttributeSource, MedicalAccessRequirement, PlannerParameters, Scenario
 from snowcare.domain.network import RoadNetwork
@@ -30,6 +31,7 @@ from snowcare.domain.planner import (
     initial_state,
     recompute_access,
 )
+from snowcare.domain.sharing import FieldLink
 from snowcare.domain.simulate import apply_lookahead, compute_metrics
 
 
@@ -200,6 +202,7 @@ class Session(BaseModel):
     rejected: dict[str, list[str]] = Field(default_factory=dict)
     resolutions: dict[str, Resolution] = Field(default_factory=dict)
     history: list[HistoryEvent] = Field(default_factory=list)
+    field_links: list[FieldLink] = Field(default_factory=list)
     version: int = 0
     created_at: str
 
@@ -525,3 +528,31 @@ class SessionEngine:
         )
         self._commit()
         return aborted
+
+    # ------------------------------------------------------------ field links
+    def create_field_link(self, label: str, hours: int, now: datetime) -> tuple[FieldLink, str]:
+        """A new operation-scoped field link. The version changes, so concurrent link changes cannot be lost."""
+        active = [x for x in self.s.field_links if x.active(now)]
+        if len(active) >= sharing.MAX_ACTIVE:
+            raise ConflictError(f"this operation already has {sharing.MAX_ACTIVE} active field links; revoke one first")
+        actor, verified = CURRENT_ACTOR.get()
+        link, token = sharing.new_link(label, hours, now, self.s.field_links, actor, verified)
+        self.s.field_links.append(link)
+        _record(self.s, "field_link_created", detail=f"link {link.id} ({link.label}), valid {hours} h",
+                changes=[FieldChange(field=f"field link {link.id}", before=None,
+                                     after=f"valid until {link.expires_at.isoformat(timespec='minutes')}")])
+        self._commit()
+        return link, token
+
+    def revoke_field_link(self, link_id: str, now: datetime) -> FieldLink:
+        link = next((x for x in self.s.field_links if x.id == link_id), None)
+        if link is None:
+            raise NotFoundError(f"unknown field link {link_id}")
+        if link.revoked_at is not None:
+            raise ConflictError(f"field link {link_id} is already revoked")
+        link.revoked_at = now
+        _record(self.s, "field_link_revoked", detail=f"link {link.id} ({link.label})",
+                changes=[FieldChange(field=f"field link {link.id}", before="active" if now < link.expires_at else "expired",
+                                     after="revoked")])
+        self._commit()
+        return link

@@ -277,7 +277,22 @@ export interface SessionView {
     unknown_dependent_requirements: string[];
     warnings: string[];
   };
+  field_links?: FieldLinkInfo[];
+  /** Present only on the road-only view opened from a field link. */
+  field_link?: { id: string; label: string; expires_at: string };
   simulated: true;
+}
+
+export interface FieldLinkInfo {
+  id: string;
+  label: string;
+  created_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  state: "active" | "expired" | "revoked";
+  reports: number;
+  created_by: string | null;
+  created_by_verified: boolean;
 }
 
 export type Confidence = "high" | "medium" | "low" | "none";

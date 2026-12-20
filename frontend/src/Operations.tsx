@@ -9,19 +9,51 @@ import SetupDialog from "./components/SetupDialog";
 import TimelineView from "./components/TimelineView";
 import TopBar from "./components/TopBar";
 import { useI18n } from "./i18n";
+import type { Key } from "./i18n/messages";
 import { api, ApiError } from "./lib/api";
 import { errorText } from "./lib/explain";
 import { ageText, simTime } from "./lib/format";
+import { currentLink, forgetLink, isLinkRefusal, linkFromLocation, markRefused, rememberLink, scrubbedHash, storedLink } from "./lib/fieldLink";
+import { wallTime } from "./lib/format";
 import { loadSnapshot, saveSnapshot, useFieldQueue, useOnline } from "./lib/useFieldQueue";
 import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, Selection, SensitivityReport, SessionEdits, SessionView, WhatIfReport, ScenarioSummary } from "./lib/types";
 
 const ComparisonView = lazy(() => import("./components/ComparisonView"));
+const ShareDialog = lazy(() => import("./components/ShareDialog"));
 
 type Tab = "access" | "timeline" | "history" | "comparison" | "assumptions";
 type Toast = { kind: "ok" | "error"; text: string } | null;
 
 const SESSION_KEY = "snowcare.session";
 const POLL_MS = 20_000;
+
+const EMPTY_METRICS: SessionView["metrics"] = {
+  requirements_total: 0, initially_accessible: 0, restored_access: 0, restored_before_deadline: 0, time_critical_total: 0,
+  time_critical_before_deadline: 0, still_unreachable: 0, weighted_access_restored: 0, cleared_links: 0, total_clearance_min: 0,
+  total_travel_min: 0, total_operational_min: 0, machine_utilisation: 0, makespan_min: 0,
+};
+
+/** The road-only view a field link returns carries no figures; give it empty ones so shared components render. */
+function fieldLinkView(s: SessionView): SessionView {
+  return { ...s, metrics: s.metrics ?? EMPTY_METRICS, access: s.access ?? [], history: s.history ?? [] };
+}
+
+/**
+ * Field mode opened from a link the control room shared: read the key from the address, keep it on the device,
+ * and take it out of the address bar. Without a link in the address, reopen the last linked operation, if any.
+ */
+function initialLinkOp(mode: string): string | null {
+  if (mode !== "field") return null;
+  const fromUrl = linkFromLocation(location);
+  if (fromUrl) {
+    rememberLink({ op: fromUrl.op, key: fromUrl.key });
+    history.replaceState(null, "", location.pathname + location.search + scrubbedHash(fromUrl.op));
+    return fromUrl.op;
+  }
+  const op = urlParam("op");
+  if (op && storedLink(op)) return op;
+  return currentLink()?.op ?? null;
+}
 
 /** A read-only view of the bundled scenario, used offline before any operation was saved on this device. */
 function viewFromScenario(sc: Scenario): SessionView {
@@ -36,11 +68,7 @@ function viewFromScenario(sc: Scenario): SessionView {
     access: [],
     actions: [],
     rejected: {},
-    metrics: {
-      requirements_total: 0, initially_accessible: 0, restored_access: 0, restored_before_deadline: 0, time_critical_total: 0,
-      time_critical_before_deadline: 0, still_unreachable: 0, weighted_access_restored: 0, cleared_links: 0, total_clearance_min: 0,
-      total_travel_min: 0, total_operational_min: 0, machine_utilisation: 0, makespan_min: 0,
-    },
+    metrics: EMPTY_METRICS,
     history: [],
     simulated: true,
   };
@@ -97,6 +125,10 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
   const [fieldSegment, setFieldSegment] = useState<string | null>(null);
   const [remoteVersion, setRemoteVersion] = useState<number | null>(null); // a newer version seen on the server
   const [fieldMap, setFieldMap] = useState(false);
+  const [linkOp, setLinkOp] = useState<string | null>(() => initialLinkOp(mode));
+  const [linkRefused, setLinkRefused] = useState<string | null>(() => (linkOp ? storedLink(linkOp)?.refused ?? null : null));
+  const [shareOpen, setShareOpen] = useState(false);
+  const [linkEpoch, setLinkEpoch] = useState(0); // changes each time a field link's key is accepted
   const online = useOnline();
   const offline = !online || snapshotAt !== null;
 
@@ -135,8 +167,19 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     setMachineId(null);
   };
 
-  const showSnapshot = useCallback(async (reason: { code: string; message: string }) => {
+  const showSnapshot = useCallback(async (reason: { code: string; message: string }, onlyOperation?: string) => {
     const snap = await loadSnapshot().catch(() => undefined);
+    if (onlyOperation !== undefined) {
+      // A field link shows only its own operation, never another one saved on this device.
+      if (snap && snap.session.id === onlyOperation) {
+        setSessionState(snap.session);
+        setRecs(null);
+        setSnapshotAt(snap.savedAt);
+        return true;
+      }
+      setFatal(reason);
+      return false;
+    }
     if (snap) {
       setSessionState(snap.session);
       setRecs(null);
@@ -187,26 +230,91 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     }
   }, [refreshRecs, setSession, showSnapshot]);
 
+  /** Load the road-only view of the operation a field link opens. Never creates or opens anything else. */
+  const openFieldLink = useCallback(async (op: string, quiet = false) => {
+    const link = storedLink(op);
+    if (!link) {
+      setLinkRefused("field_link_required");
+      return;
+    }
+    if (!quiet) setBusy(true);
+    setFatal(null);
+    try {
+      const s = fieldLinkView(await api.fieldSession(op, link.key));
+      setSessionState(s);
+      setSnapshotAt(null);
+      void saveSnapshot(s).catch(() => undefined);
+      rememberLink({ op, key: link.key, label: s.field_link?.label, expires_at: s.field_link?.expires_at });
+      setLinkRefused(null);
+      setLinkEpoch((n) => n + 1);
+    } catch (e) {
+      if (e instanceof ApiError && isLinkRefusal(e.code)) {
+        markRefused(op, e.code);
+        setLinkRefused(e.code);
+        if (!quiet) await showSnapshot({ code: e.code, message: e.message }, op);
+      } else if (e instanceof ApiError && e.status === 0) {
+        if (!quiet) await showSnapshot({ code: "offline_no_copy", message: "" }, op);
+      } else if (!quiet) {
+        setFatal(e instanceof ApiError ? { code: e.code, message: e.message } : { code: "", message: e instanceof Error ? e.message : String(e) });
+      }
+    } finally {
+      if (!quiet) setBusy(false);
+    }
+  }, [showSnapshot]);
+
+  // A new link opened in a tab that is already showing field mode changes only the fragment: pick it up.
+  useEffect(() => {
+    if (mode !== "field") return;
+    const onHash = () => {
+      const fromUrl = linkFromLocation(location);
+      if (!fromUrl) return;
+      rememberLink({ op: fromUrl.op, key: fromUrl.key });
+      history.replaceState(null, "", location.pathname + location.search + scrubbedHash(fromUrl.op));
+      setLinkRefused(null);
+      if (fromUrl.op === linkOp) void openFieldLink(fromUrl.op);
+      else {
+        setSessionState(null);
+        setLinkOp(fromUrl.op);
+      }
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [mode, linkOp, openFieldLink]);
+
   const queue = useFieldQueue(session?.id || null, online, (s) => {
+    if (linkOp) {
+      const v = fieldLinkView(s);
+      setSessionState(v);
+      void saveSnapshot(v).catch(() => undefined);
+      return;
+    }
     setSession(s);
     void refreshRecs(s, machineId).catch(() => undefined);
-  });
+  }, (op, code) => { if (op === linkOp) setLinkRefused(code); });
+  // Reports kept on the phone while a link was refused go out as soon as a valid link is accepted.
+  const syncQueue = queue.sync;
+  useEffect(() => {
+    if (linkEpoch > 0) void syncQueue();
+  }, [linkEpoch, syncQueue]);
 
   useEffect(() => {
+    if (mode === "field") return; // field mode needs no scenario list (and a field link may not read it)
     api.scenarios().then((r) => setScenarios(r.scenarios)).catch(() => undefined);
-  }, []);
+  }, [mode]);
   useEffect(() => {
-    void openSession(scenarioId);
-  }, [scenarioId, openSession]);
+    if (linkOp) void openFieldLink(linkOp);
+    else void openSession(scenarioId);
+  }, [scenarioId, openSession, linkOp, openFieldLink]);
   // Coming back online after showing the offline copy: reload the live operation.
   const wasOffline = useRef(false);
   useEffect(() => {
     if (!online) wasOffline.current = true;
     else if (wasOffline.current) {
       wasOffline.current = false;
-      if (snapshotAt || !session) void openSession(scenarioId);
+      if (linkOp) void openFieldLink(linkOp, !!session && !snapshotAt);
+      else if (snapshotAt || !session) void openSession(scenarioId);
     }
-  }, [online, snapshotAt, session, scenarioId, openSession]);
+  }, [online, snapshotAt, session, scenarioId, openSession, linkOp, openFieldLink]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), toast.kind === "error" ? 9000 : 5000);
@@ -216,7 +324,13 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
   // Another operator or device may change the operation: check the server's version periodically and say
   // so when this screen is out of date. Nothing is applied until the operator reloads.
   useEffect(() => {
-    if (!session?.id || offline) return;
+    if (!linkOp || offline) return;
+    // A field crew does not decide anything, so a newer road picture is applied as soon as it arrives.
+    const id = setInterval(() => { if (document.visibilityState === "visible") void openFieldLink(linkOp, true); }, POLL_MS * 3);
+    return () => clearInterval(id);
+  }, [linkOp, offline, openFieldLink]);
+  useEffect(() => {
+    if (!session?.id || offline || linkOp) return;
     const check = async () => {
       if (document.visibilityState !== "visible") return;
       try {
@@ -226,7 +340,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     };
     const id = setInterval(check, POLL_MS);
     return () => clearInterval(id);
-  }, [session?.id, session?.version, offline]);
+  }, [session?.id, session?.version, offline, linkOp]);
 
   const reloadLatest = async () => {
     if (!session) return;
@@ -349,7 +463,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
 
   const banners = (
     <>
-      {offline && session && (
+      {offline && session && !(linkOp && linkRefused && online) && (
         <div role="status" data-testid="offline-banner" className="border-b border-warn-line bg-warn-soft px-4 py-2 text-sm text-[#5c3800]">
           <b>{t("common.offline")}.</b>{" "}
           {snapshotAt === "bundled" ? t("app.offlineBundled") : snapshotAt ? t("app.offlineSnapshot", { age: ageText(snapshotAt) }) : ""}{" "}
@@ -365,8 +479,8 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
       {fatal && (
         <div className="m-4 note note-critical" role="alert">
           <b>{t("app.loadFailed")}</b>{" "}
-          {fatal.code === "offline_no_copy" ? t("app.offlineNoCopy") : errorText(i18n, fatal.code, fatal.message)}
-          <button onClick={() => openSession(scenarioId)} className="btn btn-secondary btn-sm ml-3">{t("common.retry")}</button>
+          {fatal.code === "offline_no_copy" ? t("app.offlineNoCopy") : isLinkRefusal(fatal.code) ? t(`link.refused.${fatal.code}` as Key) : errorText(i18n, fatal.code, fatal.message)}
+          <button onClick={() => (linkOp ? openFieldLink(linkOp) : openSession(scenarioId))} className="btn btn-secondary btn-sm ml-3">{t("common.retry")}</button>
         </div>
       )}
     </>
@@ -386,12 +500,34 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
 
   // ---------------------------------------------------------------- field mode (phones)
   if (mode === "field") {
+    const linkInfo = linkOp ? (session?.field_link ?? storedLink(linkOp)) : null;
+    const leaveLink = () => {
+      if (!linkOp || !confirm(t("link.leaveConfirm"))) return;
+      forgetLink(linkOp);
+      setLinkOp(null);
+      setLinkRefused(null);
+      setSessionState(null);
+      history.replaceState(null, "", location.pathname + location.search + "#/field");
+    };
     return (
       <div className="flex min-h-screen flex-col">
-        <TopBar route="field" online={online} busy={busy} pending={queue.counts.pending} />
+        <TopBar route="field" online={online} busy={busy} pending={queue.counts.pending} minimal={!!linkOp} />
         {banners}
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 space-y-4 p-3 outline-none sm:p-4">
-          {!session && !fatal && <p className="text-muted" role="status">{t("app.loadingScenario")}</p>}
+          {linkOp && linkRefused && (
+            <div className="note note-critical" role="alert" data-testid="link-refused">
+              <b>{t(`link.refused.${linkRefused}` as Key)}</b> {t("link.refusedAction")}
+            </div>
+          )}
+          {linkOp && linkInfo?.label && !linkRefused && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-l-[3px] border-ink bg-subtle px-3 py-2 text-[13px]" data-testid="link-banner">
+              <span>{t("link.banner", { label: linkInfo.label, time: linkInfo.expires_at ? wallTime(linkInfo.expires_at) : "—" })}</span>
+            </div>
+          )}
+          {!session && !fatal && !linkRefused && <p className="text-muted" role="status">{t("app.loadingScenario")}</p>}
+          {!session && linkOp && linkRefused && (
+            <p className="text-sm text-muted">{t("link.scanHint")}</p>
+          )}
           {session && (
             <>
               <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
@@ -412,11 +548,21 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
                 sessionId={session.id} onResend={queue.resend} variant="page" />
               <RoadsToCheck session={session} onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
-              <p className="text-xs text-muted">
-                {t("field.consoleHint")}{" "}
-                <button className="link" onClick={() => go("console")}>{t("nav.console")}</button>
-              </p>
+              {linkOp ? (
+                <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                  <span>{t("field.consoleHint")}</span>
+                  <button className="link" onClick={leaveLink} data-testid="link-leave">{t("link.leave")}</button>
+                </p>
+              ) : (
+                <p className="text-xs text-muted">
+                  {t("field.consoleHint")}{" "}
+                  <button className="link" onClick={() => go("console")}>{t("nav.console")}</button>
+                </p>
+              )}
             </>
+          )}
+          {!session && linkOp && (
+            <p className="text-xs text-muted"><button className="link" onClick={leaveLink}>{t("link.leave")}</button></p>
           )}
         </main>
         {toastEl}
@@ -458,6 +604,9 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
           <button onClick={() => (fieldOpen ? setFieldOpen(false) : openField(selection?.type === "segment" ? selection.id : null))}
             aria-pressed={fieldOpen} className={`btn btn-sm ${fieldOpen ? "btn-dark" : "btn-secondary"}`}>
             {t("app.fieldReport")}{queue.counts.pending ? ` (${tn("app.pendingCount", queue.counts.pending)})` : ""}
+          </button>
+          <button onClick={() => setShareOpen(true)} disabled={!session?.id || offline} className="btn btn-secondary btn-sm" data-testid="share-open">
+            {t("share.button")}
           </button>
           <button onClick={openSetup} disabled={busy || offline} className="btn btn-secondary btn-sm">{t("app.editScenario")}</button>
           <a href={`#/report${session?.id ? `?session=${encodeURIComponent(session.id)}` : ""}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm no-underline">{t("report.open")}</a>
@@ -543,6 +692,13 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
       )}
 
       {toastEl}
+      {shareOpen && session?.id && (
+        <Suspense fallback={null}>
+          <ShareDialog session={session} online={online && !offline} onClose={() => setShareOpen(false)}
+            onSession={(s) => { setSession(s); void refreshRecs(s, machineId).catch(() => undefined); }}
+            onToast={(kind, text) => setToast({ kind, text })} />
+        </Suspense>
+      )}
       {setupBase && (
         <SetupDialog scenario={setupBase} busy={busy} onClose={() => setSetupBase(null)}
           onStart={async (edits) => { setSetupBase(null); await openSession(scenarioId, edits, true); }} />

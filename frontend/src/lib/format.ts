@@ -82,3 +82,10 @@ export const COLORS = {
   snowcare: "#C2410C",
   greedy: "#1D5C96",
 };
+
+/** Wall-clock date and time for expiry, e.g. "20 Dec 14:00" (device time zone). */
+export function wallTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+}

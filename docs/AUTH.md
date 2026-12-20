@@ -32,8 +32,35 @@ both modes was compared resource by resource.
 | Submit road observations (`POST …/observations`) | ✓ | ✓ |
 | Start an operation; approve, override, reject or complete an action; resolve a road's condition; machine availability; run a comparison | — | ✓ |
 
-A field user opens the operation from the link an operator shares (`#/field?session=…`), because creating an
-operation is an operator action.
+| Create or withdraw a field link (`POST …/field-links`, `…/field-links/<id>/revoke`) | — | ✓ |
+
+Field staff with an account open an operation from its console link (`#/field?session=…`), because creating an
+operation is an operator action. Crews without an account use a **field link** (below).
+
+## Field links (share with a field crew)
+
+An operator chooses **Share with field crew** in the console. SnowCare creates a link and a QR code for the
+operation that is open, labelled with a crew code and valid for 4 to 72 hours. A crew member scans the code with
+a phone camera; no account is needed. Implementation: `backend/src/snowcare/domain/sharing.py`.
+
+| Property | How |
+|---|---|
+| **One operation only** | The key is checked against the links stored inside the operation named in the request. A key for one operation never opens another (`test_field_links.py`). |
+| **Two things only** | `GET /api/field/<operation>` (the road picture) and `POST /api/field/<operation>/observations`. Every other route still needs sign-in in `AuthMode=cognito`; a field key is not accepted as a bearer token. |
+| **No medical information** | The field view leaves out medical requirements, patient access, decisions, the audit history, other links and the reasons operators gave when setting a road's condition. Village and facility names, which are on public maps, are kept. |
+| **Key secrecy** | 32 random bytes (`secrets.token_urlsafe`). Only a SHA-256 hash is stored, so a copy of the table does not yield a working link, and the console cannot show a link again: a lost link is replaced, not recovered. The key travels in the URL fragment, which browsers never send to a server, and then in the `x-snowcare-field-key` header, never in a query string, so it does not appear in CloudFront or API Gateway access logs. The phone removes it from the address bar on arrival. The QR code is drawn in the browser (`qrcode-generator`, MIT); the link is never sent to a QR service. |
+| **Expiry and withdrawal** | Every link expires. An operator can withdraw a link at any time; neither can be undone. Creating or withdrawing a link is an audited event that changes the operation version, so two concurrent changes cannot silently overwrite each other (a withdrawal can never be lost to a simultaneous create). At most 20 active links per operation. |
+| **Refusals** | Missing, malformed, wrong, expired and withdrawn keys, and unknown operations, all answer HTTP 401 with the same shape, so the routes cannot be used to discover operations. The phone shows why (expired, withdrawn, not valid) in English or Hindi. |
+| **Offline** | The key is kept on the phone (localStorage) so the page reopens and reports sync after a reload with no signal. Reports filed after a refusal stay on the phone, pending; they are never sent another way. They go out once a new link for the same operation is opened. Each stored report records the link it arrived through, and the console shows how many reports each link has delivered. |
+
+With `AuthMode=cognito`, API Gateway sends `/api/field/{proxy+}` to the Lambda without the JWT authorizer
+(the key is the credential there); `/api/{proxy+}` keeps it.
+
+**Limits.** With `AuthMode=none` (the public demo) the whole API is open to anyone, so a field link there is the
+restricted view and the convenience of a QR code, not a security boundary: it becomes one with
+`AuthMode=cognito`. A link is a bearer credential: anyone holding it can file reports until it expires or is
+withdrawn, which is why it expires, why it is labelled per crew and why reports are evidence for an operator to
+review rather than commands. There is no per-link rate limit beyond API Gateway's stage throttling.
 
 ## Creating accounts
 

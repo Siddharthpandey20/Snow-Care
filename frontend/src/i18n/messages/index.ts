@@ -11,8 +11,9 @@ import panels from "./panels";
 import rec from "./rec";
 import report from "./report";
 import setup from "./setup";
+import share from "./share";
 
-const sections = [common, explain, app, rec, panels, map, field, compare, assumptions, setup, landing, report, auth];
+const sections = [common, explain, app, rec, panels, map, field, compare, assumptions, setup, landing, report, auth, share];
 
 type EnOf<S> = S extends { en: infer E } ? E : never;
 type Union = EnOf<(typeof sections)[number]>;

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n";
 import type { Key } from "../i18n/messages";
+import { currentLink, linkFromLocation } from "../lib/fieldLink";
 import { authConfig, loadTokens, rolesOf, setAuthConfig, setNewPassword, signIn, signOut, type AuthConfig } from "../lib/auth";
 import { Logo } from "./TopBar";
 
@@ -10,6 +11,11 @@ const CONFIG_KEY = "snowcare.authConfig";
 export type AuthState = { mode: "none" } | { mode: "cognito"; username: string; roles: string[] };
 const Ctx = createContext<AuthState>({ mode: "none" });
 export const useAuth = () => useContext(Ctx);
+
+/** Field mode opened from a field link: the link's key, checked by the API, takes the place of sign-in. */
+function fieldLinkPage(): boolean {
+  return /^#\/?field/.test(location.hash) && (linkFromLocation(location) !== null || currentLink() !== null);
+}
 
 function current(): AuthState {
   const c = authConfig();
@@ -31,7 +37,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const apply = (c: AuthConfig) => {
       setAuthConfig(c);
       setState(current());
-      setNeedsSignIn(c.mode === "cognito" && !loadTokens());
+      setNeedsSignIn(c.mode === "cognito" && !loadTokens() && !fieldLinkPage());
       setReady(true);
     };
     fetch(`${BASE}/health`)
@@ -53,7 +59,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       });
     const onAuth = () => {
       setState(current());
-      setNeedsSignIn(authConfig().mode === "cognito" && !loadTokens());
+      setNeedsSignIn(authConfig().mode === "cognito" && !loadTokens() && !fieldLinkPage());
     };
     window.addEventListener("snowcare:auth", onAuth);
     return () => {

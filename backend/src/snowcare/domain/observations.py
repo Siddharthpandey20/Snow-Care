@@ -139,9 +139,11 @@ class StoredObservation(ObservationIn):
     session_id: str
     received_at: datetime
     sync_state: str = "synced"
+    field_link_id: str | None = None  # the field link it arrived through, if any
 
     def submitted(self) -> ObservationIn:
-        return ObservationIn.model_validate(self.model_dump(exclude={"session_id", "received_at", "sync_state"}))
+        return ObservationIn.model_validate(
+            self.model_dump(exclude={"session_id", "received_at", "sync_state", "field_link_id"}))
 
 
 def implied_state(obs: ObservationIn) -> str:

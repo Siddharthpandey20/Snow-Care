@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
+import { isLinkRefusal, markRefused, storedLink } from "./fieldLink";
 import { backoffMs, counts, createObservation, IdbStore, MemoryQueueStore, type ObservationInput, type QueueStore, reporterId, retarget, type Sender, syncPending } from "./offline";
 import type { LocalObservation, SessionView } from "./types";
 
@@ -29,7 +30,8 @@ export function useOnline(): boolean {
  * `onSessionUpdate` receives the session view returned by a successful upload
  * for the operation currently open on this device.
  */
-export function useFieldQueue(sessionId: string | null, online: boolean, onSessionUpdate: (s: SessionView) => void) {
+export function useFieldQueue(sessionId: string | null, online: boolean, onSessionUpdate: (s: SessionView) => void,
+  onLinkRefused?: (op: string, code: string) => void) {
   const store = queueStore();
   const [records, setRecords] = useState<LocalObservation[]>([]);
   const [reporter, setReporter] = useState<string>("");
@@ -40,6 +42,8 @@ export function useFieldQueue(sessionId: string | null, online: boolean, onSessi
   const running = useRef(false);
   const updateRef = useRef(onSessionUpdate);
   updateRef.current = onSessionUpdate;
+  const refusedRef = useRef(onLinkRefused);
+  refusedRef.current = onLinkRefused;
   const sessionRef = useRef(sessionId);
   sessionRef.current = sessionId;
 
@@ -57,11 +61,18 @@ export function useFieldQueue(sessionId: string | null, online: boolean, onSessi
     setSyncing(true);
     let latest: SessionView | null = null;
     const send: Sender = async (sid, payloads) => {
+      // An operation opened from a field link is reached only through the link's route, even after the server
+      // refused the key: the refusal keeps the reports pending instead of sending them another way.
+      const link = storedLink(sid);
       try {
-        const r = await api.submitObservations(sid, payloads);
+        const r = link ? await api.fieldSubmit(sid, link.key, payloads) : await api.submitObservations(sid, payloads);
         if (sid === sessionRef.current) latest = r.session;
         return r.results;
       } catch (e) {
+        if (e instanceof ApiError && link && isLinkRefusal(e.code)) {
+          markRefused(sid, e.code);
+          refusedRef.current?.(sid, e.code);
+        }
         if (e instanceof ApiError) throw { status: e.status, message: e.message };
         throw { status: 0, message: String(e) };
       }

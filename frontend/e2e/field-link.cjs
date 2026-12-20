@@ -1,0 +1,162 @@
+/* End-to-end test of sharing an operation with a field crew (Playwright, real browser, real API).
+ *
+ * Prerequisites as for the other flows: the API on :8000 and `npx vite preview --port 4173`. Then:
+ *
+ *   node e2e/field-link.cjs [http://localhost:4173]
+ *
+ * Path: operator creates a link for the open operation -> QR code and link shown once -> a phone (separate
+ * browser profile) opens the link -> key removed from the address bar -> road-only view, no medical data, no
+ * console navigation -> report filed offline is queued and synced through the link's route when back online ->
+ * the operator sees the report counted against the link -> the operator withdraws the link -> the phone is told
+ * so on reload, and a report filed afterwards stays pending on the phone (not sent another way) -> a new link for
+ * the same operation sends it -> the same flow in Hindi shows the refusal in Hindi. Exits non-zero on failure.
+ */
+const { chromium, devices } = require("playwright");
+
+const BASE = process.argv[2] || "http://localhost:4173";
+const AXE = require.resolve("axe-core/axe.min.js");
+let step = 0;
+function check(cond, msg) {
+  step += 1;
+  if (!cond) throw new Error(`check ${step} failed: ${msg}`);
+  console.log(`  ok ${step} - ${msg}`);
+}
+
+async function serverObservations(sid) {
+  const r = await fetch(`${BASE}/api/sessions/${sid}/observations`);
+  return (await r.json()).observations;
+}
+
+/** axe-core with the WCAG 2 A/AA rule sets: serious or critical violations only. */
+async function axe(page) {
+  await page.addScriptTag({ path: AXE });
+  const res = await page.evaluate(() =>
+    axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } }));
+  return res.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.length}`);
+}
+
+async function createLink(page, label, scan = false) {
+  await page.getByTestId("share-open").click();
+  await page.getByTestId("share-label").fill(label);
+  await page.getByTestId("share-hours").selectOption("8");
+  await page.getByTestId("share-create").click();
+  await page.getByTestId("share-qr").waitFor();
+  const url = await page.getByTestId("share-url").inputValue();
+  if (scan) {
+    const bad = await axe(page);
+    check(bad.length === 0, `axe: share dialog has no serious/critical violations (${bad.join(", ") || "none"})`);
+  }
+  await page.getByRole("button", { name: "Done" }).click();
+  return url;
+}
+
+async function fileReport(phone, segment) {
+  await phone.getByLabel("Road segment").selectOption(segment);
+  await phone.getByLabel("Passable", { exact: true }).check();
+  await phone.getByRole("button", { name: "Save report" }).click();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const opCtx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const op = await opCtx.newPage();
+  const phoneCtx = await browser.newContext({ ...devices["Pixel 7"] });
+  const phone = await phoneCtx.newPage();
+  const errors = [];
+  op.on("pageerror", (e) => errors.push(`operator: ${e.message}`));
+  phone.on("pageerror", (e) => errors.push(`phone: ${e.message}`));
+  const phoneRequests = [];
+  phone.on("request", (r) => { if (r.url().includes("/api/")) phoneRequests.push({ path: new URL(r.url()).pathname + new URL(r.url()).search, headers: r.headers() }); });
+  try {
+    // 1. Operator opens an operation and creates a link.
+    await op.goto(`${BASE}/?scenario=kupwara-1m#/console`);
+    await op.getByText("Next recommended clearance").waitFor();
+    const sid = await op.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
+    const url = await createLink(op, "Crew 7", true);
+    const u = new URL(url);
+    check(u.search === "" && /^#\/field\?op=[0-9a-f]{16}&k=[0-9a-f]{8}\.[A-Za-z0-9_-]{43}$/.test(u.hash), "link carries the operation and key in the fragment only");
+    check(u.hash.includes(`op=${sid}`), "link is for the operation open in the console");
+
+    // 2. The phone opens the link.
+    await phone.goto(url);
+    await phone.getByTestId("link-banner").waitFor();
+    check(!phone.url().includes("k="), "key removed from the phone's address bar");
+    check((await phone.getByTestId("link-banner").innerText()).includes("Crew 7"), "phone shows which link it was opened from");
+    check(phoneRequests.every((r) => r.path.startsWith("/api/field/")), `phone used only field-link routes (${[...new Set(phoneRequests.map((r) => r.path))].join(", ")})`);
+    check(phoneRequests.every((r) => !r.path.includes("k=") && r.headers["x-snowcare-field-key"]), "key sent in a header, never in a URL");
+    const body = await phone.innerText("body");
+    check(!/\bP-0\d|Critical|Dialysis|obstetric/i.test(body), "no medical requirements on the phone");
+    check((await phone.getByRole("navigation").count()) === 0, "no console navigation in link mode");
+    const badPhone = await axe(phone);
+    check(badPhone.length === 0, `axe: phone link view has no serious/critical violations (${badPhone.join(", ") || "none"})`);
+
+    // 3. A report filed offline is queued, then synced through the link route.
+    await phoneCtx.setOffline(true);
+    await fileReport(phone, "KUP-013");
+    await phone.getByTestId("pending-count").getByText("1 pending").waitFor();
+    check((await serverObservations(sid)).length === 0, "nothing reaches the server while offline");
+    await phoneCtx.setOffline(false);
+    let obs = [];
+    for (let i = 0; i < 40 && obs.length === 0; i++) { await phone.waitForTimeout(250); obs = await serverObservations(sid); }
+    check(obs.length === 1 && obs[0].field_link_id, "report synced once and attributed to the link");
+    await phone.getByText("1 sent").waitFor();
+
+    // 4. The operator sees it, then withdraws the link.
+    await op.reload();
+    await op.getByText("Next recommended clearance").waitFor();
+    await op.getByTestId("share-open").click();
+    const row = op.getByTestId("share-list").locator("li").first();
+    check((await row.innerText()).includes("1 report"), "operator sees the report counted against the link");
+    op.once("dialog", (d) => d.accept());
+    await row.getByRole("button", { name: /Withdraw/ }).click();
+    await row.getByText("Withdrawn").waitFor();
+    await op.getByRole("button", { name: "Done" }).click();
+    const hist = await (await fetch(`${BASE}/api/sessions/${sid}/history`)).json();
+    check(hist.history.map((h) => h.type).join(",").includes("field_link_created,field_link_revoked"), "audit history records creating and withdrawing the link");
+
+    // 5. The phone is told, and a later report stays on the phone.
+    await phone.reload();
+    await phone.getByTestId("link-refused").waitFor();
+    check((await phone.getByTestId("link-refused").innerText()).includes("withdrawn"), "phone says the link was withdrawn");
+    check((await phone.getByTestId("offline-banner").count()) === 0, "a refusal is not reported as being offline");
+    const before = phoneRequests.length;
+    await fileReport(phone, "KUP-012");
+    await phone.getByTestId("pending-count").getByText("1 pending").waitFor();
+    await phone.waitForTimeout(1000);
+    check((await serverObservations(sid)).length === 1, "report after withdrawal is not accepted");
+    check(phoneRequests.slice(before).every((r) => r.path.startsWith("/api/field/")), "the phone did not try another route");
+
+    // 6. A new link for the same operation sends the kept report.
+    const url2 = await createLink(op, "Crew 7b");
+    await phone.goto(url2);
+    await phone.getByTestId("link-banner").waitFor();
+    obs = await serverObservations(sid);
+    for (let i = 0; i < 40 && obs.length < 2; i++) { await phone.waitForTimeout(250); obs = await serverObservations(sid); }
+    check(obs.length === 2, "kept report sent once a valid link is opened");
+    const linkIds = new Set(obs.map((o) => o.field_link_id));
+    check(linkIds.size === 2, "each report attributed to the link it arrived through");
+
+    // 7. Hindi: the refusal is shown in Hindi.
+    await op.getByTestId("share-open").click();
+    op.once("dialog", (d) => d.accept());
+    await op.getByTestId("share-list").locator("li").first().getByRole("button", { name: /Withdraw/ }).click();
+    await op.getByTestId("share-list").locator("li").first().getByText("Withdrawn").waitFor();
+    await phone.evaluate(() => localStorage.setItem("snowcare.lang", "hi"));
+    await phone.reload();
+    await phone.getByTestId("link-refused").waitFor();
+    check(/वापस ले लिया/.test(await phone.getByTestId("link-refused").innerText()), "refusal shown in Hindi");
+    const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    check(!overflow, "no horizontal overflow on the phone in Hindi");
+
+    check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
+    console.log("FIELD LINK FLOW: PASS");
+  } catch (e) {
+    console.error(String(e));
+    await phone.screenshot({ path: "e2e-failure-phone.png" }).catch(() => undefined);
+    await op.screenshot({ path: "e2e-failure.png" }).catch(() => undefined);
+    console.log("FIELD LINK FLOW: FAIL");
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})();

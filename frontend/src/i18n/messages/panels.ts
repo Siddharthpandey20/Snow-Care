@@ -73,6 +73,8 @@ export default section(
     "event.machine_unavailable": "Machine unavailable",
     "event.machine_available": "Machine back in service",
     "event.observation_received": "Field report",
+    "event.field_link_created": "Field link created",
+    "event.field_link_revoked": "Field link withdrawn",
 
     "insp.status": "Status",
     "insp.roadClass": "Road class",
@@ -194,6 +196,8 @@ export default section(
     "event.machine_unavailable": "मशीन अनुपलब्ध",
     "event.machine_available": "मशीन सेवा में वापस",
     "event.observation_received": "फ़ील्ड रिपोर्ट",
+    "event.field_link_created": "फ़ील्ड लिंक बनाया गया",
+    "event.field_link_revoked": "फ़ील्ड लिंक वापस लिया गया",
 
     "insp.status": "स्थिति",
     "insp.roadClass": "सड़क श्रेणी",

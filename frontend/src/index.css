@@ -166,4 +166,7 @@ html[lang="hi"] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0
   .report table { page-break-inside: auto; }
   .report tr { break-inside: avoid; }
   .report h2 { break-after: avoid; }
+  /* Printing the field-link dialog prints the link card only, to hand to a crew on paper. */
+  body:has(.share-dialog) #root > div > *:not(.share-dialog) { display: none !important; }
+  .share-dialog { position: static !important; background: none !important; padding: 0 !important; }
 }

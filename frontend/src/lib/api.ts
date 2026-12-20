@@ -1,5 +1,8 @@
 import { accessToken, signedOutByServer, type AuthConfig } from "./auth";
+import type { FieldLinkInfo } from "./types";
 import type { Comparison, ObservationPayload, Recommendations, ScenarioSummary, SensitivityReport, SessionEdits, WhatIfReport, SessionView, SyncResult } from "./types";
+
+export const FIELD_KEY_HEADER = "x-snowcare-field-key";
 
 // Same-origin by default (CloudFront routes /api to API Gateway; Vite proxies it in dev).
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
@@ -15,12 +18,16 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, fieldKey?: string): Promise<T> {
   let resp: Response;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["content-type"] = "application/json";
-  const token = await accessToken(); // null unless sign-in is configured and the user is signed in
-  if (token) headers.authorization = `Bearer ${token}`;
+  if (fieldKey) {
+    headers[FIELD_KEY_HEADER] = fieldKey; // a field link's key, never a sign-in token
+  } else {
+    const token = await accessToken(); // null unless sign-in is configured and the user is signed in
+    if (token) headers.authorization = `Bearer ${token}`;
+  }
   try {
     resp = await fetch(`${BASE}${path}`, {
       method,
@@ -38,7 +45,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(resp.status, "bad_response", `Unexpected response from the API (HTTP ${resp.status}).`);
   }
   if (!resp.ok) {
-    if (resp.status === 401) signedOutByServer();
+    if (resp.status === 401 && !fieldKey) signedOutByServer();
     const err = (data as { error?: { code?: string; message?: string; details?: Record<string, unknown> } }).error;
     throw new ApiError(resp.status, err?.code ?? "http_error", err?.message ?? `HTTP ${resp.status}`, err?.details ?? {});
   }
@@ -75,4 +82,12 @@ export const api = {
     request<WhatIfReport>("GET", `/api/sessions/${id}/whatif${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`),
   sensitivity: (id: string, machineId?: string) =>
     request<SensitivityReport>("GET", `/api/sessions/${id}/sensitivity${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`),
+  createFieldLink: (id: string, b: { label: string; hours: number }) =>
+    request<{ link: FieldLinkInfo; token: string; session: SessionView }>("POST", `/api/sessions/${id}/field-links`, b),
+  revokeFieldLink: (id: string, linkId: string) =>
+    request<{ link: FieldLinkInfo; session: SessionView }>("POST", `/api/sessions/${id}/field-links/${encodeURIComponent(linkId)}/revoke`),
+  /** The road-only view a field link opens (no medical requirements, decisions or history). */
+  fieldSession: (op: string, key: string) => request<SessionView>("GET", `/api/field/${encodeURIComponent(op)}`, undefined, key),
+  fieldSubmit: (op: string, key: string, observations: ObservationPayload[]) =>
+    request<{ results: SyncResult[]; session: SessionView }>("POST", `/api/field/${encodeURIComponent(op)}/observations`, { observations }, key),
 };

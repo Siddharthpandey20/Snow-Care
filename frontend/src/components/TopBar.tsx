@@ -35,7 +35,7 @@ export function Logo({ sub, onDark = true, size = 28 }: { sub?: ReactNode; onDar
 }
 
 /** The ink product bar shared by the landing page, console and field mode. */
-export default function TopBar({ route, online, busy, pending }: { route: Route; online?: boolean; busy?: boolean; pending?: number }) {
+export default function TopBar({ route, online, busy, pending, minimal }: { route: Route; online?: boolean; busy?: boolean; pending?: number; minimal?: boolean }) {
   const { t, tn } = useI18n();
   const nav: [Route, string][] = [["landing", t("nav.overview")], ["console", t("nav.console")], ["field", t("nav.field")]];
   return (
@@ -44,14 +44,14 @@ export default function TopBar({ route, online, busy, pending }: { route: Route;
         <a href="#/" onClick={(e) => { e.preventDefault(); go("landing"); }} className="flex items-center py-2">
           <Logo sub={<span className="hidden sm:inline">{t("nav.tagline")}</span>} />
         </a>
-        <nav aria-label={t("nav.label")} className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] items-stretch overflow-x-auto border-t border-white/10 sm:order-none sm:mx-0 sm:w-auto sm:border-0">
+        {!minimal && <nav aria-label={t("nav.label")} className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] items-stretch overflow-x-auto border-t border-white/10 sm:order-none sm:mx-0 sm:w-auto sm:border-0">
           {nav.map(([r, label]) => (
             <a key={r} href={r === "landing" ? "#/" : `#/${r}`} aria-current={route === r ? "page" : undefined}
               className={`flex items-center whitespace-nowrap border-b-2 px-3 py-2 text-[13.5px] ${route === r ? "border-white font-semibold text-white" : "border-transparent text-white/70 hover:text-white"}`}>
               {label}
             </a>
           ))}
-        </nav>
+        </nav>}
         <div className="ml-auto flex items-center gap-3 py-2 text-xs">
           {online !== undefined && (
             <span data-testid="net-status" className="flex items-center gap-1.5">

@@ -14,4 +14,4 @@ infra/outputs.json
 !.env.example
 *.log
 .DS_Store
-e2e-failure.png
+e2e-failure*.png

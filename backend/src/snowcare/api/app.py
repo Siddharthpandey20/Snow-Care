@@ -18,6 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from snowcare import scenarios
 from snowcare.api import auth as authmod
 from snowcare.domain import observations as obsmod
+from snowcare.domain import sharing
 from snowcare.domain.network import RoadNetwork
 from snowcare.domain.observations import MAX_BATCH, MAX_CLOCK_SKEW, ObservationIn, SegmentCondition, StoredObservation
 from snowcare.domain.planner import REASON_TEXT, CandidateSet, ClearanceAction, network_quality
@@ -168,6 +169,58 @@ def session_view(
         "resolutions": {k: v.model_dump(mode="json") for k, v in session.resolutions.items()},
         "latest_update": latest,
         "network_quality": network_quality(session.scenario, engine.network, st).model_dump(),
+        "field_links": field_links_view(session, stored),
+        "simulated": True,
+    }
+
+
+def field_links_view(session: Session, stored: list[StoredObservation]) -> list[dict]:
+    now = utcnow()
+    per_link: dict[str, int] = {}
+    for o in stored:
+        if o.field_link_id:
+            per_link[o.field_link_id] = per_link.get(o.field_link_id, 0) + 1
+    return [link.public(now, per_link.get(link.id, 0)) for link in reversed(session.field_links)]
+
+
+def field_view(session: Session, engine: SessionEngine, conditions: dict[str, SegmentCondition],
+               stored: list[StoredObservation], link: sharing.FieldLink) -> dict:
+    """What a field link may see: the road picture only.
+
+    Medical requirements, patient access, decisions, the audit history, other field links and operators' reasons
+    are left out, so a link that is forwarded or photographed reveals nothing about who needs care.
+    """
+    sc = session.scenario.model_dump(mode="json")
+    sc["requirements"] = []
+    conds = {}
+    for k, v in conditions.items():
+        c = v.model_dump(mode="json")
+        if c.get("resolved"):
+            c["resolved"] = {**c["resolved"], "reason": None}
+        conds[k] = c
+    latest = max([session.created_at] + [o.received_at.isoformat(timespec="seconds") for o in stored])
+    return {
+        "id": session.id,
+        "scenario_id": session.scenario_id,
+        "version": session.version,
+        "created_at": session.created_at,
+        "scenario": sc,
+        "segment_status": {k: v.value for k, v in session.state.status.items()},
+        "machines": [{"machine_id": m.machine_id, "node": m.node, "available": m.available,
+                      "action_id": None, "clock_min": m.clock_min, "busy_min": 0, "travel_min": 0, "work_min": 0}
+                     for m in session.state.machines.values()],
+        "access": [],
+        "actions": [],
+        "rejected": {},
+        "metrics": None,
+        "history": [],
+        "conditions": conds,
+        "observation_overview": {**obsmod.overview(conditions), "total": len(stored)},
+        "resolutions": {},
+        "latest_update": latest,
+        "field_links": [],
+        "field_link": {"id": link.id, "label": link.label,
+                       "expires_at": link.expires_at.isoformat(timespec="seconds")},
         "simulated": True,
     }
 
@@ -276,11 +329,15 @@ def create_app() -> FastAPI:
     # Added after the auth middleware so that it wraps it: refusals still carry CORS headers, and preflight
     # requests are answered before any sign-in check.
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS"],
-                       allow_headers=["content-type", "authorization"])
+                       allow_headers=["content-type", "authorization", sharing.HEADER])
 
     @app.exception_handler(SessionError)
     async def _session_error(_req: Request, exc: SessionError):
         return error_body(exc.code, exc.message, exc.status, **exc.details)
+
+    @app.exception_handler(sharing.LinkRefused)
+    async def _link_refused(_req: Request, exc: sharing.LinkRefused):
+        return error_body(exc.code, exc.message, exc.status)
 
     @app.exception_handler(scenarios.ScenarioNotFound)
     async def _scenario_missing(_req: Request, exc: scenarios.ScenarioNotFound):
@@ -438,10 +495,8 @@ def create_app() -> FastAPI:
         return {"comparison": Comparison.model_validate_json(raw).model_dump(mode="json")}
 
     # ---------------------------------------------------------------- field observations
-    @app.post("/api/sessions/{session_id}/observations")
-    def submit_observations(session_id: str, body: ObservationBatch):
-        """Idempotent batch upload from a device's offline queue. Each record is accepted independently."""
-        s, eng = load(session_id)
+    def ingest(s: Session, body: ObservationBatch, link_id: str | None = None) -> list[dict]:
+        """Accept each record of a batch independently. Idempotent: the device's UUID is the key."""
         now = utcnow()
         segments = {seg.id for seg in s.scenario.segments}
         results = []
@@ -461,14 +516,59 @@ def create_app() -> FastAPI:
                 results.append({"id": obs.id, "status": "rejected", "code": "future_timestamp",
                                 "message": "observed_at is in the future; check the device clock"})
                 continue
-            stored = StoredObservation(**obs.model_dump(), session_id=s.id, received_at=now)
+            stored = StoredObservation(**obs.model_dump(), session_id=s.id, received_at=now, field_link_id=link_id)
             outcome = store().put_observation(stored)
             if outcome in (CREATED, DUPLICATE):
                 results.append({"id": obs.id, "status": outcome})
             else:
                 results.append({"id": obs.id, "status": "rejected", "code": "id_conflict",
                                 "message": "an observation with this id but different content already exists"})
+        return results
+
+    @app.post("/api/sessions/{session_id}/observations")
+    def submit_observations(session_id: str, body: ObservationBatch):
+        """Idempotent batch upload from a device's offline queue. Each record is accepted independently."""
+        s, eng = load(session_id)
+        results = ingest(s, body)
         return {"results": results, "session": full_view(s, eng)}
+
+    # ---------------------------------------------------------------- field links (operator side)
+    @app.post("/api/sessions/{session_id}/field-links", status_code=201)
+    def create_field_link(session_id: str, body: sharing.LinkRequest):
+        s, eng, (link, token) = _mutate(session_id, lambda e: e.create_field_link(body.label, body.hours, utcnow()))
+        return {"link": link.public(utcnow()), "token": token, "session": full_view(s, eng)}
+
+    @app.post("/api/sessions/{session_id}/field-links/{link_id}/revoke")
+    def revoke_field_link(session_id: str, link_id: str):
+        s, eng, link = _mutate(session_id, lambda e: e.revoke_field_link(link_id, utcnow()))
+        return {"link": link.public(utcnow()), "session": full_view(s, eng)}
+
+    # ---------------------------------------------------------------- field links (crew side)
+    # Public routes: the field key, not a sign-in token, is the credential. Every refusal is 401 with the same
+    # shape whether the operation exists or not, so the routes cannot be used to discover operations.
+    def field_load(session_id: str, request: Request) -> tuple[Session, SessionEngine, sharing.FieldLink]:
+        key = request.headers.get(sharing.HEADER)
+        if not key:
+            sharing.verify([], key, utcnow())
+        try:
+            s, eng = load(session_id)
+        except NotFoundError:
+            raise sharing.LinkRefused("field_link_invalid",
+                                      "This field link is not valid. Ask the control room for a new one.") from None
+        return s, eng, sharing.verify(s.field_links, key, utcnow())
+
+    @app.get("/api/field/{session_id}")
+    def field_get(session_id: str, request: Request):
+        s, eng, link = field_load(session_id, request)
+        stored, conds = context(s)
+        return field_view(s, eng, conds, stored, link)
+
+    @app.post("/api/field/{session_id}/observations")
+    def field_submit(session_id: str, body: ObservationBatch, request: Request):
+        s, eng, link = field_load(session_id, request)
+        results = ingest(s, body, link.id)
+        stored, conds = context(s)
+        return {"results": results, "session": field_view(s, eng, conds, stored, link)}
 
     @app.get("/api/sessions/{session_id}/observations")
     def list_observations(session_id: str, limit: int = Query(default=500, ge=1, le=MAX_OBSERVATIONS)):

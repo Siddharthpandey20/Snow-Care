@@ -24,6 +24,9 @@ from dataclasses import dataclass, field
 
 ROLES = ("operator", "field")
 OBSERVATION_PATH = re.compile(r"^/api/sessions/[^/]+/observations$")
+# Field-link routes: authorised by an operation-scoped field key checked in the handler (snowcare.domain.sharing),
+# not by sign-in, so a crew member without an account can report roads for that one operation.
+FIELD_LINK_PATH = re.compile(r"^/api/field/[^/]+(/observations)?$")
 READ_METHODS = {"GET", "HEAD"}
 
 
@@ -97,6 +100,8 @@ def allowed_roles(method: str, path: str) -> frozenset[str] | None:
     """Roles that may make this request; ``None`` means public."""
     method = method.upper()
     if method == "OPTIONS" or path == "/health" or not path.startswith("/api/"):
+        return None
+    if FIELD_LINK_PATH.match(path):
         return None
     if path == "/api/me":
         return frozenset()  # any verified caller, whatever their role

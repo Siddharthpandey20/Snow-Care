@@ -23,6 +23,7 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | `domain/observations.py` | Field observations: validation, freshness, per-segment confidence, conflict and contradiction detection. Pure functions; evidence never changes the plan by itself. |
 | `domain/sensitivity.py` | Deterministic sensitivity analysis over 11 fixed input configurations. |
 | `domain/whatif.py` | Shift what-if: forces one first clearance, replays the rest of the shift with the SnowCare policy, and diffs every requirement's outcome against the recommended choice. |
+| `domain/sharing.py` | Field links: operation-scoped, expiring, revocable keys for crews without accounts. Only a SHA-256 hash of each key is stored, inside the operation. |
 | `api/auth.py` | Optional sign-in: reads the caller and their `operator`/`field` role from claims API Gateway has verified, and decides which requests each role may make. Enforced only with `AUTH_MODE=cognito`. |
 | `domain/exact.py` | Exhaustive branch-and-bound over one machine's clearance orders under the planner's model and objective; measures the heuristics' optimality gap (`scripts/optimality_gap.py` → `docs/OPTIMALITY.md`). Never used for live recommendations. |
 | `stress.py` | Stress scenarios D–H, run through the real API (`docs/STRESS.md` is generated from it). |
@@ -73,6 +74,8 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 
 **Offline-first field reporting.** A dependency-free service worker (generated at build time with an exact precache list) serves the app shell, the bundled scenario and its GeoJSON. Navigation is network-first with a cached fallback; API writes are network-only. Reports are queued in IndexedDB and synced in batches of up to 50 with capped exponential backoff; per-record refusals stay visible as failed, never deleted. The last session snapshot is cached so the map and plan stay readable offline (decisions are disabled offline). `frontend/e2e/offline-flow.cjs` tests the whole path offline → reload → online → sync → retry → review → resolve → approve.
 
+**Field links.** "Share with field crew" creates an operation-scoped key and shows it once as a link and a QR code drawn in the browser. The phone reads the key from the URL fragment, removes it from the address bar and keeps it on the device; it then reaches only `/api/field/<operation>`, with the key in a header. A withdrawn or expired key keeps reports pending on the phone instead of sending them another way. Details, threat model and limits: [`AUTH.md`](AUTH.md#field-links-share-with-a-field-crew). `frontend/e2e/field-link.cjs` tests create → scan → offline report → sync → withdraw → refusal → new link → re-send, in English and Hindi.
+
 **Uncertainty is shown, not hidden.** Each candidate lists the confidence of the inputs on its paths by category (observed fresh/aging, stale, unobserved scenario assumption, operator-resolved, conflicting). Sensitivity re-ranks under 11 fixed configurations (each of snow depth, capacity, travel speed and setup time at ±25 %, plus all-pessimistic and all-optimistic) and reports how often the top candidate stays first and which input moves the ranking most. Labels are rule-based (robust / sensitive / insufficient data), not calibrated probabilities.
 
 **No AI in the decision path.** Bedrock or any LLM would add nothing verifiable to a safety-relevant ranking. All explanation text is a template filled from computed numbers.
@@ -97,6 +100,10 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 | POST | `/api/sessions/{sid}/simulate` | Comparison from the session's starting conditions |
 | GET | `/api/sessions/{sid}/comparison` | Stored comparison |
 | GET | `/api/sessions/{sid}/history` | Audit events and actions |
+| POST | `/api/sessions/{sid}/field-links` | Operator: create a field link (crew code, 1–72 h); the key is returned once |
+| POST | `/api/sessions/{sid}/field-links/{id}/revoke` | Operator: withdraw a field link |
+| GET | `/api/field/{sid}` | With `x-snowcare-field-key`: the road-only view (no medical requirements, decisions or history) |
+| POST | `/api/field/{sid}/observations` | With `x-snowcare-field-key`: field reports, attributed to the link |
 | POST | `/api/sessions/{sid}/observations` | Batch of ≤ 50 field reports; per-record `created` / `duplicate` / `id_conflict` / refusal |
 | GET | `/api/sessions/{sid}/observations` | Stored reports |
 | POST | `/api/sessions/{sid}/segments/{seg}/resolve` | Operator sets condition (open / blocked / unknown) with reason and cited reports |
