@@ -109,6 +109,10 @@ async function post(path, body) {
     await phone.getByRole("button", { name: "Save report" }).click();
     await phone.getByTestId("pending-count").getByText("1 pending").waitFor({ timeout: 40000 });
     check(true, "a report saved while the server does not answer is kept on the phone");
+    await phone.getByTestId("receipt").getByText(/did not answer the last try/).waitFor({ timeout: 45000 });
+    check(await phone.getByTestId("receipt").getAttribute("data-state") === "waiting"
+      && /retrying/.test(await phone.getByTestId("receipt-steps").innerText()),
+      "after a try with no answer, the report says so and that it is retried automatically (not 'in a moment')");
     await phone.unroute(`**/api/field/${sid}**`);
     await phone.getByTestId("offline-retry").click();
     await phone.getByTestId("offline-banner").waitFor({ state: "detached", timeout: 15000 });

@@ -85,8 +85,11 @@ async function serverObservations(sid) {
     // 3b. A report saved on the wrong road by mistake can be deleted before it is ever sent.
     await page.getByLabel("Road segment").selectOption("KUP-014");
     await page.getByLabel("Blocked", { exact: true }).check();
-    await page.getByRole("button", { name: "Save report" }).click();
+    // A double tap (gloves, a slow phone) files one report, not two.
+    await page.getByRole("button", { name: "Save report" }).dblclick();
     await page.getByTestId("pending-count").getByText("2 pending").waitFor();
+    await page.waitForTimeout(800);
+    check((await page.getByTestId("pending-count").innerText()) === "2 pending", "a double tap on Save files the report once");
     const wrongRow = page.getByTestId("local-report").filter({ hasText: "KUP-014" });
     await wrongRow.getByTestId("discard").click();
     check(await wrongRow.getByTestId("discard-confirm").getByText(/control room will never see it/).isVisible(), "deleting an unsent report asks first and says what it means");
@@ -205,6 +208,20 @@ async function serverObservations(sid) {
       after = await serverObservations(sid);
     }
     check(after.length === before + 1 && after.some((o) => o.id === orphanId), "explicit re-send stores it once in the current operation");
+
+    // 12. A report saved while an upload is still running is sent right after it, not left waiting.
+    await page.route("**/observations", async (r) => { await new Promise((x) => setTimeout(x, 2500)); await r.continue(); });
+    const pendingNow = async () => (await page.getByTestId("pending-count").innerText()).trim();
+    await page.getByLabel("Road segment").selectOption("KUP-016");
+    await page.getByLabel("Blocked", { exact: true }).check();
+    await page.getByRole("button", { name: "Save report" }).click();
+    await page.waitForTimeout(500); // the first upload is now in flight
+    await page.getByLabel("Road segment").selectOption("KUP-018");
+    await page.getByLabel("Blocked", { exact: true }).check();
+    await page.getByRole("button", { name: "Save report" }).click();
+    for (let i = 0; i < 60 && (await pendingNow()) !== "0 pending"; i++) await page.waitForTimeout(250);
+    check((await pendingNow()) === "0 pending", "a report saved during an upload is sent as soon as that upload ends");
+    await page.unroute("**/observations");
 
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("OFFLINE FLOW: PASS");

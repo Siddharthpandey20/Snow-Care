@@ -40,6 +40,8 @@ export function useFieldQueue(sessionId: string | null, online: boolean, onSessi
   const failures = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const running = useRef(false);
+  /** A send asked for while one is running (a report saved mid-upload): run once more when it ends. */
+  const again = useRef(false);
   const updateRef = useRef(onSessionUpdate);
   updateRef.current = onSessionUpdate;
   const refusedRef = useRef(onLinkRefused);
@@ -55,7 +57,8 @@ export function useFieldQueue(sessionId: string | null, online: boolean, onSessi
   }, [store, reload]);
 
   const sync = useCallback(async () => {
-    if (running.current) return;
+    if (running.current) { again.current = true; return; }
+    again.current = false;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     running.current = true;
     setSyncing(true);
@@ -92,8 +95,11 @@ export function useFieldQueue(sessionId: string | null, online: boolean, onSessi
       running.current = false;
       setSyncing(false);
       await reload();
+      if (again.current) void syncRef.current();
     }
   }, [store, reload]);
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
 
   // Retry when the connection returns or the operation changes.
   useEffect(() => {

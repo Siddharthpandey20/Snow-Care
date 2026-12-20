@@ -31,6 +31,8 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     await page.goto(`${BASE}/?scenario=kupwara-2m`);
     await page.getByText("Next recommended clearance").waitFor();
     const sid = await page.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
+    check(/^Field reports\s*0$/.test((await page.getByTestId("ops-received").innerText()).trim()),
+      "with no field reports, the board shows no report age (the operation's own last change is not a report)");
 
     // 0. Each cut-off patient says why, and what would reconnect them, in plain words.
     const start = await get(`/api/sessions/${sid}`);

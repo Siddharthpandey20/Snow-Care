@@ -127,8 +127,12 @@ async function fileReport(phone, segment) {
     await phone.getByTestId("pending-count").getByText("1 pending").waitFor();
     check((await serverObservations(sid)).length === 0, "nothing reaches the server while offline");
     check(await phone.getByTestId("report-state").first().getAttribute("data-state") === "on_phone"
-      && /saved on this phone/i.test(await phone.getByTestId("report-summary").innerText()),
+      && /saved on this phone/i.test(await phone.getByTestId("receipt-title").innerText()),
       "offline report is shown as saved on this phone, to be sent when there is signal");
+    check(await phone.getByTestId("receipt").getAttribute("data-state") === "on_phone"
+      && /Saved on this phone/.test(await phone.getByTestId("receipt-title").innerText())
+      && await phone.getByTestId("receipt-steps").locator("li[data-mark=done]").count() === 1,
+      "after saving, the form gives way to one large status: saved on this phone, not yet sent");
     await phoneCtx.setOffline(false);
     let obs = [];
     for (let i = 0; i < 40 && obs.length === 0; i++) { await phone.waitForTimeout(250); obs = await serverObservations(sid); }
@@ -136,8 +140,19 @@ async function fileReport(phone, segment) {
     await phone.getByText("1 sent").waitFor();
     // KUP-013 is blocked in the scenario, so "passable" contradicts the plan: received, and an operator must decide.
     await phone.locator("[data-testid=report-state][data-state=review]").first().waitFor();
-    check(/reached the control room/.test(await phone.getByTestId("report-summary").innerText()),
-      "synced report is shown as received, with the control room still to decide");
+    await phone.locator("[data-testid=receipt][data-state=review]").waitFor();
+    check(/Received · control room will decide/.test(await phone.getByTestId("receipt-title").innerText())
+      && await phone.getByTestId("report-summary").count() === 0,
+      "synced report is shown as received, with the control room still to decide (once, not twice)");
+    check(await phone.getByTestId("receipt-steps").locator("li[data-mark=done]").count() === 3,
+      "the same status follows the report to the control room without the worker doing anything");
+    {
+      const bad = await axe(phone);
+      check(bad.length === 0, `axe: report status on the phone has no serious/critical violations (${bad.join(", ") || "none"})`);
+    }
+    await phone.getByTestId("report-another").click();
+    check(await phone.getByLabel("Road segment").inputValue() === "" && await phone.getByTestId("receipt").count() === 0,
+      "'Report another road' brings back an empty form");
 
     // 4. The operator sees it, then withdraws the link.
     await op.reload();

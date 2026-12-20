@@ -18,6 +18,8 @@ const DEPTHS: DepthRange[] = ["0-15", "15-30", "30-60", "60-100", "100+"];
 interface Props {
   scenario: Scenario;
   segmentId: string | null;
+  /** Changes on every road pick (map, list), even of the same road again. */
+  pick?: number;
   online: boolean;
   reporter: string;
   records: LocalObservation[];
@@ -73,6 +75,69 @@ const COND_STYLE: Record<string, [string, string | undefined]> = {
   unknown: ["#6D28D9", "1 3"],
 };
 
+type StepMark = "done" | "now" | "todo" | "fail";
+
+/**
+ * What the phone shows right after a report is saved: one large status that follows the report from
+ * "saved on this phone" to "the control room has it" (or why not), then a clear choice of what to do next.
+ * Sending and receipt are one event here: the phone counts a report as sent only when the server confirms it.
+ */
+function Receipt({ r, state, road, retrying, onAnother, onAgain }: {
+  r: LocalObservation; state: ReportState; road: string; retrying: boolean; onAnother: () => void; onAgain: () => void;
+}) {
+  const { t, tk } = useI18n();
+  const head = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    head.current?.scrollIntoView({ block: "center" });
+    head.current?.focus({ preventScroll: true });
+  }, []);
+  const arrived = state === "received" || state === "review" || state === "decided";
+  const steps: [string, StepMark, string?][] = [
+    [t("rcpt.s1"), "done"],
+    [t("rcpt.s2"),
+      arrived || state === "not_accepted" ? "done" : state === "link_refused" ? "fail" : state === "on_phone" ? "todo" : "now",
+      state === "on_phone" ? t("rcpt.waitSignal") : state === "waiting" ? (retrying ? t("rcpt.retrying") : t("rcpt.next")) : state === "sending" ? t("rs.sending")
+        : state === "link_refused" ? t("rcpt.notSent") : undefined],
+    [t("rcpt.s3"), arrived ? "done" : state === "not_accepted" ? "fail" : "todo", state === "not_accepted" ? t("rcpt.refused") : undefined],
+  ];
+  const tone = STATE_TONE[state];
+  const help = state === "not_accepted"
+    ? `${r.failure_code ? tk(`error.${r.failure_code}`, r.last_error ?? "") : (r.last_error ?? "")} ${t("rs.not_acceptedHelp")}`.trim()
+    : state === "received" ? t("rcpt.receivedHelp")
+      : state === "decided" ? t("rcpt.decidedHelp")
+        : state === "waiting" && retrying ? t("rs.waitingRetryHelp")
+          : t(`rs.${state}Help` as Key);
+  const icon = arrived ? "✓" : tone === "critical" ? "!" : "…";
+  const iconCls = arrived ? "bg-ok text-white" : tone === "critical" ? "bg-critical text-white" : "bg-warn-soft text-warn border-2 border-warn-line";
+  return (
+    <div className="p-4" data-testid="receipt" data-state={state}>
+      <div role="status" aria-live="polite" className="flex items-start gap-3">
+        <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[22px] font-bold ${iconCls}`}>{icon}</span>
+        <div className="min-w-0">
+          <h3 ref={head} tabIndex={-1} className="text-[19px] font-semibold leading-snug outline-none" data-testid="receipt-title">{t(`rs.${state}`)}</h3>
+          <p className="mt-0.5 text-[14px] text-ink">
+            <span className="seg font-medium">{r.segment_id}</span> {road} · <strong>{tk(`cond.${r.condition}`, r.condition)}</strong>
+            {r.hazards?.length ? ` · ${r.hazards.map((h) => t(`hazard.${h}`)).join(", ")}` : ""}
+          </p>
+        </div>
+      </div>
+      <ol className="mt-4 grid grid-cols-3 gap-1.5" aria-label={t("field.fromDevice")} data-testid="receipt-steps">
+        {steps.map(([label, mark, sub], i) => (
+          <li key={i} data-mark={mark} className={`border-t-4 pt-1.5 text-[13px] leading-tight ${mark === "done" ? "border-ok text-ink" : mark === "now" ? "border-warn-line text-ink" : mark === "fail" ? "border-critical text-critical" : "border-line text-muted"}`}>
+            <span className="font-semibold">{mark === "done" ? "✓ " : mark === "fail" ? "✕ " : ""}{label}</span>
+            {sub && <span className="block text-xs">{sub}</span>}
+          </li>
+        ))}
+      </ol>
+      {help && <p className={`mt-3 text-[14px] leading-relaxed ${tone === "critical" ? "text-critical" : "text-muted"}`}>{help}</p>}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <button type="button" onClick={onAnother} className="btn btn-dark min-h-12 flex-1 text-[15px]" data-testid="report-another">{t("rcpt.another")}</button>
+        <button type="button" onClick={onAgain} className="btn btn-secondary min-h-12 text-[15px]">{t("rcpt.again")}</button>
+      </div>
+    </div>
+  );
+}
+
 export default function FieldReport(p: Props) {
   const { t, tk, tn } = useI18n();
   const page = p.variant === "page";
@@ -84,6 +149,12 @@ export default function FieldReport(p: Props) {
   const [hazards, setHazards] = useState<Hazard[]>([]);
   const [asking, setAsking] = useState<string | null>(null);
   const [discarded, setDiscarded] = useState(false);
+  /** On the phone, the report just saved replaces the form until the worker chooses what to do next. */
+  const [receipt, setReceipt] = useState<string | null>(null);
+  /** A double tap on Save must not file the same observation twice (each save gets a new id). */
+  const saving = useRef(false);
+  // Released only once the cleared form is on screen, so a late second tap cannot reuse the old answers.
+  useEffect(() => { if (condition === "") saving.current = false; }, [condition]);
   const [, tick] = useState(0);
   const ref = useRef<HTMLElement>(null);
   const choices = useMemo(() => roadChoices(p.scenario), [p.scenario]);
@@ -111,8 +182,8 @@ export default function FieldReport(p: Props) {
   }, [page]);
 
   useEffect(() => {
-    if (p.segmentId) setSegment(p.segmentId);
-  }, [p.segmentId]);
+    if (p.segmentId) { setSegment(p.segmentId); setReceipt(null); }
+  }, [p.segmentId, p.pick]);
   useEffect(() => {
     const id = setInterval(() => tick((x) => x + 1), 30_000); // keep ages current
     return () => clearInterval(id);
@@ -120,8 +191,16 @@ export default function FieldReport(p: Props) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!segment || !condition) return;
-    await p.onSave({ segment_id: segment, condition, snow_depth_range: depth || null, machine_passable: machine, note: note || null, hazards });
+    if (!segment || !condition || saving.current) return;
+    saving.current = true;
+    let saved: unknown;
+    try {
+      saved = await p.onSave({ segment_id: segment, condition, snow_depth_range: depth || null, machine_passable: machine, note: note || null, hazards });
+    } catch (err) {
+      saving.current = false;
+      throw err;
+    }
+    if (page && saved && typeof saved === "object" && "id" in saved) setReceipt(String((saved as { id: string }).id));
     setCondition("");
     setDepth("");
     setMachine("unknown");
@@ -142,6 +221,9 @@ export default function FieldReport(p: Props) {
   const orphaned = retargetable(p.records, p.sessionId, new Set(p.scenario.segments.map((s) => s.id)));
   const segName = (id: string) => p.scenario.segments.find((s) => s.id === id)?.name ?? "";
   const big = page ? "min-h-11 text-[15px]" : "";
+  // The last send got no answer although the phone is online: say so, instead of "in a moment".
+  const retrying = !!p.lastSync?.networkError && p.online && !p.syncing;
+  const shownReceipt = receipt ? p.records.find((r) => r.id === receipt) ?? null : null;
 
   return (
     <section ref={ref} aria-labelledby="field-h" className="panel scroll-mt-2">
@@ -151,19 +233,27 @@ export default function FieldReport(p: Props) {
       </div>
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-subtle px-4 py-2 text-xs ${page ? `border-l-4 ${p.online ? "border-l-ok" : "border-l-warn-line"} text-[13px]` : ""}`}>
         <span data-testid="connection" className={`tag ${p.online ? "tag-ok" : "tag-warn"}`}>{p.online ? t("common.online") : t("common.offline")}</span>
-        <span data-testid="pending-count">{tn("app.pendingCount", p.counts.pending)}</span>
-        {p.counts.failed > 0 && <span className="text-critical">{t("field.refusedCount", { n: p.counts.failed })}</span>}
-        <span className="text-muted">{t("field.sentCount", { n: p.counts.synced })}</span>
+        {/* Counts only once this phone has reports: "0 pending 0 sent" on a first visit is noise. */}
+        {p.records.length > 0 && <>
+          <span data-testid="pending-count">{tn("app.pendingCount", p.counts.pending)}</span>
+          {p.counts.failed > 0 && <span className="text-critical">{t("field.refusedCount", { n: p.counts.failed })}</span>}
+          <span className="text-muted">{t("field.sentCount", { n: p.counts.synced })}</span>
+        </>}
         <span className="ml-auto text-muted" title={t("field.reporterTitle")}>{t("field.reporter")} <span className="seg">{p.reporter || "…"}</span></span>
       </div>
 
-      {p.records.length > 0 && (
+      {p.records.length > 0 && !(shownReceipt && p.records.length === 1) && (
         <p role="status" data-testid="report-summary" data-tone={summary[1]}
           className={`note mx-4 mt-3 text-[14px] ${summary[1] === "critical" ? "note-critical" : summary[1] === "warn" ? "note-warn" : summary[1] === "ok" ? "note-ok" : "note-info"}`}>
           {summary[0]}
         </p>
       )}
 
+      {shownReceipt ? (
+        <Receipt r={shownReceipt} state={reportState(shownReceipt, rctx)} road={segName(shownReceipt.segment_id)} retrying={retrying}
+          onAnother={() => { setReceipt(null); setSegment(""); ref.current?.scrollIntoView({ block: "start" }); }}
+          onAgain={() => { setSegment(shownReceipt.segment_id); setReceipt(null); }} />
+      ) : (
       <form onSubmit={submit} className="space-y-3 p-4 text-[13px]">
         <label className="field-label">
           <Step n={1} on={page} />{t("common.segment")}
@@ -244,11 +334,15 @@ export default function FieldReport(p: Props) {
             <p className="w-full text-[13px] text-muted" data-testid="save-hint">{!segment ? t("field.needRoad") : t("field.needCondition")}</p>
           )}
           <button disabled={!segment || !condition} className={`btn btn-dark ${page ? "min-h-12 flex-1 text-[15px]" : ""}`}>{t("field.save")}</button>
-          <button type="button" onClick={p.onSync} disabled={!p.online || p.syncing || p.counts.pending === 0} className={`btn btn-secondary ${page ? "min-h-12" : ""}`}>
-            {p.syncing ? t("field.sending") : t("field.sendNow")}
-          </button>
+          {/* Offered only when it can do something: online with reports waiting (sending is automatic anyway). */}
+          {p.online && !p.linkRefused && (p.counts.pending > 0 || p.syncing) && (
+            <button type="button" onClick={p.onSync} disabled={p.syncing} className={`btn btn-secondary ${page ? "min-h-12" : ""}`}>
+              {p.syncing ? t("field.sending") : t("field.sendNow")}
+            </button>
+          )}
         </div>
       </form>
+      )}
 
       {orphaned.length > 0 && (
         <div role="alert" className="note note-critical mx-4 mb-3">
@@ -274,7 +368,8 @@ export default function FieldReport(p: Props) {
                   const st = reportState(r, rctx);
                   const help = st === "not_accepted"
                     ? `${r.failure_code ? tk(`error.${r.failure_code}`, r.last_error ?? "") : (r.last_error ?? "")} ${t("rs.not_acceptedHelp")}`.trim()
-                    : st === "on_phone" || st === "waiting" || st === "link_refused" || st === "review" ? t(`rs.${st}Help`) : null;
+                    : st === "waiting" && retrying ? t("rs.waitingRetryHelp")
+                      : st === "on_phone" || st === "waiting" || st === "link_refused" || st === "review" ? t(`rs.${st}Help`) : null;
                   return (
                     <>
                       <span data-testid="report-state" data-state={st} className={`tag ml-auto tag-${STATE_TONE[st]}`}>{t(`rs.${st}`)}</span>
@@ -331,7 +426,7 @@ export function RoadsToCheck({ session, onPick, assigned = [], part = "both" }: 
     <li key={id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
       <div className="min-w-0 flex-1">
         <div><span className="seg font-medium">{id}</span> <span className="text-muted">{label(id)}</span></div>
-        <div className="text-xs text-muted">{why}{age != null ? ` · ${ageMinutesText(age)}` : ""}</div>
+        {(why || age != null) && <div className="text-xs text-muted">{[why, age != null ? ageMinutesText(age) : ""].filter(Boolean).join(" · ")}</div>}
       </div>
       <button className="btn btn-secondary btn-sm min-h-10" onClick={() => onPick(id)} aria-label={t("check.reportAria", { id })}>{t("check.report")}</button>
     </li>
@@ -348,7 +443,15 @@ export function RoadsToCheck({ session, onPick, assigned = [], part = "both" }: 
       {part !== "assigned" && <section aria-labelledby="check-h" className="panel">
         <div className="panel-head"><h2 id="check-h" className="h-section">{mine.length ? t("check.titleOther") : t("check.title")}</h2></div>
         {rows.length === 0 ? <p className="p-4 text-[13px] text-muted">{t("check.none")}</p> : (
-          <ul className="divide-y divide-line">{shown.map((r) => row(r.id, t(`check.${r.reason}`), r.age))}</ul>
+          // Rows come sorted by reason: say each reason once, as a heading over its roads, not on every row.
+          <div data-testid="check-groups">
+            {[...new Set(shown.map((r) => r.reason))].map((reason) => (
+              <div key={reason}>
+                <h3 className="border-t border-line bg-subtle px-4 py-1.5 text-xs font-semibold text-ink">{t(`check.${reason}`)}</h3>
+                <ul className="divide-y divide-line">{shown.filter((r) => r.reason === reason).map((r) => row(r.id, "", r.age))}</ul>
+              </div>
+            ))}
+          </div>
         )}
         {rows.length > CHECK_LIMIT && (
           <button className="link block px-4 py-2 text-[13px]" onClick={() => setAll((x) => !x)} aria-expanded={all}>

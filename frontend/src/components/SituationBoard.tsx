@@ -32,6 +32,10 @@ export default function SituationBoard({ session, recs, pending, offline, onGo }
   const avail = session.machines.filter((m) => m.available);
   const idle = avail.filter((m) => !m.action_id).length;
   const ov = session.observation_overview;
+  // The age shown beside the count is the newest field report's, not the operation's last change of any kind:
+  // "0 · just now" read as a report that never came.
+  const newestReport = Object.values(session.conditions ?? {}).map((c) => c.latest?.observed_at).filter((x): x is string => !!x)
+    .reduce<string | null>((a, b) => (a == null || Date.parse(b) > Date.parse(a) ? b : a), null);
   const items = attentionItems(i18n, session, recs, pending);
   const [all, setAll] = useState(false);
   const [summary, setSummary] = useState(false);
@@ -103,7 +107,7 @@ export default function SituationBoard({ session, recs, pending, offline, onGo }
         <Fig label={t("strip.blocked")} value={count("blocked", "in_progress")} tone={count("blocked", "in_progress") ? "text-critical" : undefined} />
         <Fig label={t("sit.slowUnknown")} value={`${count("restricted")} / ${count("unknown")}`} />
         <Fig label={t("strip.machines")} value={`${avail.length}/${session.machines.length} · ${t("strip.idle", { n: idle })}`} tone={avail.length ? undefined : "text-critical"} />
-        <Fig label={t("strip.fieldReports")} value={`${ov?.total ?? 0}${session.latest_update ? ` · ${ageText(session.latest_update)}` : ""}`} testid="ops-received" />
+        <Fig label={t("strip.fieldReports")} value={`${ov?.total ?? 0}${newestReport ? ` · ${t("strip.newest", { age: ageText(newestReport) })}` : ""}`} testid="ops-received" />
         </dl>
         {offline && <p className="text-[11px] text-warn">{t("strip.lastSynced")}</p>}
       </div>

@@ -129,6 +129,9 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
   const [loadingLive, setLoadingLive] = useState(false); // a saved copy is shown while the live operation loads
   const [fieldOpen, setFieldOpen] = useState(false);
   const [fieldSegment, setFieldSegment] = useState<string | null>(null);
+  // Counts picks, so choosing the same road again still brings the form back after a saved report.
+  const [fieldPick, setFieldPick] = useState(0);
+  const pickField = (id: string | null) => { setFieldSegment(id); setFieldPick((n) => n + 1); };
   const [remoteVersion, setRemoteVersion] = useState<number | null>(null); // a newer version seen on the server
   const [remoteChanges, setRemoteChanges] = useState<{ list: VersionChange[]; more: number }>({ list: [], more: 0 });
   const [fieldMap, setFieldMap] = useState(false);
@@ -488,13 +491,13 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
       bottleneck: [c.segment_id, ...b.remaining_clearances],
     });
   const openField = (segmentId: string | null) => {
-    setFieldSegment(segmentId);
+    pickField(segmentId);
     if (mode === "field") return;
     setFieldOpen(true);
   };
   const onMapSelect = (s: Selection) => {
     setSelection(s);
-    if ((fieldOpen || mode === "field") && s?.type === "segment") setFieldSegment(s.id);
+    if ((fieldOpen || mode === "field") && s?.type === "segment") pickField(s.id);
   };
 
   const rec = recs?.recommendation ?? null;
@@ -608,11 +611,11 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
                   <MapView session={session} recommendation={null} selection={selection} onSelect={onMapSelect} compact />
                 </div>
               )}
-              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} part="assigned" onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
-              <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
+              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} part="assigned" onPick={(id) => { pickField(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
+              <FieldReport scenario={session.scenario} segmentId={fieldSegment} pick={fieldPick} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
                 sessionId={session.id} onResend={queue.resend} onDiscard={queue.discard} variant="page" linkRefused={!!linkRefused} conditions={session.conditions} />
-              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} part="other" onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
+              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} part="other" onPick={(id) => { pickField(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
               {linkOp ? (
                 <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                   <span>{t("field.consoleHint")}</span>
@@ -736,7 +739,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
           </div>
           <aside aria-label={t("app.decisionPanel")} className="rail order-3 flex min-w-0 flex-col border-line bg-surface lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:border-l">
             {fieldOpen && (
-              <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
+              <FieldReport scenario={session.scenario} segmentId={fieldSegment} pick={fieldPick} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
                 onClose={() => setFieldOpen(false)} sessionId={session.id} onResend={queue.resend} onDiscard={queue.discard} conditions={session.conditions} />
             )}
