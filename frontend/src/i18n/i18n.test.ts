@@ -43,6 +43,17 @@ describe("i18n catalogue", () => {
     }
   });
 
+  it("follows the Hindi glossary (docs/HINDI_GLOSSARY.md)", () => {
+    // Each pair: a variant that must not appear, and the glossary term to use instead.
+    const avoid: [RegExp, string][] = [
+      [/सफाई/, "सफ़ाई"], [/फील्ड/, "फ़ील्ड"], [/शिफ्ट|शिफ़्ट/, "पाली"], [/सिफारिश/, "सिफ़ारिश"], [/डेडलाइन/, "समय-सीमा"],
+      [/सेगमेंट/, "खंड"], [/क्लीयरेंस/, "सफ़ाई"], [/सिमुलेटेड|सिम्युलेशन/, "सिम्युलेटेड / सिमुलेशन"], [/सुझाई गई/, "अनुशंसित"],
+      [/जरूरत/, "ज़रूरत"], [/संचालक/, "ऑपरेटर"],
+    ];
+    const bad = keys.flatMap((k) => avoid.filter(([re]) => re.test(hi[k])).map(([, use]) => `${k}: use ${use}`));
+    expect(bad).toEqual([]);
+  });
+
   it("interpolates and pluralises", () => {
     expect(translate("en", "rec.approve", { seg: "KUP-004" })).toBe("Approve KUP-004");
     expect(translate("hi", "rec.approve", { seg: "KUP-004" })).toBe("KUP-004 स्वीकृत करें");

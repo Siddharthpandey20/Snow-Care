@@ -208,7 +208,7 @@ export default section(
     "reason.TIE_BROKEN": "समान लाभ; सड़क श्रेणी, फिर समय से क्रम तय",
     "reason.ROAD_CLASS_ORDER": "सड़क श्रेणी के क्रम में",
     "reason.UNREACHABLE": "उपलब्ध मशीन वहाँ नहीं पहुँच सकती",
-    "reason.EXCEEDS_SHIFT": "मशीन की पाली (शिफ़्ट) में पूरा नहीं हो सकता",
+    "reason.EXCEEDS_SHIFT": "मशीन की पाली में पूरा नहीं हो सकता",
     "reason.REJECTED": "इस निर्णय पर ऑपरेटर ने अस्वीकार किया",
     "reason.INSUFFICIENT_DATA": "अपर्याप्त इनपुट डेटा",
     "reason.MACHINE_UNAVAILABLE": "मशीन उपलब्ध नहीं",
