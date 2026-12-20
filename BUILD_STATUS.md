@@ -1,33 +1,30 @@
 # Build status
 
-Updated 2026-12-20 (IST). Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft).
+Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). Nothing has been deployed.
 
-## Done and verified
+## Completed improvements
 
-| Area | Status | Evidence |
-|---|---|---|
-| MVP planner, approval loop, baseline comparison, AWS SAM stack | Done | 116 backend tests, moto tests for DynamoDB/S3/Step Functions |
-| P0 data gate | Outcome 2: no reliable road data reachable (PMGSY, OSM, NIC MapServer, State GIS, Survey of India) | `docs/DATA.md` |
-| P0 provenance | Per-segment geometry status and per-attribute sources (verified / reconstructed / synthetic / operator), shown in UI | Inspect card, Assumptions → Provenance |
-| P0 reported length | `budnamal-reported-length` scenario (21 km, Kupwara Times) | Mixed result, README table |
-| P1 offline PWA | Manifest, service worker, cached shell + scenario + GeoJSON, IndexedDB queue, UUID idempotency, backoff, failed-record visibility | `frontend/e2e/offline-flow.cjs`: 21 checks PASS |
-| P1 conflicts | Append-only reports, freshness, conflict/contradiction review gate (409 `review_required`), operator resolution with reason | `test_observations.py`, e2e |
-| P2 uncertainty | Input confidence by category, 11-configuration sensitivity, robust / sensitive / insufficient-data labels, unknown never routed | `test_sensitivity_explain.py` |
-| P3 explainability | Reason codes, top-3 with why-not, route + bottleneck highlight | UI, tests |
-| P4 dashboard | Overview separates simulated scenario state from real-time field reports; no live indicator | UI |
-| Stress D–G | Breakdown, conflicting reports, stale info, no feasible benefit | `docs/STRESS.md` (generated, `--check` in tests) |
+- **Planner (counterexample-tested):** credit for clearances that open machine access to a patient route; restoration plans avoid operator-rejected roads; multi-step plans defer to a free machine that restores the same patient sooner; unreachable candidates name the clearances needed first.
+- **Shift what-if:** `GET /api/sessions/{sid}/whatif` and "Compare choices" in the UI; per-patient gains, losses and lateness; flags when another first move beats the greedy choice over the shift.
+- **Network checks:** components, isolated places, possible duplicates, unservable and unknown-dependent requirements, in the API and the Assumptions tab.
+- **Operator safety:** two-step confirmation for approve and complete; field reports orphaned by a new operation are kept and can be re-sent explicitly.
+- **Performance:** union-find reachability and lazy routes; 900-node grid simulation ~2 s, what-if ~4 s, identical outputs.
+- **Accessibility and mobile:** contrast, labels, headings and focus fixed (axe-core run ad hoc: 0 violations desktop and mobile); field report usable on phones.
+- **AWS:** removed CloudFront custom error responses that turned API 404s into 200 HTML; managed security headers; 14-day Lambda log retention; DynamoDB point-in-time recovery; deploy script refuses stuck stack states; smoke test covers 404s, observation idempotency, sensitivity and what-if.
+- **Stress H:** operator rejection added to `docs/STRESS.md`.
 
-## Checks
+## Current test status
 
-`pytest` 116 passed · `ruff` clean · `build_scenarios.py --check` · `stress_report.py --check` · `tsc` clean · `vitest` 14 passed · `vite build` OK · offline e2e PASS.
+`pytest` 133 passed · `ruff` clean · `cfn-lint` clean · `build_scenarios.py --check` · `stress_report.py --check` · `tsc` clean · `vitest` 16 passed · `vite build` OK · `e2e/offline-flow.cjs` 25 checks PASS · `e2e/operator-flow.cjs` 17 checks PASS · `scripts/smoke.py` PASS against the local API.
 
-## Owner actions (not done by the agent)
+## Remaining blockers
 
-1. `scripts/deploy.sh` with your AWS credentials (no deploy was performed), then `python3 scripts/smoke.py https://<cloudfront>`.
-2. Add the CloudFront URL and video link to README and `docs/SUBMISSION.md`.
-3. Record the video (`docs/DEMO.md`) and submit before 20 Dec 2026, midnight IST.
+- No verified road geometry was reachable from the build environment (see `docs/DATA.md`); all geometry is reconstructed or synthetic and labelled so.
+- The AWS deployment has not been exercised: it needs the owner's credentials.
+
+## Actions requiring the owner
+
+1. `scripts/deploy.sh` with your AWS credentials, then `python3 scripts/smoke.py https://<cloudfront-domain>`.
+2. Put the CloudFront URL and video link in `README.md` and `docs/SUBMISSION.md`.
+3. Record the video from `docs/DEMO.md` and submit before 20 Dec 2026, midnight IST.
 4. Review and merge PR #1 yourself.
-
-## Known limits
-
-Geometry not surveyed; medical data synthetic; greedy planner; confidence labels are rules, not probabilities.

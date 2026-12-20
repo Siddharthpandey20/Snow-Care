@@ -55,7 +55,7 @@ Every segment carries a `geometry_status` and an `attribute_sources` map, and th
 
 ### What the reported length changes (simulated)
 
-`budnamal-reported-length`, baseline vs SnowCare: restored access 5 vs 7, still unreachable 2 vs 0, time-critical on-time access 2 vs 3, but restored before deadline 4 vs 3 (the baseline is better there). The verdict is **mixed**. In an ad-hoc check (not bundled) with one machine and the 21 km road, SnowCare could not restore the Budnamal requirement (P-01) within a 12 h or 24 h shift. The model is only as good as these assumptions.
+`budnamal-reported-length`, baseline vs SnowCare: the two plans clear roads in a different order but reach the same outcome: 5 requirements restored (4 before deadline), 2 still unreachable, time-critical on-time access 2 vs 2. At 21 km the Budnamal route (KUP-004, KUP-011, KUP-012) needs about 1,025 min of serial clearing by the estimate, against an 8 h (480 min) deadline for P-01, and neither plan opens it within the 24 h horizon. With the schematic 4.3 km road, SnowCare restores P-01 on time in `kupwara-1m`. The length of a single road changes the answer completely. The model is only as good as these assumptions.
 
 ## Using verified data later
 

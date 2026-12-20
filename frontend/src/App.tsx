@@ -301,13 +301,13 @@ export default function App() {
         <div className="flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
           <div className="leading-tight">
-            <div className="font-bold tracking-tight">SnowCare</div>
+            <h1 className="font-bold tracking-tight">SnowCare</h1>
             <div className="text-[11px] text-slate-400">District Operations</div>
           </div>
         </div>
         <label className="flex items-center gap-2 text-xs text-slate-400">
           <span className="hidden sm:inline">Scenario</span>
-          <select value={scenarioId} onChange={(e) => setScenarioId(e.target.value)} disabled={busy || offline}
+          <select aria-label="Scenario" value={scenarioId} onChange={(e) => setScenarioId(e.target.value)} disabled={busy || offline}
             className="max-w-[20rem] rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-100">
             {scenarios.length === 0 && <option value={scenarioId}>{scenarioId}</option>}
             {scenarios.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}

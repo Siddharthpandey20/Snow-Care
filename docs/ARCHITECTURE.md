@@ -22,13 +22,23 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | `domain/session.py` | Human-approval state machine: approve, override, reject and complete, with a version check and audit events. Also operator condition resolution and machine breakdown/return. |
 | `domain/observations.py` | Field observations: validation, freshness, per-segment confidence, conflict and contradiction detection. Pure functions; evidence never changes the plan by itself. |
 | `domain/sensitivity.py` | Deterministic sensitivity analysis over 11 fixed input configurations. |
-| `stress.py` | Stress scenarios D–G, run through the real API (`docs/STRESS.md` is generated from it). |
+| `domain/whatif.py` | Shift what-if: forces one first clearance, replays the rest of the shift with the SnowCare policy, and diffs every requirement's outcome against the recommended choice. |
+| `stress.py` | Stress scenarios D–H, run through the real API (`docs/STRESS.md` is generated from it). |
 
 ## Key decisions
 
 **One greedy algorithm, written out explicitly.** OR-Tools was considered and not used. The brief asks for a transparent next-best-action planner, and an explicit greedy loop keeps every recommendation explainable from computed values. The planner never claims optimality.
 
 **Restoration plans fix greedy myopia without double counting.** When a village needs two clearances in series, a one-step greedy planner gives both zero benefit. Instead, each unserved patient gets a cheapest restoration route (minimising this machine's work time). The first reachable step of that route earns credit, with the time to open the *whole* route as the denominator. Outcome metrics still count a patient only when a full route to the assigned facility exists.
+
+Three further rules came out of counterexample tests (`backend/tests/test_planner_counterexamples.py`):
+- *Machine access.* If the machine cannot reach any blocked segment on a patient's route, the plan is prefixed with the cheapest clearances that open the machine's way there. Without this, a road whose only value is letting the machine through scored zero and was never chosen. Infeasible candidates name these prerequisites.
+- *Operator rejections hold.* Restoration plans never route through a rejected segment.
+- *Peer deference.* A multi-step plan does not claim a patient whom another free machine can restore sooner with a single clearance; otherwise two machines chase the same patient.
+
+**The what-if is honest about greediness.** The ranking is one step deep. `GET /api/sessions/{sid}/whatif` replays the rest of the shift for up to four first moves (the recommendation plus the top alternatives) on a copy of the session, carrying over in-progress work. It reports, per requirement, gains and losses of access and changes in lateness. If another first move does better over the shift (weighted access, then time-critical on-time, then restored count), the response says so and the UI shows it. It is a comparison of a few options, not a search for the optimum.
+
+**Performance.** Reachability ("is there any route?") uses union-find over the passable set instead of shortest paths. Route objects from single-source Dijkstra are built lazily on access, and segment effective length is cached on the frozen model. On a 900-node synthetic grid a full shift simulation takes about 2 s and a what-if about 4 s; outputs are unchanged by these optimisations (tested).
 
 **Each machine plans when it becomes free.** The event loop always advances the earliest event. That is either a completion, or a free machine with the smallest clock deciding. Machines waiting for reachable work wake when any completion opens the network. In-progress segments are excluded from other machines' candidates. Benefit evaluation treats them as "being served", so no patient is credited twice.
 
@@ -41,7 +51,7 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 
 **Step Functions is used only for the comparison.** The comparison is a genuine fan-out: two independent replays of identical input, then a join. That maps directly to a Parallel state, and the execution graph shows reviewers that both policies got the same input. The interactive approve → complete → recompute loop takes milliseconds and needs a synchronous answer for the operator. Routing it through Step Functions would add latency and cost without benefit, so it stays in the API Lambda and is persisted transactionally in DynamoDB.
 
-**Same-origin API through CloudFront.** `/api/*` and `/health` are CloudFront behaviours pointing at the HTTP API, with caching disabled. The SPA therefore needs no build-time API URL and no CORS, and the demo has a single URL.
+**Same-origin API through CloudFront.** `/api/*` and `/health` are CloudFront behaviours pointing at the HTTP API, with caching disabled. The SPA therefore needs no build-time API URL and no CORS, and the demo has a single URL. The distribution has no custom error responses: those apply to every behaviour and would turn an API 404 into a 200 HTML page. The app is a single page with query-string state, so it needs no SPA fallback. AWS managed security headers are added to responses.
 
 **Deploys need only the AWS CLI.** `scripts/build_lambda.sh` installs `manylinux2014_x86_64` / CPython 3.12 wheels with `pip --platform`. `aws cloudformation package/deploy` then handles the SAM transform. The owner needs no Docker or SAM CLI, and a deploy from macOS or Windows still produces a Linux-compatible package. The package was verified to import and serve requests under CPython 3.12.
 
@@ -63,7 +73,7 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | POST | `/api/scenarios/{id}/simulate` | Compare policies on the base scenario |
 | GET | `/api/scenarios/{id}/comparison` | Last stored base-scenario comparison |
 | POST | `/api/scenarios/{id}/sessions` | Start a session (optional `SessionEdits`) → 201 |
-| GET | `/api/sessions/{sid}` | Session snapshot |
+| GET | `/api/sessions/{sid}` | Session snapshot, including the network quality report |
 | GET | `/api/sessions/{sid}/recommendations?machine_id=&limit=` | Ranked candidates, infeasible reasons, `state_version` |
 | POST | `/api/sessions/{sid}/approve` | `{machine_id, segment_id, state_version}` |
 | POST | `/api/sessions/{sid}/override` | Adds `reason` (≥ 5 chars) |
@@ -77,6 +87,7 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 | POST | `/api/sessions/{sid}/segments/{seg}/resolve` | Operator sets condition (open / blocked / unknown) with reason and cited reports |
 | POST | `/api/sessions/{sid}/machines/{mid}/availability` | Breakdown or return to service (aborts in-progress work, no partial credit) |
 | GET | `/api/sessions/{sid}/sensitivity?machine_id=&spread=` | Sensitivity report |
+| GET | `/api/sessions/{sid}/whatif?machine_id=&segments=` | Shift what-if for up to 4 first moves (default: recommendation + top 3) |
 
 Errors are always `{"error": {"code", "message", "details"}}` with status 404, 409, 422 or 502.
 

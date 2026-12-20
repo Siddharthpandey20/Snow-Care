@@ -8,8 +8,8 @@ export default function AssumptionsView({ session }: { session: SessionView }) {
   return (
     <div className="grid gap-4 text-sm lg:grid-cols-2">
       <section className="space-y-2">
-        <h3 className="font-semibold text-slate-200">Clearance-time model (engineering estimate)</h3>
-        <pre className="overflow-x-auto rounded-md bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-300">{`V        = L × W × D            [m³]   length × clearance width × snow depth
+        <h2 className="font-semibold text-slate-200">Clearance-time model (engineering estimate)</h2>
+        <pre tabIndex={0} aria-label="Clearance-time formulas" className="overflow-x-auto rounded-md bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-300">{`V        = L × W × D            [m³]   length × clearance width × snow depth
 T_clear  = V ÷ C × 60           [min]  C = effective machine capacity (m³/h)
 T_travel = route ÷ speed × 60   [min]  over currently passable roads only
 T_total  = T_travel + T_setup + T_clear`}</pre>
@@ -28,7 +28,7 @@ T_total  = T_travel + T_setup + T_clear`}</pre>
             ))}
           </tbody>
         </table>
-        <h3 className="pt-2 font-semibold text-slate-200">Ranking (deterministic greedy, not globally optimal)</h3>
+        <h2 className="pt-2 font-semibold text-slate-200">Ranking (deterministic greedy, not globally optimal)</h2>
         <ul className="list-disc space-y-1 pl-5 text-xs text-slate-300">
           <li>Only segments the machine can reach over passable roads, finishing within its shift, are candidates. Machines never share a segment.</li>
           <li>A patient counts only when a complete passable route to the <b>assigned</b> facility exists; patients already served or being served are never counted again.</li>
@@ -44,7 +44,7 @@ T_total  = T_travel + T_setup + T_clear`}</pre>
         </ul>
       </section>
       <section className="space-y-2">
-        <h3 className="font-semibold text-slate-200">Network checks</h3>
+        <h2 className="font-semibold text-slate-200">Network checks</h2>
         {session.network_quality ? (
           <div className="text-xs" data-testid="network-checks">
             <p className="text-slate-300">
@@ -62,7 +62,7 @@ T_total  = T_travel + T_setup + T_clear`}</pre>
         ) : (
           <p className="text-xs text-slate-500">Not available offline.</p>
         )}
-        <h3 className="font-semibold text-slate-200">Road provenance by segment</h3>
+        <h2 className="font-semibold text-slate-200">Road provenance by segment</h2>
         <table className="w-full text-xs" data-testid="provenance-table">
           <thead className="text-left text-slate-500"><tr><th className="py-1">Kind</th><th>Geometry</th><th>Road class</th><th>Width</th><th>Snow depth</th><th>Status</th></tr></thead>
           <tbody>
@@ -83,13 +83,13 @@ T_total  = T_travel + T_setup + T_clear`}</pre>
           published sources, drawn by hand. <b>Synthetic</b>: a scenario assumption. <b>Operator-entered</b>: set during this operation. Open a road on the
           map to see the source of each value.
         </p>
-        <h3 className="pt-2 font-semibold text-slate-200">Field-report freshness</h3>
+        <h2 className="pt-2 font-semibold text-slate-200">Field-report freshness</h2>
         <p className="text-xs text-slate-300">
           Fresh up to {p.observation_fresh_min} min · aging up to {p.observation_stale_min} min · stale after that (wall-clock age). Stale reports lower
           confidence and never count as the current condition. Reports never change the plan on their own; an operator sets the condition.
           Confidence categories are explicit rules, not probabilities.
         </p>
-        <h3 className="pt-2 font-semibold text-slate-200">Data provenance</h3>
+        <h2 className="pt-2 font-semibold text-slate-200">Data provenance</h2>
         <dl className="space-y-1.5 text-xs">
           <div><dt className="text-slate-500">Road data</dt><dd className="text-slate-300">{prov.road_data_source}</dd></div>
           <div><dt className="text-slate-500">Geometry status</dt><dd className="font-semibold uppercase text-amber-300">{prov.geometry_status}</dd></div>
@@ -99,7 +99,7 @@ T_total  = T_travel + T_setup + T_clear`}</pre>
         </dl>
         {sc.meta.historical_anchor && <p className="rounded-md border border-slate-700 bg-slate-900 p-3 text-xs text-slate-300">{sc.meta.historical_anchor}</p>}
         <p className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-100">{prov.disclaimer}</p>
-        <h3 className="pt-2 font-semibold text-slate-200">What SnowCare is not</h3>
+        <h2 className="pt-2 font-semibold text-slate-200">What SnowCare is not</h2>
         <p className="text-xs text-slate-400">
           Not a replacement for JKSDMA or district control rooms, not clinical triage, not ambulance dispatch, not an autonomous controller,
           not patient tracking and not a source of live data. Every recommendation needs explicit human approval.

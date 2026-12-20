@@ -94,7 +94,7 @@ async function serverObservations(sid) {
     check((await serverObservations(sid)).length === startCount + 1, "still exactly one observation after retries");
 
     // 7. The report contradicts the plan: flagged for review on the map.
-    const flag = page.getByRole("button", { name: "Segment KUP-013, field reports need review" });
+    const flag = page.getByRole("button", { name: "013 ! segment KUP-013, field reports need review" });
     await flag.waitFor();
     check(true, "map flags KUP-013 for operator review");
     await flag.click();

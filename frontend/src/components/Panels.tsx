@@ -384,7 +384,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
   return (
     <div className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-y-auto rounded-lg border border-slate-700 bg-slate-950/95 p-3 shadow-xl" role="dialog" aria-label={title}>
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold">{title}</h3>
+        <h2 className="text-sm font-semibold">{title}</h2>
         <button onClick={onClose} aria-label="Close" className="rounded px-1.5 text-slate-400 hover:bg-slate-800">✕</button>
       </div>
       {body}

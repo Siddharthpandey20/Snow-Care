@@ -51,10 +51,19 @@ function nodeMarker(kind: string, unmet: number, label: string, selected: boolea
     el.innerHTML = `<span class="flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-slate-900 px-1 text-[10px] font-bold ${fill} ${ring}">${unmet > 0 ? unmet : ""}</span>`;
   }
   el.title = label;
+  // The accessible name starts with the visible text (count, then place name) so speech input matches what is seen.
+  if (kind !== "facility_access" && kind !== "depot" && unmet > 0) {
+    el.setAttribute("aria-label", `${unmet} ${hideLabel ? "" : label}`.trim() + `, ${unmet} unmet medical need${unmet === 1 ? "" : "s"}`);
+  } else if (kind === "facility_access") {
+    el.setAttribute("aria-label", `+ ${label}, medical facility`);
+  } else if (kind === "depot") {
+    el.setAttribute("aria-label", `D ${label}, machine depot`);
+  }
   if (!hideLabel) {
     const tag = document.createElement("span");
     tag.className = "sc-label";
     tag.textContent = label;
+    el.appendChild(document.createTextNode(" ")); // keeps "1 Valley village T" as words for assistive tech
     el.appendChild(tag);
   }
   return el;
@@ -203,7 +212,6 @@ export default function MapView({ session, recommendation, selection, onSelect }
       const mid = s.geometry[Math.floor(s.geometry.length / 2)];
       const el = document.createElement("button");
       el.type = "button";
-      el.setAttribute("aria-label", `Segment ${s.id}`);
       const rec = s.id === recId;
       const tone =
         rec ? "bg-yellow-300 text-slate-950 border-yellow-100" :
@@ -213,8 +221,10 @@ export default function MapView({ session, recommendation, selection, onSelect }
         st === "unknown" ? "bg-slate-950/90 text-slate-100 border-slate-300 border-dotted" :
         "bg-slate-950/90 text-cyan-300 border-cyan-500/50";
       el.className = `rounded border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
-      el.textContent = s.id.replace("KUP-", "") + (flagged ? " !" : st === "unknown" ? " ?" : "");
-      if (flagged) el.setAttribute("aria-label", `Segment ${s.id}, field reports need review`);
+      const visible = s.id.replace("KUP-", "") + (flagged ? " !" : st === "unknown" ? " ?" : "");
+      el.textContent = visible;
+      // Name contains the visible tag text, then what it means.
+      el.setAttribute("aria-label", `${visible} segment ${s.id}` + (flagged ? ", field reports need review" : st === "unknown" ? ", condition unknown" : `, ${st.replace("_", " ")}`));
       add(el, mid as [number, number], { type: "segment", id: s.id });
     }
     const nodes = new Map(scenario.nodes.map((n) => [n.id, n]));

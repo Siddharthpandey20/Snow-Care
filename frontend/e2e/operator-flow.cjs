@@ -1,0 +1,148 @@
+/* End-to-end operator workflows (Playwright, real browser, real API).
+ *
+ * Prerequisites as for offline-flow.cjs: the API on :8000 and `npx vite preview --port 4173`.
+ *
+ *   node e2e/operator-flow.cjs [http://localhost:4173]
+ *
+ * Covers, on the two-machine scenario: override with a reason, reject with a reason, the
+ * shift what-if, machine breakdown aborting live work and return to service, confirmed
+ * completion, the map inspector, scenario edits starting a new operation, the baseline
+ * comparison, the network checks and the audit history. Every state change is checked
+ * against the API, not only the screen.
+ */
+const { chromium } = require("playwright");
+
+const BASE = process.argv[2] || "http://localhost:4173";
+const API = process.env.API_BASE || BASE;
+let step = 0;
+function check(cond, msg) {
+  step += 1;
+  if (!cond) throw new Error(`check ${step} failed: ${msg}`);
+  console.log(`  ok ${step} - ${msg}`);
+}
+const get = async (path) => (await fetch(`${API}${path}`)).json();
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await page.goto(`${BASE}/?scenario=kupwara-2m`);
+    await page.getByText("Next recommended clearance").waitFor();
+    const sid = await page.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
+
+    // 1. Override the recommendation with a reason.
+    let recs = await get(`/api/sessions/${sid}/recommendations`);
+    const top = recs.recommendation.segment_id;
+    await page.getByRole("button", { name: "Override…" }).click();
+    const alt = await page.locator("select").filter({ has: page.locator("option") }).last().inputValue();
+    await page.getByPlaceholder(/District engineer/).fill("District engineer requests the eastern road first");
+    await page.getByRole("button", { name: "Confirm override" }).click();
+    await page.getByText(/^Override recorded/).waitFor();
+    let s = await get(`/api/sessions/${sid}`);
+    const ov = s.actions.find((a) => a.override_reason);
+    check(ov && ov.segment_id === alt && ov.recommended_candidate_id.endsWith(top), `override assigns ${alt} and records that ${top} was recommended`);
+
+    // 2. Reject the next recommendation (other machine) with a reason; it leaves the top spot.
+    recs = await get(`/api/sessions/${sid}/recommendations`);
+    const rejected = recs.recommendation.segment_id;
+    await page.getByRole("button", { name: "Reject…" }).click();
+    await page.getByPlaceholder(/Avalanche risk/).fill("Avalanche risk, awaiting survey");
+    await page.getByRole("button", { name: "Confirm rejection" }).click();
+    await page.getByText(/^Rejected /).waitFor();
+    recs = await get(`/api/sessions/${sid}/recommendations`);
+    check(recs.recommendation === null || recs.recommendation.segment_id !== rejected, `rejected ${rejected} is no longer recommended`);
+    check(recs.infeasible.some((i) => i.segment_id === rejected && i.code === "REJECTED"), "rejection is shown as the reason it is excluded");
+
+    // 3. What-if over the shift for the current decision.
+    if (recs.recommendation) {
+      await page.getByRole("button", { name: "Compare choices" }).click();
+      await page.getByTestId("whatif").waitFor();
+      check(await page.getByTestId("whatif").getByText("recommended").count() >= 1, "what-if lists the recommendation alongside alternatives");
+    }
+
+    // 4. Breakdown of the machine doing the override aborts its work; return to service.
+    s = await get(`/api/sessions/${sid}`);
+    const busyMachine = s.actions.find((a) => a.status === "in_progress").machine_id;
+    const card = page.locator("li").filter({ hasText: busyMachine }).filter({ has: page.getByRole("button", { name: "Report breakdown…" }) }).first();
+    await card.getByRole("button", { name: "Report breakdown…" }).click();
+    const form = page.locator("form").filter({ has: page.getByPlaceholder(/hydraulic failure/) });
+    check(/will be aborted/.test(await form.innerText()), "breakdown form warns that the running job will be aborted");
+    await form.getByPlaceholder(/hydraulic failure/).fill("Hydraulic failure");
+    await form.getByRole("button", { name: "Confirm" }).click();
+    await page.getByText(new RegExp(`^${busyMachine} marked unavailable`)).waitFor();
+    s = await get(`/api/sessions/${sid}`);
+    check(s.segment_status[alt] === "blocked", `${alt} returns to blocked when ${busyMachine} breaks down (no partial credit)`);
+    check(s.machines.find((m) => m.machine_id === busyMachine).available === false, `${busyMachine} is unavailable`);
+    const back = page.locator("li").filter({ hasText: busyMachine }).filter({ has: page.getByRole("button", { name: "Return to service…" }) }).first();
+    await back.getByRole("button", { name: "Return to service…" }).click();
+    const form2 = page.locator("form").filter({ has: page.getByPlaceholder(/repaired/) });
+    await form2.getByPlaceholder(/repaired/).fill("Repaired, crew back");
+    await form2.getByRole("button", { name: "Confirm" }).click();
+    await page.getByText(new RegExp(`^${busyMachine} is back in service`)).waitFor();
+    s = await get(`/api/sessions/${sid}`);
+    check(s.machines.find((m) => m.machine_id === busyMachine).available === true, `${busyMachine} is back in service`);
+
+    // 5. Approve (with confirmation) and complete (with confirmation).
+    const approveBtn = page.getByRole("button", { name: /^Approve KUP-/ });
+    await approveBtn.waitFor();
+    const seg = (await approveBtn.innerText()).replace("Approve ", "");
+    await approveBtn.click();
+    await page.getByRole("button", { name: "Cancel" }).first().click();
+    s = await get(`/api/sessions/${sid}`);
+    check(!s.actions.some((a) => a.segment_id === seg && a.status === "in_progress"), "cancelling the confirmation records nothing");
+    await approveBtn.click();
+    await page.getByRole("button", { name: "Confirm approval" }).click();
+    await page.getByText(`Approved ${seg}`).waitFor();
+    await page.getByRole("button", { name: "Mark complete" }).first().click();
+    await page.getByRole("button", { name: /^Confirm: crew reports KUP-/ }).first().click();
+    await page.getByText(/^Road cleared\./).waitFor();
+    s = await get(`/api/sessions/${sid}`);
+    check(s.actions.filter((a) => a.status === "completed").length === 1, "one clearance completed after confirmation");
+
+    // 6. Map inspector shows provenance for a road and the needs of a village.
+    await page.getByRole("button", { name: /segment KUP-011/ }).first().click();
+    const insp = page.getByRole("dialog", { name: /KUP-011/ });
+    await insp.waitFor();
+    check(/reconstructed/i.test(await insp.innerText()), "KUP-011 inspector shows its reconstructed provenance");
+    await page.getByRole("button", { name: /Budnamal/ }).first().click();
+    check(/P-01/.test(await page.getByRole("dialog").first().innerText()), "village inspector lists its medical requirement");
+
+    // 7. History shows the reasons.
+    await page.getByRole("tab", { name: /Clearance history/ }).click();
+    const hist = await page.locator("main").innerText();
+    check(hist.includes("District engineer requests the eastern road first") && hist.includes("Avalanche risk, awaiting survey") && hist.includes("Hydraulic failure"),
+      "audit history shows override, rejection and breakdown reasons");
+
+    // 8. Baseline comparison and network checks.
+    await page.getByRole("tab", { name: "Baseline comparison" }).click();
+    await page.getByRole("button", { name: /^Run|^Re-run/ }).first().click();
+    await page.getByText(/simulated scenario|same medical-access outcome/).first().waitFor({ timeout: 20000 });
+    check(true, "baseline comparison runs and reports a verdict");
+    await page.getByRole("tab", { name: "Assumptions & data" }).click();
+    check(/No structural problems found/.test(await page.getByTestId("network-checks").innerText()), "network checks pass for the bundled network");
+
+    // 9. Scenario edit starts a new operation with the change applied.
+    await page.getByRole("button", { name: "Edit scenario…" }).click();
+    await page.getByRole("dialog", { name: "Scenario setup" }).waitFor();
+    await page.getByLabel("KUP-004 blocked").uncheck();
+    await page.getByRole("button", { name: "Start session" }).click();
+    await page.getByText("Next recommended clearance").waitFor();
+    await page.waitForFunction((old) => JSON.parse(localStorage.getItem("snowcare.session")).id !== old, sid);
+    const sid2 = await page.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
+    const s2 = await get(`/api/sessions/${sid2}`);
+    check(s2.segment_status["KUP-004"] === "open" && s2.scenario.segments.find((x) => x.id === "KUP-004").attribute_sources.status === "operator",
+      "edited operation opens KUP-004 and marks the change as operator-set");
+
+    check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
+    console.log("OPERATOR FLOW: PASS");
+  } catch (e) {
+    console.error(String(e));
+    await page.screenshot({ path: "e2e-failure.png" }).catch(() => undefined);
+    console.log("OPERATOR FLOW: FAIL");
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})();

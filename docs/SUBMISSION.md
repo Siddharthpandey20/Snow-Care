@@ -23,9 +23,12 @@ A comparison replays a conventional road-class baseline and the SnowCare planner
 - A NetworkX road graph. Machines must reach a segment over passable roads and finish within their shift.
 - A transparent clearance model: V = L×W×D, T = V/C, plus travel and setup, all with units and all configurable.
 - A deterministic greedy planner. It scores each candidate by urgency-weighted, deadline-aware access restored per operating hour. It credits a patient only when a complete route to their assigned facility opens, never counts a patient twice, and uses cheapest-restoration-route lookahead for villages that need several clearances.
+- Counterexample-driven planner rules: it credits roads that only open the machine's way to a patient route, never plans through a road the operator rejected, and does not send two machines after the same patient.
+- A shift what-if: for the recommendation and its top alternatives, replay the rest of the shift and show per patient who gains or loses access or becomes late. If a different first move does better over the shift, SnowCare says so.
+- Network checks: disconnected parts, isolated places, possible duplicate segments and patients with no possible route are reported before anyone trusts a plan.
 - Uncertainty: per-input provenance and confidence, and a deterministic sensitivity analysis over 11 fixed configurations.
-- Stress scenarios: machine breakdown, conflicting reports, stale information and no feasible medical benefit (`docs/STRESS.md`).
-- Testing: 116 backend tests (domain, API, observations, sensitivity, stress, DynamoDB/S3/Step Functions via moto, data ingest), 14 frontend tests, a full offline-to-online browser test, and a smoke test.
+- Stress scenarios: machine breakdown, conflicting reports, stale information, no feasible medical benefit and operator rejection (`docs/STRESS.md`).
+- Testing: 133 backend tests (domain, counterexamples, what-if, network scale, API, observations, sensitivity, stress, DynamoDB/S3/Step Functions via moto, data ingest), 16 frontend tests, two browser tests (offline-to-online field reporting and all operator workflows) and a deploy smoke test.
 
 ## AWS
 
@@ -33,10 +36,11 @@ CloudFront + S3 serve the web app and proxy `/api`. API Gateway HTTP API + Lambd
 
 ## Honesty and limits
 
-- Road geometry is reconstructed or synthetic, never verified: PMGSY GeoSadak, OSM, the NIC road MapServer, the J&K State GIS portal and Survey of India were all unreachable from the build environment. Each segment shows its provenance per attribute. The schematic Budnamal road is about 4.3 km against a reported 21 km; a separate scenario uses the reported length. An ingest tool is included for verified extracts.
+- Road geometry is reconstructed or synthetic, never verified: PMGSY GeoSadak, OSM, the NIC road MapServer, the J&K State GIS portal and Survey of India were all unreachable from the build environment. Each segment shows its provenance per attribute. The schematic Budnamal road is about 4.3 km against a reported 21 km; a separate scenario uses the reported length, and there the Budnamal patient cannot be reached in time by either strategy. An ingest tool is included for verified extracts.
 - Medical data is synthetic.
 - Clearance times are estimates.
-- The planner is greedy, not optimal.
+- The planner is greedy, not optimal; the what-if compares a few first moves, not all plans.
+- No authentication in the demo deployment.
 - Road class is a proxy for conventional priority, not any agency's real process.
 
 SnowCare does not replace JKSDMA or district control rooms, triage patients, dispatch ambulances or act autonomously.

@@ -138,8 +138,12 @@ export default function RecommendationPanel(p: Props) {
           </div>
 
           <p className="mt-2 text-xs text-slate-400">
-            From <b className="text-slate-300">{nodeName(rec.start_node)}</b> via {rec.route_segment_ids.length ? rec.route_segment_ids.join(" → ") : "no travel"} to{" "}
-            <b className="text-slate-300">{nodeName(rec.approach_node)}</b> ({km(rec.estimate.travel_distance_m)} on passable roads)
+            {rec.route_segment_ids.length ? (
+              <>From <b className="text-slate-300">{nodeName(rec.start_node)}</b> via {rec.route_segment_ids.join(" → ")} to{" "}
+              <b className="text-slate-300">{nodeName(rec.approach_node)}</b> ({km(rec.estimate.travel_distance_m)} on passable roads)</>
+            ) : (
+              <>Machine is already at <b className="text-slate-300">{nodeName(rec.approach_node)}</b>, the end of this segment: no travel needed.</>
+            )}
           </p>
 
           <dl className="mt-3 grid grid-cols-4 gap-2 text-center">

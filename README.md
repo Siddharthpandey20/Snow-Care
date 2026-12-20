@@ -40,7 +40,9 @@ A control room needs answers to six questions:
 - **Works offline in the field.** Installable PWA. A field worker picks a segment and reports blocked / partial / passable / unknown, a depth range and whether a machine can pass. No photo, GPS or account needed. Reports queue on the device and sync idempotently when signal returns; failures stay visible.
 - **Treats reports as evidence, not commands.** Each segment shows fresh, aging or stale reports and a confidence. Conflicting or contradicting reports flag the segment and block approval of any plan that depends on it until an operator sets the condition with a reason. Unknown stays unknown.
 - **Explains and stress-tests itself.** Reason codes, why each alternative lost, the patient route opened (with its bottleneck), the confidence of the inputs on that route, and a sensitivity check: "KUP-004 ranks first in 8 of 11 tested configurations; snow depth has the largest effect."
-- **Handles bad days.** Machine breakdown aborts in-progress work and re-plans; when nothing restores medical access, it says so and falls back to road-class order. See [`docs/STRESS.md`](docs/STRESS.md).
+- **Shows the consequences of a choice.** "Compare choices" replays the rest of the shift for the recommendation and its top alternatives and lists, per patient, who gains or loses access and who becomes late. If a different first move does better over the whole shift, it says so: the planner is greedy and the tool does not hide that.
+- **Checks the network.** Disconnected pieces, isolated places, possible duplicate segments and requirements that have no route to their facility even with every road cleared are reported, so a data error is not mistaken for a planning result.
+- **Handles bad days.** Machine breakdown aborts in-progress work and re-plans; when nothing restores medical access, it says so and falls back to road-class order. A field report whose operation has been replaced is never dropped: it waits for an explicit re-send. See [`docs/STRESS.md`](docs/STRESS.md).
 - **Lets the operator change the scenario.** Operators can block or unblock segments, change snow depth, machine availability and capacity, and change deadlines. They can also add synthetic requirements. Nothing requires an account.
 
 ![After the first clearance completes, the machine has moved and the Chowkibal–Budnamal road is now the top recommendation](docs/images/dashboard-reranked.png)
@@ -74,6 +76,8 @@ score = Σ over affected patients of  urgency_weight × deadline_factor ÷ hours
 
 - `deadline_factor` is 1 if the estimated arrival is before the deadline, otherwise the configurable `late_access_value` (default 0.25).
 - If no single clearance can restore a route, credit goes to the first reachable step of that patient's cheapest restoration route. The time to open the whole route is the denominator, and the UI labels these steps "step 1, +N more".
+- If the machine cannot reach any blocked segment of that route, the plan starts with the clearances that open the machine's way there, and those are labelled "opens machine access".
+- Plans never pass through a segment the operator rejected. A multi-step plan does not claim a patient whom another free machine can restore sooner with a single clearance.
 - Ties go to road class, then shorter time, then segment ID. If no candidate helps anyone, the planner falls back to road-class order and says so.
 
 **Baseline.** The baseline uses the same feasibility rules, time model, machines and shifts. It ranks by road class (NH > SH > MDR > ODR > VR), then machine travel time. Road class is a transparent proxy for fixed-priority ordering. It is **not** a model of any agency's actual dispatch process.
@@ -84,7 +88,7 @@ score = Σ over affected patients of  urgency_weight × deadline_factor ÷ hours
 |---|---|
 | `kupwara-1m`: one machine, 12 h shift | **Mixed.** SnowCare gets 2 time-critical requirements to on-time access against the baseline's 1, including the critical obstetric case at Budnamal. The baseline restores more requirements in total (3 against 2), mostly after their deadlines. |
 | `kupwara-2m`: two machines | SnowCare restores access for 5 requirements against the baseline's 3, and leaves 2 unreachable against the baseline's 4. On-time restorations are equal (3 against 3). |
-| `budnamal-reported-length`: two machines, 24 h, Budnamal road at its reported ~21 km | **Mixed.** SnowCare restores 7 requirements against 5 and leaves none unreachable against 2; time-critical on-time access 3 against 2. The baseline restores more before their deadlines (4 against 3). |
+| `budnamal-reported-length`: two machines, 24 h, Budnamal road at its reported ~21 km | **Same outcome, different order.** Both restore 5 requirements (4 before deadline) and leave 2 unreachable. At this length the Budnamal obstetric case (P-01) needs about 17 h of serial clearing against an 8 h deadline, and neither plan opens it within 24 h. |
 | `control-aligned`: medical routes follow the highway | **Identical** plans and outcomes. This scenario is included to show that the comparison is not rigged. |
 
 The scenarios were authored to illustrate the trade-off. These are not evidence of real-world performance, and SnowCare is never claimed to beat a real dispatch process.
@@ -121,18 +125,19 @@ All infrastructure is defined in one AWS SAM template ([`infra/template.yaml`](i
 
 ```bash
 make setup                     # Python venv + npm install
-make test                      # 116 backend tests + scenario check + frontend typecheck/tests
+make test                      # 133 backend tests + scenario check + frontend typecheck/tests
 make api                       # terminal 1: API on :8000 (in-memory store, in-process comparison)
 make web                       # terminal 2: web app on http://localhost:5173
 python3 scripts/smoke.py http://localhost:8000
 ```
 
-Full offline-to-online browser test (service worker, IndexedDB queue, reload while offline, idempotent retry, review, resolve, approve):
+Browser tests against the real API: the offline-to-online flow (service worker, IndexedDB queue, reload while offline, idempotent retry, review, resolve, approve, re-send to a new operation) and the operator workflows (override, reject, what-if, breakdown and return to service, confirmed approve and complete, inspector, audit reasons, comparison, scenario edits):
 
 ```bash
 make api                                   # terminal 1
 (cd frontend && npx vite build && npx vite preview --port 4173)   # terminal 2
-node frontend/e2e/offline-flow.cjs         # 21 checks
+node frontend/e2e/offline-flow.cjs         # 25 checks
+node frontend/e2e/operator-flow.cjs        # 17 checks
 ```
 
 ## Deploy to AWS
@@ -156,7 +161,7 @@ backend/src/snowcare/store/    in-memory and DynamoDB session stores
 backend/src/snowcare/aws/      Lambda entry points (API, Step Functions tasks)
 backend/src/snowcare/data/     bundled scenarios (generated by scripts/build_scenarios.py)
 backend/tests/                 domain, API, observations, sensitivity, stress, AWS (moto) and ingest tests
-frontend/e2e/                  offline-to-online browser test (Playwright)
+frontend/e2e/                  offline and operator browser tests (Playwright)
 frontend/                      React + TypeScript + Vite + Tailwind + MapLibre + Recharts
 infra/template.yaml            AWS SAM template
 scripts/                       build, deploy, smoke test, destroy, scenario generator, road-data ingest
@@ -167,7 +172,9 @@ docs/                          architecture, data provenance, deploy guide, demo
 
 - **Road geometry is reconstructed or synthetic, never verified.** PMGSY GeoSadak, OpenStreetMap, the NIC road MapServer, the J&K State GIS portal and Survey of India could not be reached from the build environment. Provenance is shown per segment and attribute. The schematic Budnamal road is about 4.3 km; the reported road is about 21 km (`budnamal-reported-length` uses it). [`scripts/ingest_roads.py`](scripts/ingest_roads.py) converts a verified extract when one is available (see [`docs/DATA.md`](docs/DATA.md)).
 - **Clearance durations are estimates** from a transparent volume ÷ capacity model, not predictions.
-- **The greedy planner is myopic.** It looks one restoration route ahead per patient and is not globally optimal.
+- **The greedy planner is myopic.** It looks one restoration route ahead per patient and is not globally optimal. The what-if compares a handful of first moves over the shift; it is not a search over all plans.
+- **Roads are planned as open, blocked or unknown.** A "partially passable" field report is evidence for the operator to resolve; reduced speed on a partly cleared road is not modelled.
+- **No authentication.** This is a demo deployment: sessions are isolated only by unguessable random IDs. A real control room needs single sign-on and separate operator and field roles.
 - **The multi-machine model is simple.** Each machine plans when it becomes free. In-progress work by other machines counts as "being served" to avoid double counting.
 - **Medical data is synthetic.** Urgency and destination are operator inputs, never inferred.
 - **Confidence labels are rules, not probabilities.** Sensitivity covers 11 fixed configurations, not a statistical distribution.
