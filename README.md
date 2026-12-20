@@ -5,12 +5,14 @@
 <p align="center">
   <a href="https://github.com/Siddharthpandey20/Snow-Care/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Siddharthpandey20/Snow-Care/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="Tests: 321 backend, 108 frontend, 177 browser checks" src="https://img.shields.io/badge/tests-321%20backend%20%C2%B7%20108%20web%20%C2%B7%20177%20browser-1f6f43?style=flat-square">
+  <a href="https://www.youtube.com/watch?v=7vZTPZGd-YM"><img alt="Demo video on YouTube" src="https://img.shields.io/badge/demo-YouTube-b42318?style=flat-square&logo=youtube&logoColor=white"></a>
   <a href="https://main.d24xogrppk4lkf.amplifyapp.com/"><img alt="Live on AWS" src="https://img.shields.io/badge/live-on%20AWS-c2410c?style=flat-square"></a>
   <img alt="Languages: English and Hindi" src="https://img.shields.io/badge/UI-English%20%C2%B7%20Hindi-1d5c96?style=flat-square">
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-555c66?style=flat-square"></a>
 </p>
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=7vZTPZGd-YM"><b>Watch the demo</b></a> ·
   <a href="#the-problem">Problem</a> ·
   <a href="#key-numbers">Key numbers</a> ·
   <a href="#what-it-does">Capabilities</a> ·
@@ -24,6 +26,11 @@
 
 <p align="center">
   <img src="docs/images/dashboard-initial.png" alt="SnowCare operations console: patients cut off from care, the 'Needs you' list, the map of blocked roads and the recommended next clearance with machine, time and the patients it helps" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=7vZTPZGd-YM"><img src="https://img.youtube.com/vi/7vZTPZGd-YM/maxresdefault.jpg" alt="Watch the SnowCare demo video on YouTube (2:38)" width="70%"></a>
+  <br><sub><a href="https://www.youtube.com/watch?v=7vZTPZGd-YM">▶ Watch the 2:38 demo on YouTube</a></sub>
 </p>
 
 ---
@@ -432,7 +439,7 @@ docs/                          architecture, data, auth, deploy, demo script, wr
 |---|---|
 | Live deployment | <https://main.d24xogrppk4lkf.amplifyapp.com/> (console at `#/console`, phone screen at `#/field`) |
 | Submission write-up | [`WRITEUP.md`](WRITEUP.md) |
-| Demo video | To be published on YouTube |
+| Demo video | <https://www.youtube.com/watch?v=7vZTPZGd-YM> |
 | Setup | [Run it locally](#run-it-locally) |
 
 ---
