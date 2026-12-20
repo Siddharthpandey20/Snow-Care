@@ -29,6 +29,9 @@ interface Props {
 const POSITIVE = new Set(["RESTORES_ROUTE", "BEFORE_DEADLINE", "HIGHEST_BENEFIT", "ADVANCES_RESTORATION", "LOWEST_COST", "LOOKAHEAD_BEST"]);
 const WARN = new Set(["stale", "conflicting", "contradicted", "unknown", "reported_unknown"]);
 
+/** What-if changes that leave a patient worse off than under the recommendation. */
+const BAD = new Set(["loses_access", "now_late", "later"]);
+
 const URGENCY_RANK: Record<string, number> = { critical: 0, high: 1, moderate: 2 };
 
 /** One sentence: what approving this clearance achieves for patients, in plain words. */
@@ -48,6 +51,34 @@ function Achieves({ rec, nodeName, facName }: { rec: ClearanceAction; nodeName: 
       </span>
       {bs.length > 1 && <span className="text-muted"> {tn("ach.more", bs.length - 1)}</span>}
     </p>
+  );
+}
+
+/** The essentials as label/value rows: which machine, how long, who it helps. Details are one click away. */
+function Facts({ rec, nodeName }: { rec: ClearanceAction; nodeName: (id: string) => string }) {
+  const { t, tn } = useI18n();
+  const e = rec.estimate;
+  const urgent = rec.beneficiaries.filter((b) => b.urgency !== "moderate").length;
+  const rows: [string, React.ReactNode][] = [
+    [t("rec.fMachine"), <><b className="seg">{rec.machine_id}</b> · {rec.route_segment_ids.length
+      ? t("rec.fTravel", { dist: km(e.travel_distance_m), travel: duration(e.travel_min), from: nodeName(rec.start_node) })
+      : t("rec.fThere")}</>],
+    [t("rec.fTime"), <><b className="seg">{duration(e.total_min)}</b>
+      {e.total_min_low !== undefined && e.total_min_high !== undefined && <span className="text-muted"> ({duration(e.total_min_low)}–{duration(e.total_min_high)})</span>}
+      {" · "}{t("rec.fDone", { done: simTime(rec.finish_time_min) })}</>],
+    [t("rec.fHelps"), rec.beneficiaries.length
+      ? <>{tn("rec.fPatients", rec.beneficiaries.length)}{urgent > 0 && <b className="text-critical"> · {t("strip.criticalHigh", { n: urgent })}</b>}</>
+      : <span className="text-muted">{t("rec.fNone")}</span>],
+  ];
+  return (
+    <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 border-y border-line py-2 text-[13px]" data-testid="rec-facts">
+      {rows.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="kpi-label pt-[2px]">{k}</dt>
+          <dd className="text-ink">{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -214,38 +245,12 @@ export default function RecommendationPanel(p: Props) {
 
               <Achieves rec={rec} nodeName={nodeName} facName={facName} />
 
+              <Facts rec={rec} nodeName={nodeName} />
               {swapped && (
-                <div className="note note-info mt-3" data-testid="lookahead-note">
-                  <p>{t("rec.lookaheadSwap", { greedy: sel!.greedy_top, n: sel!.options.length })}</p>
-                  <p className="mt-1 text-xs text-muted">
-                    {t("rec.lookaheadScores")} <span className="seg">{sel!.options.map((o) => `${o.segment_id}: ${o.weighted_access}`).join(" · ")}</span>
-                  </p>
-                </div>
-              )}
-
-              <p className="mt-3 text-[13px] text-muted">
-                {rec.route_segment_ids.length
-                  ? t("rec.routeFrom", { from: nodeName(rec.start_node), via: rec.route_segment_ids.join(" → "), to: nodeName(rec.approach_node), dist: km(rec.estimate.travel_distance_m) })
-                  : t("rec.alreadyThere", { at: nodeName(rec.approach_node) })}
-              </p>
-
-              <TimeBar travel={rec.estimate.travel_min} setup={rec.estimate.setup_min} clear={rec.estimate.clear_min} total={rec.estimate.total_min} />
-              {rec.estimate.total_min_low !== undefined && rec.estimate.total_min_high !== undefined && (
-                <p className="mt-1.5 text-xs text-ink" data-testid="estimate-range">
-                  {t("rec.range", { lo: duration(rec.estimate.total_min_low), hi: duration(rec.estimate.total_min_high), dlo: rec.estimate.density_low_kg_m3 ?? 0, dhi: rec.estimate.density_high_kg_m3 ?? 0 })}{" "}
-                  <span className="text-muted">
-                    {rec.estimate.density_assumed
-                      ? t("rec.densityAssumed", { d: rec.estimate.snow_density_kg_m3 ?? 0, cap: num(Math.round(rec.estimate.capacity_m3_per_h)), t: num(Math.round(rec.estimate.capacity_t_per_h ?? 0)) })
-                      : t("rec.densitySet", { d: rec.estimate.snow_density_kg_m3 ?? 0, cap: num(Math.round(rec.estimate.effective_capacity_m3_per_h ?? 0)) })}
-                  </span>
+                <p className="mt-2 text-[13px] text-ink" data-testid="lookahead-short">
+                  <span aria-hidden className="mr-1 font-bold text-info">↻</span>{t("rec.lookaheadShort", { greedy: sel!.greedy_top })}
                 </p>
               )}
-              <p className="mt-1.5 text-xs text-muted">
-                {t("rec.volume", {
-                  vol: num(Math.round(rec.estimate.volume_m3)), len: km(rec.estimate.length_m), w: rec.estimate.width_m, d: rec.estimate.snow_depth_m,
-                  cap: num(Math.round(rec.estimate.effective_capacity_m3_per_h ?? rec.estimate.capacity_m3_per_h)), done: simTime(rec.finish_time_min),
-                })}
-              </p>
 
               {(() => {
                 const g = sc.segments.find((x) => x.id === rec.segment_id)?.terrain?.max_grade_pct;
@@ -295,7 +300,7 @@ export default function RecommendationPanel(p: Props) {
 
               <div className="mt-4 flex flex-wrap gap-2">
                 <button disabled={p.busy || p.readOnly || review.length > 0 || confirmApprove === rec.candidate_id}
-                  onClick={() => setConfirmApprove(rec.candidate_id)} className="btn btn-primary">
+                  onClick={() => setConfirmApprove(rec.candidate_id)} className="btn btn-primary" data-approve>
                   {t("rec.approve", { seg: rec.segment_id })}
                 </button>
                 <button disabled={p.busy || p.readOnly} onClick={() => setMode(mode === "reject" ? "none" : "reject")} aria-expanded={mode === "reject"} className="btn btn-secondary">{t("rec.reject")}</button>
@@ -335,10 +340,6 @@ export default function RecommendationPanel(p: Props) {
                 </form>
               )}
 
-              <h4 className="eyebrow mt-4">{t("rec.why")}</h4>
-              <ReasonList codes={rec.reason_codes} />
-              <p className="mt-2 text-sm leading-relaxed text-ink">{explainCandidate(i18n, sc, rec)}</p>
-
               <h4 className="eyebrow mt-4">{t("rec.impact")}</h4>
               {rec.beneficiaries.length === 0 ? (
                 <p className="mt-1 text-sm text-muted">{t("rec.noImpact")}</p>
@@ -365,6 +366,48 @@ export default function RecommendationPanel(p: Props) {
                   ))}
                 </ul>
               )}
+
+              <details className="mt-3 border-t border-line pt-2" data-testid="why-details">
+                <summary className="cursor-pointer text-[13px] font-medium text-ink">{t("rec.why")}</summary>
+                <ReasonList codes={rec.reason_codes} />
+                <p className="mt-2 text-sm leading-relaxed text-ink">{explainCandidate(i18n, sc, rec)}</p>
+              {swapped && (
+                <div className="note note-info mt-2" data-testid="lookahead-note">
+                  <p>{t("rec.lookaheadSwap", { greedy: sel!.greedy_top, n: sel!.options.length })}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {t("rec.lookaheadScores")} <span className="seg">{sel!.options.map((o) => `${o.segment_id}: ${o.weighted_access}`).join(" · ")}</span>
+                  </p>
+                </div>
+              )}
+
+              </details>
+              <details className="mt-1 border-t border-line pt-2" data-testid="estimate-details">
+                <summary className="cursor-pointer text-[13px] font-medium text-ink">{t("rec.howEstimated")}</summary>
+                <p className="mt-2 text-[13px] text-muted">
+                {rec.route_segment_ids.length
+                  ? t("rec.routeFrom", { from: nodeName(rec.start_node), via: rec.route_segment_ids.join(" → "), to: nodeName(rec.approach_node), dist: km(rec.estimate.travel_distance_m) })
+                  : t("rec.alreadyThere", { at: nodeName(rec.approach_node) })}
+              </p>
+
+              <TimeBar travel={rec.estimate.travel_min} setup={rec.estimate.setup_min} clear={rec.estimate.clear_min} total={rec.estimate.total_min} />
+              {rec.estimate.total_min_low !== undefined && rec.estimate.total_min_high !== undefined && (
+                <p className="mt-1.5 text-xs text-ink" data-testid="estimate-range">
+                  {t("rec.range", { lo: duration(rec.estimate.total_min_low), hi: duration(rec.estimate.total_min_high), dlo: rec.estimate.density_low_kg_m3 ?? 0, dhi: rec.estimate.density_high_kg_m3 ?? 0 })}{" "}
+                  <span className="text-muted">
+                    {rec.estimate.density_assumed
+                      ? t("rec.densityAssumed", { d: rec.estimate.snow_density_kg_m3 ?? 0, cap: num(Math.round(rec.estimate.capacity_m3_per_h)), t: num(Math.round(rec.estimate.capacity_t_per_h ?? 0)) })
+                      : t("rec.densitySet", { d: rec.estimate.snow_density_kg_m3 ?? 0, cap: num(Math.round(rec.estimate.effective_capacity_m3_per_h ?? 0)) })}
+                  </span>
+                </p>
+              )}
+              <p className="mt-1.5 text-xs text-muted">
+                {t("rec.volume", {
+                  vol: num(Math.round(rec.estimate.volume_m3)), len: km(rec.estimate.length_m), w: rec.estimate.width_m, d: rec.estimate.snow_depth_m,
+                  cap: num(Math.round(rec.estimate.effective_capacity_m3_per_h ?? rec.estimate.capacity_m3_per_h)), done: simTime(rec.finish_time_min),
+                })}
+              </p>
+
+              </details>
 
               {inputs.length > 0 && (
                 <details className={`mt-3 rounded-[5px] border px-3 py-2 text-xs ${warnInputs.length ? "border-warn-line bg-warn-soft" : "border-line bg-subtle"}`} data-testid="input-confidence">
@@ -430,20 +473,29 @@ export default function RecommendationPanel(p: Props) {
                 </div>
                 {wi.options.filter((o) => !o.recommended).map((o) => {
                   const base = wi.options.find((x) => x.recommended)!;
+                  const bad = o.changes.filter((c) => BAD.has(c.change)).length;
+                  const good = o.changes.length - bad;
                   return (
-                    <div key={o.segment_id} className="border-l-2 border-line pl-3">
-                      <div className="font-medium">{t("rec.ifStart", { seg: o.segment_id })}</div>
-                      {o.changes.length === 0 ? (
-                        <p className="text-muted">{t("rec.noChange")}</p>
-                      ) : (
+                    <details key={o.segment_id} className="border-l-2 border-line pl-3" data-testid="whatif-option">
+                      <summary className="cursor-pointer">
+                        <span className="font-medium">{t("rec.ifStart", { seg: o.segment_id })}</span>{" "}
+                        {o.changes.length === 0 ? <span className="text-muted">{t("rec.noChange")}</span> : (
+                          <>
+                            {bad > 0 && <span className="font-medium text-critical">{tn("rec.wiWorse", bad)}</span>}
+                            {bad > 0 && good > 0 && " · "}
+                            {good > 0 && <span className="font-medium text-ok">{tn("rec.wiBetter", good)}</span>}
+                          </>
+                        )}
+                      </summary>
+                      {o.changes.length > 0 && (
                         <ul className="mt-0.5 space-y-0.5">
                           {o.changes.map((c) => (
-                            <li key={c.requirement_id} className={["loses_access", "now_late", "later"].includes(c.change) ? "text-critical" : "text-ok"}>{whatIfChange(i18n, o, base, c)}</li>
+                            <li key={c.requirement_id} className={BAD.has(c.change) ? "text-critical" : "text-ok"}>{whatIfChange(i18n, o, base, c)}</li>
                           ))}
                         </ul>
                       )}
                       <p className="mt-0.5 text-xs text-muted">{t("rec.then")} {o.sequence.slice(1).map((a) => `${a.machine_id} ${a.segment_id}`).join(" › ") || t("rec.nothingFits")}</p>
-                    </div>
+                    </details>
                   );
                 })}
                 <p className="text-xs text-muted">{t("rec.wiMethod")}</p>
@@ -467,7 +519,7 @@ export default function RecommendationPanel(p: Props) {
                     <span className={`tag ${sens.label === "robust" ? "tag-ok" : sens.label === "sensitive" ? "tag-warn" : "tag-neutral"}`}>{t(`sens.label.${sens.label}`)}</span>
                     <span>{txt.statement}</span>
                   </div>
-                  <p className="text-muted">{txt.reason}</p>
+                  {sens.label !== "robust" && <p className="text-muted">{txt.reason}</p>}
                   <table className="data-table">
                     <thead><tr><th>{t("rec.parameter")}</th><th className="text-right">{t("rec.topChanges")}</th></tr></thead>
                     <tbody>

@@ -3,7 +3,34 @@
 Updated 2026-12-20. Branch `claude/ecstatic-ptolemy-1aom5w`, PR #1 (draft). **Nothing has been deployed, and no AWS
 account was used.**
 
-## Current session (handoff checkpoint, updated as work lands)
+## This round: usability for operators and field crews (pushed, tested)
+
+Audited in a real browser (desktop 1440 and 1100 px, phone 360 px, English and Hindi) before changing anything.
+Found: ten equal figures across the top of the console, the recommendation repeating its facts three times with the
+estimate arithmetic above the approve button, the map squeezed to ~140 px on a 1100×800 laptop, and ~500 px of page
+chrome above step 1 of the phone form with two drop-downs.
+
+- **Situation board** (`SituationBoard.tsx`, logic in `lib/attention.ts`, 7 vitest): patients cut off from care
+  first; then "Needs you", most urgent first: approval blocked by disputed reports, patients with no road at all,
+  critical/high patients whose clearing cannot finish before their deadline with one machine (the server's cut-off
+  analysis), patients reachable only over unchecked roads with the roads to send a crew to, disputed reports,
+  hazards, the next decision, jobs under way, stale and unsent reports. Each line opens its road or panel. Other
+  figures kept, smaller.
+- **Recommendation:** Machine / Time (with range) / Helps rows above the approve button; "Why this road" and "How the
+  time was estimated" are disclosures. "Compare choices" summarises each alternative as patients worse/better off.
+- **Patient table:** short access cells (count, clearing time, a tag when it cannot finish in time); the method is
+  in the footnote; the printed report keeps the full text.
+- **Field phone:** numbered steps; snow depth and "can a machine pass" as large tap tiles; a hint saying what is
+  missing before save; one-line readiness note; a crew's assigned roads come before the form.
+- **Map legend** folds on screens under 860 px tall.
+- **Benchmarking:** winning-project pages (devpost.com, builder.aws.com) are not reachable from this environment's
+  network, so products could not be inspected directly; only search summaries were read. The principles taken from
+  them (one-screen status and alerts summary; clarity over volume; design for rural phones on unreliable signal)
+  are what the changes above apply.
+- Not done (judged lower value than the risk this close to the deadline): loading Hindi messages on demand (the
+  shared bundle is 173 kB, 63 kB gzipped); a smaller landing screenshot (256 kB, landing page only).
+
+## Previous round: field-worker and low-connectivity work
 
 Working on: field-worker and operator usability for low-connectivity use. Each item below is pushed and tested.
 
@@ -115,7 +142,7 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 
 `pytest` 254 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 90 passed · `vite build` OK · e2e: `operator-flow` 33 checks, `offline-flow` 32,
+`tsc` clean · `vitest` 97 passed · `vite build` OK · e2e: `operator-flow` 33 checks, `offline-flow` 32,
 `field-link` 35, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)

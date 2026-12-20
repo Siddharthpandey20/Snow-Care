@@ -271,6 +271,7 @@ export default function MapView({ session, recommendation, selection, onSelect, 
     [COLORS.route, "1 3", "map.lMachineRoute"],
     [COLORS.patientRoute, undefined, "map.lPatientRoute", true],
   ];
+  const [legendOpen, setLegendOpen] = useState(() => typeof window === "undefined" || window.innerHeight >= 860);
   const legend = (
     <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
       {lines.map(([c, d, k, thick]) => <LegendLine key={k} color={c} dash={d} label={t(k)} thick={thick} />)}
@@ -301,10 +302,11 @@ export default function MapView({ session, recommendation, selection, onSelect, 
             <div className="mt-1.5">{legend}</div>
           </details>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="eyebrow">{t("map.legend")}</span>
-            {legend}
-          </div>
+          // Open by default on a tall screen; on a short one the map needs the room, and the key is one click away.
+          <details open={legendOpen} onToggle={(e) => setLegendOpen(e.currentTarget.open)} data-testid="map-legend">
+            <summary className="eyebrow cursor-pointer">{t("map.legend")}</summary>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">{legend}</div>
+          </details>
         )}
         <p className="mt-1 text-[10.5px] text-muted">
           {scenario.meta.provenance.geometry_status === "mapped" ? t("map.disclaimerMapped") : t("map.disclaimer")}

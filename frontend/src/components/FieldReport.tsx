@@ -40,6 +40,31 @@ interface Props {
 }
 
 
+/** A step number before each question on the phone, so a first-time user sees how short the form is. */
+function Step({ n, on }: { n: number; on: boolean }) {
+  if (!on) return null;
+  return <span aria-hidden className="mr-2 inline-flex h-5 w-5 items-center justify-center bg-ink align-[1px] text-[11px] font-bold text-white">{n}</span>;
+}
+
+/** One-tap choice tiles (radio buttons): easier than a drop-down with gloves on and a small screen. */
+function Choice({ legend, name, value, onChange, options, cols, tall }: {
+  legend: React.ReactNode; name: string; value: string; onChange: (v: string) => void; options: [string, string][]; cols: string; tall: boolean;
+}) {
+  return (
+    <fieldset>
+      <legend className="field-label">{legend}</legend>
+      <div className={`mt-1 grid gap-1.5 ${cols}`}>
+        {options.map(([v, label]) => (
+          <label key={v || "none"} className={`flex cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-info items-center justify-center rounded-[2px] border px-1.5 text-center leading-tight ${tall ? "min-h-12 text-[15px]" : "min-h-8 text-[12.5px]"} ${value === v ? "border-ink bg-ink font-semibold text-white" : "border-line-strong bg-white text-ink"}`}>
+            <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /** The same line styles as the map legend, so a crew's report reads like the map it will change. */
 const COND_STYLE: Record<string, [string, string | undefined]> = {
   blocked: ["#B42318", "3 2"],
@@ -132,7 +157,7 @@ export default function FieldReport(p: Props) {
         <span className="ml-auto text-muted" title={t("field.reporterTitle")}>{t("field.reporter")} <span className="seg">{p.reporter || "…"}</span></span>
       </div>
 
-      {(page || p.records.length > 0) && (
+      {p.records.length > 0 && (
         <p role="status" data-testid="report-summary" data-tone={summary[1]}
           className={`note mx-4 mt-3 text-[14px] ${summary[1] === "critical" ? "note-critical" : summary[1] === "warn" ? "note-warn" : summary[1] === "ok" ? "note-ok" : "note-info"}`}>
           {summary[0]}
@@ -141,7 +166,7 @@ export default function FieldReport(p: Props) {
 
       <form onSubmit={submit} className="space-y-3 p-4 text-[13px]">
         <label className="field-label">
-          {t("common.segment")}
+          <Step n={1} on={page} />{t("common.segment")}
           <select aria-label={t("common.segment")} required value={segment} onChange={(e) => setSegment(e.target.value)} className={`field mt-1 ${big}`}>
             <option value="">{t("field.choose")}</option>
             {choices.some((c) => c.group)
@@ -179,7 +204,7 @@ export default function FieldReport(p: Props) {
           </div>
         )}
         <fieldset>
-          <legend className="field-label">{t("field.condition")}</legend>
+          <legend className="field-label"><Step n={2} on={page} />{t("field.condition")}</legend>
           <div className="mt-1 grid grid-cols-2 gap-1.5">
             {CONDITIONS.map((v) => (
               <label key={v} className={`flex cursor-pointer items-center gap-2 rounded-[2px] border px-2.5 py-2 ${page ? "min-h-14 text-[15px]" : ""} ${condition === v ? "border-ink bg-subtle font-semibold shadow-[inset_0_0_0_1px_#12171e]" : "border-line-strong bg-white"}`}>
@@ -190,25 +215,14 @@ export default function FieldReport(p: Props) {
             ))}
           </div>
         </fieldset>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="field-label">
-            {t("field.depth")}
-            <select aria-label={t("field.depthAria")} value={depth} onChange={(e) => setDepth(e.target.value as DepthRange | "")} className={`field mt-1 ${big}`}>
-              <option value="">{t("field.notEstimated")}</option>
-              {DEPTHS.map((d) => <option key={d} value={d}>{d} cm</option>)}
-            </select>
-          </label>
-          <label className="field-label">
-            {t("field.machinePass")}
-            <select aria-label={t("field.machinePassAria")} value={machine} onChange={(e) => setMachine(e.target.value as MachinePassable)} className={`field mt-1 ${big}`}>
-              <option value="unknown">{t("common.dontKnow")}</option>
-              <option value="yes">{t("common.yes")}</option>
-              <option value="no">{t("common.no")}</option>
-            </select>
-          </label>
-        </div>
+        <Choice legend={<><Step n={3} on={page} />{t("field.depth")}</>} name="depth" value={depth} onChange={(v) => setDepth(v as DepthRange | "")}
+          cols={page ? "grid-cols-3" : "grid-cols-6"} tall={page}
+          options={[["", t("field.notEstimated")], ...DEPTHS.map((d): [string, string] => [d, `${d.replace("-", "–")} cm`])]} />
+        <Choice legend={<><Step n={4} on={page} />{t("field.machinePass")}</>} name="machine" value={machine} onChange={(v) => setMachine(v as MachinePassable)}
+          cols="grid-cols-3" tall={page}
+          options={[["yes", t("common.yes")], ["no", t("common.no")], ["unknown", t("common.dontKnow")]]} />
         <fieldset>
-          <legend className="field-label">{t("field.hazards")}</legend>
+          <legend className="field-label"><Step n={5} on={page} />{t("field.hazards")}</legend>
           <div className="mt-1 flex flex-wrap gap-2" data-testid="hazards">
             {HAZARDS.map((h) => {
               const on = hazards.includes(h);
@@ -222,10 +236,13 @@ export default function FieldReport(p: Props) {
           </div>
         </fieldset>
         <label className="field-label">
-          {t("field.note")}
+          <Step n={6} on={page} />{t("field.note")}
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={t("field.notePlaceholder")} className={`field mt-1 ${big}`} />
         </label>
-        <div className={`flex flex-wrap items-center gap-2 ${page ? "sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-line bg-white/95 px-4 py-3 backdrop-blur" : ""}`}>
+        <div className={`flex flex-wrap items-center gap-2 ${page ? "sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-line bg-white px-4 py-3" : ""}`}>
+          {(!segment || !condition) && (
+            <p className="w-full text-[13px] text-muted" data-testid="save-hint">{!segment ? t("field.needRoad") : t("field.needCondition")}</p>
+          )}
           <button disabled={!segment || !condition} className={`btn btn-dark ${page ? "min-h-12 flex-1 text-[15px]" : ""}`}>{t("field.save")}</button>
           <button type="button" onClick={p.onSync} disabled={!p.online || p.syncing || p.counts.pending === 0} className={`btn btn-secondary ${page ? "min-h-12" : ""}`}>
             {p.syncing ? t("field.sending") : t("field.sendNow")}
@@ -291,7 +308,11 @@ export default function FieldReport(p: Props) {
 }
 
 /** The crew's assigned roads first, then the roads where a field report would help most (capped, with "show all"). */
-export function RoadsToCheck({ session, onPick, assigned = [] }: { session: SessionView; onPick: (segmentId: string) => void; assigned?: string[] }) {
+export function RoadsToCheck({ session, onPick, assigned = [], part = "both" }: {
+  session: SessionView; onPick: (segmentId: string) => void; assigned?: string[];
+  /** The crew's assigned roads go above the report form on a phone; the rest of the list below it. */
+  part?: "assigned" | "other" | "both";
+}) {
   const { t } = useI18n();
   const [all, setAll] = useState(false);
   const choices = useMemo(() => new Map(roadChoices(session.scenario, Infinity).map((c) => [c.id, c])), [session.scenario]);
@@ -317,14 +338,14 @@ export function RoadsToCheck({ session, onPick, assigned = [] }: { session: Sess
   );
   return (
     <>
-      {mine.length > 0 && (
+      {mine.length > 0 && part !== "other" && (
         <section aria-labelledby="assigned-h" className="panel border-l-4 border-l-ink" data-testid="assigned-roads">
           <div className="panel-head"><h2 id="assigned-h" className="h-section">{t("check.assigned")}</h2></div>
           <ul className="divide-y divide-line">{mine.map((id) => row(id, statusText(id)))}</ul>
           <p className="border-t border-line px-4 py-2 text-xs text-muted">{t("check.assignedNote")}</p>
         </section>
       )}
-      <section aria-labelledby="check-h" className="panel">
+      {part !== "assigned" && <section aria-labelledby="check-h" className="panel">
         <div className="panel-head"><h2 id="check-h" className="h-section">{mine.length ? t("check.titleOther") : t("check.title")}</h2></div>
         {rows.length === 0 ? <p className="p-4 text-[13px] text-muted">{t("check.none")}</p> : (
           <ul className="divide-y divide-line">{shown.map((r) => row(r.id, t(`check.${r.reason}`), r.age))}</ul>
@@ -335,7 +356,7 @@ export function RoadsToCheck({ session, onPick, assigned = [] }: { session: Sess
           </button>
         )}
         <p className="border-t border-line px-4 py-2 text-xs text-muted">{t("check.note")}</p>
-      </section>
+      </section>}
     </>
   );
 }

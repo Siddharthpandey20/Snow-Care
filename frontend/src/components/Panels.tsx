@@ -6,62 +6,6 @@ import { segmentLength } from "../lib/geo";
 import type { AccessView, CutOff, HistoryEvent, Recommendations, RuntimeStatus, SegmentTerrain, Selection, SessionView } from "../lib/types";
 import { ConfidenceTag, StatusTag, UrgencyTag } from "./ui";
 
-// ------------------------------------------------------------------ status strip
-/** One row of key figures. Scenario figures are simulated; field-report figures are real submissions. */
-export function StatusStrip({ session, pending, offline }: { session: SessionView; pending: number; offline: boolean; recs: Recommendations | null }) {
-  const { t } = useI18n();
-  const st = Object.values(session.segment_status);
-  const blocked = st.filter((s) => s === "blocked" || s === "in_progress").length;
-  const restricted = st.filter((s) => s === "restricted").length;
-  const unknown = st.filter((s) => s === "unknown").length;
-  const unmet = session.access.filter((a) => !a.accessible);
-  const critical = unmet.filter((a) => a.urgency !== "moderate").length;
-  const restored = session.access.filter((a) => a.accessible && !a.initially_accessible).length;
-  const avail = session.machines.filter((m) => m.available);
-  const idle = avail.filter((m) => !m.action_id).length;
-  const ov = session.observation_overview;
-
-  type Item = { label: string; value: string | number; sub?: string; tone?: string; title?: string; testid?: string };
-  const scenario: Item[] = [
-    { label: t("strip.unreachable"), value: unmet.length, sub: t("strip.criticalHigh", { n: critical }), tone: unmet.length ? "text-critical" : "text-ok" },
-    { label: t("strip.restored"), value: restored, tone: restored ? "text-accent" : undefined },
-    { label: t("strip.blocked"), value: blocked, tone: blocked ? "text-critical" : undefined },
-    { label: t("strip.restricted"), value: restricted, tone: restricted ? "text-warn" : undefined },
-    { label: t("strip.unknown"), value: unknown, tone: unknown ? "text-warn" : undefined },
-    { label: t("strip.machines"), value: `${avail.length}/${session.machines.length}`, sub: t("strip.idle", { n: idle }), tone: avail.length ? undefined : "text-critical" },
-  ];
-  const field: Item[] = [
-    { label: t("strip.pending"), title: t("strip.pendingTitle"), value: pending, tone: pending ? "text-warn" : undefined, testid: "ops-pending" },
-    { label: t("strip.review"), title: t("strip.reviewTitle"), value: ov?.needs_review ?? 0, tone: ov?.needs_review ? "text-warn" : undefined },
-    { label: t("strip.stale"), title: t("strip.staleTitle"), value: ov?.stale ?? 0, tone: ov?.stale ? "text-warn" : undefined },
-    { label: t("strip.received"), title: t("strip.receivedTitle"), value: ov?.total ?? 0 },
-  ];
-  const Cell = ({ i }: { i: Item }) => (
-    <div className="min-w-[4.5rem] shrink-0 border-r border-line px-2.5 py-1.5 last:border-r-0" data-testid={i.testid} title={i.title ?? i.label}>
-      <div className="kpi-label truncate">{i.label}</div>
-      <div className="flex items-baseline gap-1.5">
-        <span className={`kpi-value tnum ${i.tone ?? "text-ink"}`}>{i.value}</span>
-        {i.sub && <span className="truncate text-[11px] text-muted">{i.sub}</span>}
-      </div>
-    </div>
-  );
-  const Group = ({ label, meta, items }: { label: string; meta?: string; items: Item[] }) => (
-    <div className="flex shrink-0 items-stretch border-r border-line-strong last:border-r-0">
-      <div className="flex max-w-[6.5rem] shrink-0 flex-col justify-center border-r border-line bg-subtle px-2.5 py-1.5">
-        <span className="eyebrow leading-tight">{label}</span>
-        {meta && <span className="mt-0.5 text-[10.5px] leading-tight text-muted">{meta}</span>}
-      </div>
-      {items.map((i) => <Cell key={i.label} i={i} />)}
-    </div>
-  );
-  return (
-    <section aria-label={t("strip.label")} tabIndex={0} className="flex overflow-x-auto border-b border-line bg-surface">
-      <Group label={t("strip.scenarioState")} items={scenario} />
-      <Group label={t("strip.fieldReports")} meta={session.latest_update ? `${offline ? t("strip.lastSynced") : t("strip.updated")} ${ageText(session.latest_update)}` : undefined} items={field} />
-    </section>
-  );
-}
-
 // ------------------------------------------------------------------ machines
 export function MachinesPanel({ session, onSelect, onAvailability, busy }: {
   session: SessionView;
@@ -154,8 +98,10 @@ export function cutoffSelection(session: SessionView, a: AccessView, c: CutOff):
 }
 
 /** Plain-language reason a patient is cut off and what would reconnect them. */
-export function CutOffText({ c, deadline, now, onShow, compact = false }: {
+export function CutOffText({ c, deadline, now, onShow, compact = false, short = false }: {
   c: CutOff; deadline: number; now: number; onShow?: () => void; compact?: boolean;
+  /** Table cell: the figures only; the method is in the table's footnote and the roads are one click away. */
+  short?: boolean;
 }) {
   const { t, tn } = useI18n();
   const ids = (xs: string[]) => <span className="seg">{xs.join(", ")}</span>;
@@ -169,11 +115,13 @@ export function CutOffText({ c, deadline, now, onShow, compact = false }: {
       </span>
       {c.kind === "blocked" && (
         <span className="block text-muted">
-          {c.work_min != null ? t("cut.work", { dur: duration(c.work_min) }) : <>{t("cut.workUnknown")} {ids(c.no_depth)}</>}
-          {!compact && <> · {t("cut.first")} {ids(c.blocked.slice(0, 3))}{c.blocked.length > 3 ? " …" : ""}</>}
+          {c.work_min != null ? t(short ? "cut.workShort" : "cut.work", { dur: duration(c.work_min) }) : <>{t("cut.workUnknown")} {ids(c.no_depth)}</>}
+          {!compact && !short && <> · {t("cut.first")} {ids(c.blocked.slice(0, 3))}{c.blocked.length > 3 ? " …" : ""}</>}
         </span>
       )}
-      {over && <span className="block text-warn">{t("cut.overDeadline")}</span>}
+      {over && (short
+        ? <span className="tag tag-warn mt-0.5 inline-block">{t("cut.overShort")}</span>
+        : <span className="block text-warn">{t("cut.overDeadline")}</span>)}
       {c.kind === "unknown" && <span className="block text-muted">{t("cut.unknownAction")} {ids(c.unknown)}</span>}
       {c.unknown_shortcut.length > 0 && (
         <span className="block text-[#143f66]" data-testid="cutoff-shortcut">
@@ -237,7 +185,7 @@ export function AccessTable({ session, onSelect }: { session: SessionView; onSel
                 <td className="seg whitespace-nowrap text-xs">{simTime(a.deadline_min)}</td>
                 <td className="text-xs">
                   {!a.accessible ? (session.cutoff?.[a.requirement_id]
-                    ? <CutOffText c={session.cutoff[a.requirement_id]} deadline={a.deadline_min} now={now}
+                    ? <CutOffText c={session.cutoff[a.requirement_id]} deadline={a.deadline_min} now={now} short
                         onShow={() => onSelect(cutoffSelection(session, a, session.cutoff![a.requirement_id]))} />
                     : <span className="font-semibold text-critical">{t("access.noRoute")}</span>) : (
                     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -254,7 +202,7 @@ export function AccessTable({ session, onSelect }: { session: SessionView; onSel
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-muted">{t("access.footnote")}</p>
+      <p className="mt-2 text-xs text-muted">{t("access.footnote")} {t("cut.workNote")}</p>
     </div>
   );
 }

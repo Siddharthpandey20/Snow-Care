@@ -3,7 +3,8 @@ import { go, type Route } from "./App";
 import AssumptionsView from "./components/AssumptionsView";
 import FieldReport, { RoadsToCheck } from "./components/FieldReport";
 import MapView from "./components/MapSlot";
-import { AccessTable, HistoryList, InspectCard, MachinesPanel, StatusStrip } from "./components/Panels";
+import { AccessTable, HistoryList, InspectCard, MachinesPanel } from "./components/Panels";
+import SituationBoard, { type Attention } from "./components/SituationBoard";
 import RecommendationPanel from "./components/RecommendationPanel";
 import SetupDialog from "./components/SetupDialog";
 import TimelineView from "./components/TimelineView";
@@ -562,11 +563,14 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
             </div>
           )}
           {session && !linkRefused && !offline && readiness.state !== "development" && (
-            <p role="status" data-testid="offline-ready" data-state={readiness.state} data-map={readiness.map ? "yes" : "no"}
+            // One line; what it means is a tap away, so the report form starts higher on a small screen.
+            <div role="status" data-testid="offline-ready" data-state={readiness.state} data-map={readiness.map ? "yes" : "no"}
               className={`note ${readiness.state === "ready" ? "note-ok" : "note-warn"} text-[13px]`}>
-              <b>{t(`ready.${readiness.state}` as Key)}</b>{" "}
-              {t(readiness.state === "ready" ? (readiness.map ? (linkOp ? "ready.readyHelp" : "ready.readyHelpPage") : "ready.readyNoMap") : `ready.${readiness.state}Help` as Key)}
-            </p>
+              <details open={readiness.state !== "ready" || undefined}>
+                <summary className="cursor-pointer"><b>{readiness.state === "ready" ? "✓ " : ""}{t(`ready.${readiness.state}` as Key)}</b></summary>
+                <p className="mt-1">{t(readiness.state === "ready" ? (readiness.map ? (linkOp ? "ready.readyHelp" : "ready.readyHelpPage") : "ready.readyNoMap") : `ready.${readiness.state}Help` as Key)}</p>
+              </details>
+            </div>
           )}
           {!session && !fatal && !linkRefused && <p className="text-muted" role="status">{t("app.loadingScenario")}</p>}
           {!session && linkOp && linkRefused && (
@@ -574,12 +578,12 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
           )}
           {session && (
             <>
-              <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+              <div className="flex items-end justify-between gap-3 border-b-2 border-ink pb-2">
                 <div className="min-w-0">
                   <div className="kpi-label">{t("field.operation")}</div>
-                  <div className="display text-[22px] text-ink" lang="en">{session.scenario.meta.title}</div>
+                  <div className="display text-[18px] text-ink" lang="en">{session.scenario.meta.title}</div>
                 </div>
-                <button className="btn btn-secondary min-h-11" onClick={() => setFieldMap((v) => !v)} aria-expanded={fieldMap}>
+                <button className="btn btn-secondary min-h-11 shrink-0" onClick={() => setFieldMap((v) => !v)} aria-expanded={fieldMap}>
                   {fieldMap ? t("field.hideMap") : t("field.pickOnMap")}
                 </button>
               </div>
@@ -588,10 +592,11 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
                   <MapView session={session} recommendation={null} selection={selection} onSelect={onMapSelect} compact />
                 </div>
               )}
+              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} part="assigned" onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
               <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
                 sessionId={session.id} onResend={queue.resend} onDiscard={queue.discard} variant="page" linkRefused={!!linkRefused} conditions={session.conditions} />
-              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
+              <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} part="other" onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
               {linkOp ? (
                 <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                   <span>{t("field.consoleHint")}</span>
@@ -624,6 +629,19 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     ["history", `${t("tab.history")} (${session?.history.length ?? 0})`],
     ["assumptions", t("tab.assumptions")],
   ];
+  const goTo = (a: Attention) => {
+    const tg = a.target;
+    if (!tg) return;
+    if ("segment" in tg) { setSelection({ type: "segment", id: tg.segment }); return; }
+    if (tg.place === "access") {
+      setTab("access"); setDrawer(true);
+      requestAnimationFrame(() => document.getElementById("panel-access")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+      return;
+    }
+    const el = document.getElementById(tg.place === "progress" ? "prog-h" : "rec-h");
+    el?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (tg.place === "recommendation") (document.querySelector("[data-approve]") as HTMLElement | null)?.focus({ preventScroll: true });
+  };
   const clockVals = session?.machines.filter((m) => m.available).map((m) => m.clock_min) ?? [];
   const clock = clockVals.length ? Math.min(...clockVals) : 0;
   return (
@@ -652,7 +670,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
           <button onClick={() => setShareOpen(true)} disabled={!session?.id || offline} className="btn btn-secondary btn-sm" data-testid="share-open">
             {t("share.button")}
           </button>
-          <button onClick={openSetup} disabled={busy || offline} className="btn btn-secondary btn-sm">{t("app.editScenario")}</button>
+          <button onClick={openSetup} disabled={busy || offline} className="btn btn-ghost btn-sm">{t("app.editScenario")}</button>
           <a href={`#/report${session?.id ? `?session=${encodeURIComponent(session.id)}` : ""}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm no-underline">{t("report.open")}</a>
           <button onClick={() => { if (confirm(t("app.resetConfirm"))) void openSession(scenarioId, undefined, true); }} disabled={busy || offline}
             className="btn btn-ghost btn-sm">{t("app.reset")}</button>
@@ -665,7 +683,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
       {session && (
         <main id="main" tabIndex={-1} className="grid flex-1 grid-cols-1 outline-none lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_468px]">
           <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col">
-            <div className="order-1 min-w-0 shrink-0"><StatusStrip session={session} pending={queue.counts.pending} offline={offline} recs={recs} /></div>
+            <div className="order-1 min-w-0 shrink-0"><SituationBoard session={session} pending={queue.counts.pending} offline={offline} recs={recs} onGo={goTo} /></div>
             <div className="relative order-2 h-[58vh] min-h-[340px] min-w-0 bg-[#e9e8e3] lg:h-auto lg:min-h-[260px] lg:flex-1">
               <MapView session={session} recommendation={rec} selection={selection} onSelect={onMapSelect} />
               <InspectCard session={session} selection={selection} onClose={() => setSelection(null)} onReport={openField}

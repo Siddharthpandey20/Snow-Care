@@ -71,7 +71,7 @@ async function serverObservations(sid) {
     await page.getByRole("button", { name: /^Field report/ }).click();
     await page.getByLabel("Road segment").selectOption("KUP-013");
     await page.getByLabel("Passable", { exact: true }).check();
-    await page.getByLabel("Machine can pass").selectOption("yes");
+    await page.getByRole("group", { name: "Can a machine pass now?" }).getByText("Yes", { exact: true }).click();
     await page.getByLabel(/^Note/).fill("track cleared by villagers");
     // Hazards are one tap each, no typing.
     await page.getByTestId("hazards").getByRole("button", { name: "Ice" }).click();

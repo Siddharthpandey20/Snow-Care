@@ -121,7 +121,7 @@ async function axe(page) {
     const obsBefore = (await get(`/api/sessions/${fsid}/observations`)).observations.length;
     await page.getByLabel("सड़क खंड").selectOption("KUP-016");
     await page.getByLabel("चलने योग्य", { exact: true }).check();
-    await page.getByLabel("मशीन निकल सकती है").selectOption("no");
+    await page.getByRole("group", { name: "क्या अभी मशीन निकल सकती है?" }).getByText("नहीं", { exact: true }).click();
     await page.getByRole("button", { name: "रिपोर्ट सहेजें" }).click();
     let stored = [];
     for (let i = 0; i < 20 && stored.length <= obsBefore; i++) {
@@ -129,7 +129,7 @@ async function axe(page) {
       stored = (await get(`/api/sessions/${fsid}/observations`)).observations;
     }
     const last = stored[stored.length - 1];
-    check(stored.length === obsBefore + 1 && last.segment_id === "KUP-016" && last.condition === "passable", "field report filed in Hindi on a phone is stored by the server");
+    check(stored.length === obsBefore + 1 && last.segment_id === "KUP-016" && last.condition === "passable" && last.machine_passable === "no", "field report filed in Hindi on a phone is stored by the server");
     await page.goto(`${BASE}/#/console`);
     await page.getByText("अगली अनुशंसित सफ़ाई").waitFor();
     check(await noOverflow(page), "Hindi console fits a 390 px screen");
