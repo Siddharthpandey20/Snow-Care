@@ -565,7 +565,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
             <p role="status" data-testid="offline-ready" data-state={readiness.state} data-map={readiness.map ? "yes" : "no"}
               className={`note ${readiness.state === "ready" ? "note-ok" : "note-warn"} text-[13px]`}>
               <b>{t(`ready.${readiness.state}` as Key)}</b>{" "}
-              {t(readiness.state === "ready" ? (readiness.map ? "ready.readyHelp" : "ready.readyNoMap") : `ready.${readiness.state}Help` as Key)}
+              {t(readiness.state === "ready" ? (readiness.map ? (linkOp ? "ready.readyHelp" : "ready.readyHelpPage") : "ready.readyNoMap") : `ready.${readiness.state}Help` as Key)}
             </p>
           )}
           {!session && !fatal && !linkRefused && <p className="text-muted" role="status">{t("app.loadingScenario")}</p>}

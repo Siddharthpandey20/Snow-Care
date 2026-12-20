@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+import { authConfig } from "../lib/auth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import type { Key } from "../i18n/messages";
@@ -134,6 +135,9 @@ export default function ShareDialog({ session, online, onClose, onSession, onToa
           <div className="space-y-4 p-5">
             <p className="text-sm">{t("share.lead")}</p>
             <p className="note note-info">{t("share.scope")}</p>
+            <p className="text-[13px] text-muted" data-testid="share-boundary">
+              {t(authConfig().mode === "cognito" ? "share.boundarySignIn" : "share.boundaryOpen")}
+            </p>
             {!created && (
               <form onSubmit={create} className="space-y-3 no-print" aria-label={t("share.create")}>
                 <label className="block">

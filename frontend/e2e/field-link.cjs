@@ -41,6 +41,8 @@ async function axe(page) {
 
 async function createLink(page, label, scan = false, roads = []) {
   await page.getByTestId("share-open").click();
+  if (scan) check(/it is not a sign-in[\s\S]*without sign-in/.test(await page.getByTestId("share-boundary").innerText()),
+    "share dialog says a link is not a sign-in and that this deployment has none");
   await page.getByTestId("share-label").fill(label);
   await page.getByTestId("share-hours").selectOption("8");
   for (const id of roads) await page.getByTestId("share-road-add").selectOption(id);

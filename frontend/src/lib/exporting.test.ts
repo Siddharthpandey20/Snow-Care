@@ -44,6 +44,12 @@ describe("exports", () => {
     const rows = accessCSV(session).trim().split("\r\n");
     expect(rows).toHaveLength(2);
     expect(rows[1]).toContain("P-01,critical,");
-    expect(rows[1]).toContain(",false,false,,,,,KUP-011 KUP-012,true");
+    expect(rows[1]).toContain(",false,false,,,,,KUP-011 KUP-012,,,,,true");
+    // With the reason a patient is cut off (operators' view), the CSV carries it too.
+    const withCut = { ...session, cutoff: { "P-01": { requirement_id: "P-01", kind: "blocked", blocked: ["KUP-012", "KUP-011"], no_depth: [], work_min: 212.5,
+      being_cleared: [], opens_at_min: null, unknown: [], unknown_shortcut: ["KUP-020"], shortcut_work_min: 0, route_segment_ids: ["KUP-011", "KUP-012"] } } } as SessionView;
+    const [head, row] = accessCSV(withCut).trim().split("\r\n");
+    expect(head).toContain(",route_segments,cutoff_reason,blocked_to_clear,clearing_work_min,unknown_to_check,simulated");
+    expect(row).toContain(",KUP-011 KUP-012,blocked,KUP-012 KUP-011,212.5,KUP-020,true");
   });
 });

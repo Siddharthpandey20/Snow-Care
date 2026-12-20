@@ -5,6 +5,7 @@ import { clockTime, duration, pct, simTime } from "../lib/format";
 import { accessCSV, auditCSV, download, roadStateGeoJSON } from "../lib/exporting";
 import { loadSnapshot } from "../lib/useFieldQueue";
 import type { SessionView } from "../lib/types";
+import { CutOffText, nowMin } from "./Panels";
 import { Mark } from "./TopBar";
 
 /**
@@ -130,9 +131,11 @@ export default function Report() {
         <tbody>
           {[...session.access].sort((a, b) => Number(a.accessible) - Number(b.accessible) || a.deadline_min - b.deadline_min).map((a) => (
             <tr key={a.requirement_id}>
-              <td className="seg">{a.requirement_id}</td><td>{tk(`urgency.${a.urgency}`, a.urgency)}</td><td>{node(a.origin_node)}</td><td>{fac(a.facility_id)}</td>
-              <td className="seg">{simTime(a.deadline_min)}</td>
-              <td>{!a.accessible ? t("access.noRoute") : a.initially_accessible ? t("access.fromStart")
+              <td className="seg whitespace-nowrap">{a.requirement_id}</td><td>{tk(`urgency.${a.urgency}`, a.urgency)}</td><td>{node(a.origin_node)}</td><td>{fac(a.facility_id)}</td>
+              <td className="seg whitespace-nowrap">{simTime(a.deadline_min)}</td>
+              <td>{!a.accessible ? (session.cutoff?.[a.requirement_id]
+                ? <CutOffText c={session.cutoff[a.requirement_id]} deadline={a.deadline_min} now={nowMin(session)} />
+                : t("access.noRoute")) : a.initially_accessible ? t("access.fromStart")
                 : `${t("access.restoredAt", { at: simTime(a.access_time_min), arrive: simTime(a.arrival_min) })} ${a.meets_deadline ? t("access.onTime") : t("access.late")}`}</td>
             </tr>
           ))}

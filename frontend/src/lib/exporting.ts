@@ -72,12 +72,16 @@ export function accessCSV(session: SessionView): string {
   const node = new Map(sc.nodes.map((n) => [n.id, n.name]));
   return toCSV(
     ["requirement_id", "urgency", "origin", "assigned_facility", "journey_type", "deadline_min", "accessible", "initially_accessible",
-      "access_time_min", "arrival_min", "meets_deadline", "restored_by_action", "route_segments", "simulated"],
-    session.access.map((a) => [
-      a.requirement_id, a.urgency, node.get(a.origin_node) ?? a.origin_node, fac.get(a.facility_id) ?? a.facility_id, a.journey_type,
-      a.deadline_min, a.accessible, a.initially_accessible, a.access_time_min, a.arrival_min, a.meets_deadline, a.restored_by_action,
-      a.route_segment_ids, true,
-    ]),
+      "access_time_min", "arrival_min", "meets_deadline", "restored_by_action", "route_segments",
+      "cutoff_reason", "blocked_to_clear", "clearing_work_min", "unknown_to_check", "simulated"],
+    session.access.map((a) => {
+      const c = a.accessible ? undefined : session.cutoff?.[a.requirement_id];
+      return [
+        a.requirement_id, a.urgency, node.get(a.origin_node) ?? a.origin_node, fac.get(a.facility_id) ?? a.facility_id, a.journey_type,
+        a.deadline_min, a.accessible, a.initially_accessible, a.access_time_min, a.arrival_min, a.meets_deadline, a.restored_by_action,
+        a.route_segment_ids, c?.kind ?? null, c?.blocked ?? [], c?.work_min ?? null, c ? [...c.unknown, ...c.unknown_shortcut] : [], true,
+      ];
+    }),
   );
 }
 

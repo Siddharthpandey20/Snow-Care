@@ -69,3 +69,17 @@ def test_mapped_roads_carry_terrain_from_the_elevation_model():
     assert "Copernicus" in sc.meta.provenance.licence and "Airbus" in sc.meta.provenance.licence
     # The schematic scenarios have no terrain rather than invented terrain.
     assert all(s.terrain is None for s in scenarios.get("kupwara-1m").segments)
+
+
+def test_cutoff_explanations_scale_to_a_larger_network():
+    from snowcare.domain.cutoff import cutoff_reasons
+    from snowcare.domain.planner import initial_state
+
+    sc = _grid(30, 2, blocked_share=0.6)  # 900 places, ~1,740 segments, 25 requirements
+    net = RoadNetwork(sc)
+    st = initial_state(sc, net)
+    start = time.perf_counter()
+    out = cutoff_reasons(sc, net, st)
+    elapsed = time.perf_counter() - start
+    assert out, "some villages are cut off on this network"
+    assert elapsed < 2, f"cut-off explanations took {elapsed:.2f} s"  # computed on every session view
