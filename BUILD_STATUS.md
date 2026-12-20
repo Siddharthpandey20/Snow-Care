@@ -30,11 +30,18 @@ chrome above step 1 of the phone form with two drop-downs.
   - Gzip uses Starlette's middleware (no new dependency), on bodies of 1 KB or more.
   - The operation and field views carry an ETag. Unchanged polls get a 304 with no body, and the field link is
     checked first.
-  - The console's 20 s change check uses `GET /api/sessions/{id}/version` instead of the whole operation.
+  - The console's 20 s change check uses `GET /api/sessions/{id}/version` instead of the whole operation. The
+    out-of-date notice now names what changed, e.g. "Rejected KM-017 (M-01)".
   - Mapped field view: 504 KB of data → 87 KB on the wire → 192 bytes when unchanged (`low-bandwidth.cjs` checks 17–18).
   - Tests through the Mangum Lambda adapter cover the base64 gzip body API Gateway needs, and the 304.
   - Not verified here: CloudFront forwarding `Accept-Encoding` and `If-None-Match` under the managed CachingDisabled
     policy. The smoke test reports compression after deploy.
+- **Heavy analysis on Lambda:**
+  - The sensitivity check takes 7.5 s locally on the mapped network: 11 configurations, each re-ranked with the
+    shift lookahead.
+  - The browser now waits up to 29 s for sensitivity and what-if, not the 20 s read limit.
+  - The API function has one full vCPU (1769 MB).
+  - Lambda timing itself is unmeasured (no deployment).
 - **Cut-off reasons proved on real data:** `tests/test_cutoff_invariants.py` (61 cases) re-derives every reason from
   the network on all bundled scenarios: each cut-off patient explained exactly once, named roads have the stated
   status, they are the only closed roads on the stated route, and opening them reconnects the patient.
@@ -157,11 +164,11 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 - **Optimality gap measured:** exhaustive single-machine branch-and-bound; the lookahead reaches the proven optimum on 88 of 91 random instances and on `kupwara-1m` (`docs/OPTIMALITY.md`, checked in CI).
 - **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
-## Current test status (all run locally, 2026-12-20 ~12:00 UTC, on `ce19b41` plus screenshots)
+## Current test status (all run locally, 2026-12-20 ~12:25 UTC, on `2e466b6`)
 
 `pytest` 320 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 103 passed · `vite build` OK · e2e: `operator-flow` 37 checks, `offline-flow` 32,
+`tsc` clean · `vitest` 104 passed · `vite build` OK · e2e: `operator-flow` 38 checks, `offline-flow` 32,
 `field-link` 35, `low-bandwidth` 19, `language-mobile-a11y` 23, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)

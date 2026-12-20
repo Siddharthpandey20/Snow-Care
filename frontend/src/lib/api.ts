@@ -1,11 +1,13 @@
 import { accessToken, signedOutByServer, type AuthConfig } from "./auth";
 import type { FieldLinkInfo } from "./types";
-import type { Comparison, ObservationPayload, Recommendations, ScenarioSummary, SensitivityReport, SessionEdits, WhatIfReport, SessionView, SyncResult } from "./types";
+import type { Comparison, ObservationPayload, Recommendations, ScenarioSummary, SensitivityReport, SessionEdits, WhatIfReport, SessionView, SyncResult, VersionChange } from "./types";
 
 export const FIELD_KEY_HEADER = "x-snowcare-field-key";
 
 /** Request time limits. API Gateway stops a request at 30 s, so waiting longer than that gains nothing. */
-export const TIMEOUT_MS = { read: 20_000, write: 30_000 };
+// `analysis`: on-demand computations the operator asked for (sensitivity, what-if). They can legitimately take
+// longer than a read on a large network, so they wait as long as the API itself allows (API Gateway: 30 s).
+export const TIMEOUT_MS = { read: 20_000, write: 30_000, analysis: 29_000 };
 
 // Same-origin by default (CloudFront routes /api to API Gateway; Vite proxies it in dev).
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
@@ -21,7 +23,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown, fieldKey?: string): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, fieldKey?: string, timeoutMs?: number): Promise<T> {
   let resp: Response;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["content-type"] = "application/json";
@@ -34,7 +36,7 @@ async function request<T>(method: string, path: string, body?: unknown, fieldKey
   // A weak signal often means requests that neither succeed nor fail. Give up after a bound, so the
   // page can fall back to its saved copy and the report queue can retry (uploads are idempotent by id).
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), method === "GET" ? TIMEOUT_MS.read : TIMEOUT_MS.write);
+  const timer = setTimeout(() => controller.abort(), timeoutMs ?? (method === "GET" ? TIMEOUT_MS.read : TIMEOUT_MS.write));
   let text: string;
   try {
     resp = await fetch(`${BASE}${path}`, {
@@ -73,7 +75,9 @@ export const api = {
     request<SessionView>("POST", `/api/scenarios/${encodeURIComponent(scenarioId)}/sessions`, edits ?? {}),
   session: (id: string) => request<SessionView>("GET", `/api/sessions/${id}`),
   /** Only the operation's version: what the console polls to notice someone else's change. */
-  sessionVersion: (id: string) => request<{ id: string; version: number }>("GET", `/api/sessions/${id}/version`),
+  sessionVersion: (id: string, since?: number) =>
+    request<{ id: string; version: number; changes?: VersionChange[]; more_changes?: number }>(
+      "GET", `/api/sessions/${id}/version${since === undefined ? "" : `?since=${since}`}`),
   recommendations: (id: string, machineId?: string) =>
     request<Recommendations>(
       "GET",
@@ -95,9 +99,11 @@ export const api = {
   machineAvailability: (id: string, machineId: string, b: { available: boolean; reason: string; state_version: number }) =>
     request<{ session: SessionView; aborted_action: string | null }>("POST", `/api/sessions/${id}/machines/${encodeURIComponent(machineId)}/availability`, b),
   whatif: (id: string, machineId?: string) =>
-    request<WhatIfReport>("GET", `/api/sessions/${id}/whatif${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`),
+    request<WhatIfReport>("GET", `/api/sessions/${id}/whatif${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`,
+      undefined, undefined, TIMEOUT_MS.analysis),
   sensitivity: (id: string, machineId?: string) =>
-    request<SensitivityReport>("GET", `/api/sessions/${id}/sensitivity${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`),
+    request<SensitivityReport>("GET", `/api/sessions/${id}/sensitivity${machineId ? `?machine_id=${encodeURIComponent(machineId)}` : ""}`,
+      undefined, undefined, TIMEOUT_MS.analysis),
   createFieldLink: (id: string, b: { label: string; hours: number; segments?: string[] }) =>
     request<{ link: FieldLinkInfo; token: string; session: SessionView }>("POST", `/api/sessions/${id}/field-links`, b),
   revokeFieldLink: (id: string, linkId: string) =>

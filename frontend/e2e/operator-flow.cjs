@@ -253,6 +253,9 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
       });
       check(res.ok, "another operator's decision is accepted by the server");
       await page.getByText(/This operation changed on the server \(version \d+ → \d+\)/).waitFor({ timeout: 30000 });
+      const what = await page.getByTestId("stale-changes").innerText();
+      check(what.includes(`Rejected ${mrec.recommendation.segment_id} (${mrec.recommendation.machine_id})`),
+        `the notice says what changed: "${what}"`);
       check(polled.length > 0 && polled.every((p) => p.endsWith("/version")),
         `the console notices another operator's change by polling only the version (${[...new Set(polled)].join(", ")})`);
     }

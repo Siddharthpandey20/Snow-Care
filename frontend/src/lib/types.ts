@@ -263,6 +263,14 @@ export interface Metrics {
   makespan_min: number;
 }
 
+/** A decision made since a given operation version (from GET /version?since=). */
+export interface VersionChange {
+  type: string;
+  segment_id: string | null;
+  machine_id: string | null;
+  state_version: number;
+}
+
 export interface HistoryEvent {
   seq: number;
   type: string;

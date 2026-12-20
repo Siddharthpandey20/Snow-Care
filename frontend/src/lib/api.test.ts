@@ -44,6 +44,20 @@ describe("request time limits", () => {
     expect(TIMEOUT_MS.write).toBeLessThanOrEqual(30_000);
   });
 
+  it("lets an analysis the operator asked for run past the read limit, up to API Gateway's", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", hangingFetch());
+    const p = api.sensitivity("abc", "M-01").catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS.read + 1);
+    let settled = false;
+    void p.then(() => (settled = true));
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS.analysis);
+    expect(((await p) as ApiError).code).toBe("timeout");
+    expect(TIMEOUT_MS.analysis).toBeLessThan(30_000);
+  });
+
   it("a refused connection is still a network error, reported at once", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
     const err = (await api.health().catch((e: unknown) => e)) as ApiError;

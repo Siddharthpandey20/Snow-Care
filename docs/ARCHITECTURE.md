@@ -102,7 +102,7 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 | POST | `/api/sessions/{sid}/simulate` | Comparison from the session's starting conditions |
 | GET | `/api/sessions/{sid}/comparison` | Stored comparison |
 | GET | `/api/sessions/{sid}/history` | Audit events and actions |
-| GET | `/api/sessions/{sid}/version` | `{id, version}` only: what the console polls every 20 s to notice another operator's change |
+| GET | `/api/sessions/{sid}/version?since=` | `{id, version}`, and with `since` the last five decisions after that version: what the console polls every 20 s to notice, and name, another operator's change |
 | POST | `/api/sessions/{sid}/field-links` | Operator: create a field link (crew code, 1–72 h); the key is returned once |
 | POST | `/api/sessions/{sid}/field-links/{id}/revoke` | Operator: withdraw a field link |
 | GET | `/api/field/{sid}` | With `x-snowcare-field-key`: the road-only view (no medical requirements, decisions or history) |

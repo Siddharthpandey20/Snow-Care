@@ -466,11 +466,18 @@ def create_app() -> FastAPI:
         return conditional_json(request, full_view(s, eng))
 
     @app.get("/api/sessions/{session_id}/version")
-    def session_version(session_id: str):
+    def session_version(session_id: str, since: int | None = Query(default=None, ge=0)):
         """What a console polls to learn that someone else changed the operation: a few bytes instead of the
-        whole operation (about 0.5 MB on the mapped network), and no access or cut-off recomputation."""
+        whole operation (about 0.5 MB on the mapped network), and no access or cut-off recomputation. With
+        ``since``, also the last few decisions that produced a newer version, so the console can say what changed."""
         s = store().get(session_id)
-        return {"id": s.id, "version": s.version}
+        out: dict = {"id": s.id, "version": s.version}
+        if since is not None:
+            newer = [h for h in s.history if h.state_version is not None and h.state_version > since]
+            out["changes"] = [{"type": h.type, "segment_id": h.segment_id, "machine_id": h.machine_id,
+                               "state_version": h.state_version} for h in newer[-5:]]
+            out["more_changes"] = max(0, len(newer) - 5)
+        return out
 
     @app.get("/api/sessions/{session_id}/recommendations")
     def recommendations(session_id: str, machine_id: str | None = Query(default=None, max_length=64),

@@ -220,6 +220,10 @@ Resources:
       Description: SnowCare HTTP API (FastAPI on Lambda)
       Handler: snowcare.aws.api_handler.handler
       Timeout: 29
+      # One full vCPU (Lambda allocates CPU in proportion to memory). The on-demand sensitivity check is
+      # CPU-bound: ~7.5 s on one local core for the mapped network, which at 1024 MB (~0.6 vCPU) would approach
+      # the browser's and API Gateway's limits. For CPU-bound work the cost per request is about the same.
+      MemorySize: 1769
       Environment:
         Variables:
           SESSION_TABLE: !Ref SessionTable
@@ -335,6 +339,10 @@ Resources:
       Description: SnowCare HTTP API (FastAPI on Lambda), signed-in variant
       Handler: snowcare.aws.api_handler.handler
       Timeout: 29
+      # One full vCPU (Lambda allocates CPU in proportion to memory). The on-demand sensitivity check is
+      # CPU-bound: ~7.5 s on one local core for the mapped network, which at 1024 MB (~0.6 vCPU) would approach
+      # the browser's and API Gateway's limits. For CPU-bound work the cost per request is about the same.
+      MemorySize: 1769
       Environment:
         Variables:
           SESSION_TABLE: !Ref SessionTable

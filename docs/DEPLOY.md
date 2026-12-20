@@ -46,7 +46,7 @@ It prints the `WebsiteUrl`.
 python3 scripts/smoke.py https://dxxxxxxxx.cloudfront.net
 ```
 
-Every line should read `PASS`, and the comparison line should read `runner=step-functions`. That proves the Step Functions path is live. The smoke test also checks that field reports are stored once in DynamoDB (a retry returns `duplicate`) and that API errors come back as JSON through CloudFront.
+Every line should read `PASS`, and the comparison line should read `runner=step-functions`. That proves the Step Functions path is live. The smoke test also checks that field reports are stored once in DynamoDB (a retry returns `duplicate`) and that API errors come back as JSON through CloudFront. The gzip line says either `gzip` or `not compressed on this path`. Either way the line passes and the app works; the second only means CloudFront did not pass `Accept-Encoding` to the API, so operation reads are larger on slow links. Worth noting, not worth blocking a submission.
 
 ## 4. Show AWS in the demo
 
@@ -59,7 +59,7 @@ Every line should read `PASS`, and the comparison line should read `runner=step-
 
 ## 5. Cost
 
-Everything is serverless and pay-per-use. A hackathon demo should cost a few cents to a few dollars, mostly CloudFront and requests. DynamoDB items expire after 7 days (TTL); point-in-time recovery is on (billed by table size, negligible here). Lambda and Step Functions log groups keep 14 days. API Gateway throttles at 20 requests/s (burst 50).
+Everything is serverless and pay-per-use. A hackathon demo should cost a few cents to a few dollars, mostly CloudFront and requests. DynamoDB items expire after 7 days (TTL); point-in-time recovery is on (billed by table size, negligible here). Lambda and Step Functions log groups keep 14 days. API Gateway throttles at 20 requests/s (burst 50). The API function has 1769 MB, which is one full vCPU. The on-demand sensitivity check is CPU-bound (about 7.5 s on one local core for the mapped network), and at the 1024 MB default (about 0.6 vCPU) it would approach the 30 s API limit. Lambda bills memory × time, so a CPU-bound request costs about the same either way. Lower `MemorySize` in `infra/template.yaml` if you prefer.
 
 ## 6. Troubleshooting
 

@@ -121,6 +121,11 @@ def test_version_endpoint_follows_decisions_and_is_small(client):
     assert client.post(f"/api/sessions/{sid}/approve", json={"machine_id": "M-01", "segment_id": "KUP-004",
                                                               "state_version": 0}).status_code == 200
     assert client.get(f"/api/sessions/{sid}/version").json()["version"] == client.get(f"/api/sessions/{sid}").json()["version"] == 1
+    r = client.get(f"/api/sessions/{sid}/version", params={"since": 0}).json()
+    assert r["changes"] == [{"type": "approved", "segment_id": "KUP-004", "machine_id": "M-01", "state_version": 1}]
+    assert r["more_changes"] == 0
+    assert client.get(f"/api/sessions/{sid}/version", params={"since": 1}).json()["changes"] == []
+    assert client.get(f"/api/sessions/{sid}/version", params={"since": -1}).status_code == 422
     r = client.get("/api/sessions/does-not-exist/version")
     assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
 

@@ -4,7 +4,7 @@
 
 SnowCare is human-approved decision support for district winter-emergency control rooms. When prolonged snowfall cuts off villages, it recommends **which blocked road segment a snow-clearance machine should clear next**, so that people with time-critical medical needs regain a passable route to the facility a clinician assigned them. It explains every recommendation and compares it with a conventional road-class priority order under identical conditions. The interface is available in **English and Hindi**, and field crews can report road conditions from a phone with no signal.
 
-> Built for **WeMakeDevs × AWS Winter Hacks 2026**. All roads in the bundled scenarios are **schematic** and all medical requirements are **synthetic**. SnowCare does not replace JKSDMA or district control rooms. It does not triage patients, dispatch ambulances, track people or control machines.
+> Built for **WeMakeDevs × AWS Winter Hacks 2026**. Road lines are **schematic** in most bundled scenarios and **mapped** in one (OpenStreetMap and TomTom via Overture Maps; not verified by a road authority). All medical requirements are **synthetic**. SnowCare does not replace JKSDMA or district control rooms. It does not triage patients, dispatch ambulances, track people or control machines.
 
 | | |
 |---|---|

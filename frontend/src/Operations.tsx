@@ -18,7 +18,7 @@ import { currentLink, forgetLink, isLinkRefusal, linkFromLocation, markRefused, 
 import { wallTime } from "./lib/format";
 import { loadSnapshot, saveSnapshot, useFieldQueue, useOnline } from "./lib/useFieldQueue";
 import { useOfflineReady } from "./lib/useOfflineReady";
-import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, Selection, SensitivityReport, SessionEdits, SessionView, WhatIfReport, ScenarioSummary } from "./lib/types";
+import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, Selection, SensitivityReport, SessionEdits, SessionView, WhatIfReport, ScenarioSummary, VersionChange } from "./lib/types";
 
 const ComparisonView = lazy(() => import("./components/ComparisonView"));
 const ShareDialog = lazy(() => import("./components/ShareDialog"));
@@ -130,6 +130,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
   const [fieldOpen, setFieldOpen] = useState(false);
   const [fieldSegment, setFieldSegment] = useState<string | null>(null);
   const [remoteVersion, setRemoteVersion] = useState<number | null>(null); // a newer version seen on the server
+  const [remoteChanges, setRemoteChanges] = useState<{ list: VersionChange[]; more: number }>({ list: [], more: 0 });
   const [fieldMap, setFieldMap] = useState(false);
   const [linkOp, setLinkOp] = useState<string | null>(() => initialLinkOp(mode));
   const [linkRefused, setLinkRefused] = useState<string | null>(() => (linkOp ? storedLink(linkOp)?.refused ?? null : null));
@@ -369,8 +370,11 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     const check = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const s = await api.sessionVersion(session.id);
-        if (s.version !== session.version) setRemoteVersion(s.version);
+        const s = await api.sessionVersion(session.id, session.version);
+        if (s.version !== session.version) {
+          setRemoteVersion(s.version);
+          setRemoteChanges({ list: s.changes ?? [], more: s.more_changes ?? 0 });
+        }
       } catch { /* the next check retries */ }
     };
     const id = setInterval(check, POLL_MS);
@@ -511,7 +515,18 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
       )}
       {stale && !offline && (
         <div role="status" data-testid="stale-banner" className="flex flex-wrap items-center gap-3 border-b border-[#b9cfe5] bg-info-soft px-4 py-2 text-sm text-[#143f66]">
-          <span>{t("app.staleBanner", { from: session!.version, to: remoteVersion! })}</span>
+          <span>
+            {t("app.staleBanner", { from: session!.version, to: remoteVersion! })}
+            {remoteChanges.list.length > 0 && (
+              <> {t("app.staleWhat")}{" "}
+                <b data-testid="stale-changes">
+                  {remoteChanges.list.map((c) => [i18n.tk(`event.${c.type}`, c.type), c.segment_id, c.machine_id && `(${c.machine_id})`]
+                    .filter(Boolean).join(" ")).join("; ")}
+                  {remoteChanges.more > 0 && ` ${tn("sit.more", remoteChanges.more)}`}
+                </b>
+              </>
+            )}
+          </span>
           <button onClick={reloadLatest} disabled={busy} className="btn btn-secondary btn-sm">{t("app.loadLatest")}</button>
         </div>
       )}
