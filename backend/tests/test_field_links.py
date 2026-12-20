@@ -350,3 +350,36 @@ def test_assigned_roads_are_validated(client):
     assert client.post(f"/api/sessions/{sid}/field-links", json={"label": "Crew", "segments": ["x" * 41]}).status_code == 422
     # Nothing was created by the refused requests.
     assert client.get(f"/api/sessions/{sid}").json()["field_links"] == []
+
+
+# ---------------------------------------------------------------- polling an unchanged operation
+def test_unchanged_field_view_is_answered_304_and_a_change_or_revocation_is_not(client):
+    sid = new_op(client)
+    out = make_link(client, sid)
+    first = client.get(f"/api/field/{sid}", headers={H: out["token"]})
+    tag = first.headers["etag"]
+    assert first.status_code == 200 and first.headers["cache-control"] == "private, no-cache"
+    again = client.get(f"/api/field/{sid}", headers={H: out["token"], "if-none-match": tag})
+    assert again.status_code == 304 and again.content == b"" and again.headers["etag"] == tag
+    # A weak validator (as a proxy that compresses may send) matches too.
+    assert client.get(f"/api/field/{sid}", headers={H: out["token"], "if-none-match": f"W/{tag}"}).status_code == 304
+    # A field report changes the road picture: the same validator now gets the new view.
+    assert client.post(f"/api/field/{sid}/observations", headers={H: out["token"]},
+                       json={"observations": [obs()]}).status_code == 200
+    changed = client.get(f"/api/field/{sid}", headers={H: out["token"], "if-none-match": tag})
+    assert changed.status_code == 200 and changed.headers["etag"] != tag
+    # The link is checked before the validator: a withdrawn link is refused even with a current ETag.
+    client.post(f"/api/sessions/{sid}/field-links/{out['link']['id']}/revoke")
+    r = client.get(f"/api/field/{sid}", headers={H: out["token"], "if-none-match": changed.headers["etag"]})
+    assert r.status_code == 401 and r.json()["error"]["code"] == "field_link_revoked"
+
+
+def test_unchanged_operation_is_answered_304_until_a_decision(client):
+    sid = new_op(client)
+    tag = client.get(f"/api/sessions/{sid}").headers["etag"]
+    assert client.get(f"/api/sessions/{sid}", headers={"if-none-match": tag}).status_code == 304
+    v = client.get(f"/api/sessions/{sid}/version").json()["version"]
+    assert client.post(f"/api/sessions/{sid}/approve", json={"machine_id": "M-01", "segment_id": "KUP-004",
+                                                              "state_version": v}).status_code == 200
+    r = client.get(f"/api/sessions/{sid}", headers={"if-none-match": tag})
+    assert r.status_code == 200 and r.json()["version"] == v + 1 and r.headers["etag"] != tag

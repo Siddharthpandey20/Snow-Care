@@ -102,6 +102,7 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 | POST | `/api/sessions/{sid}/simulate` | Comparison from the session's starting conditions |
 | GET | `/api/sessions/{sid}/comparison` | Stored comparison |
 | GET | `/api/sessions/{sid}/history` | Audit events and actions |
+| GET | `/api/sessions/{sid}/version` | `{id, version}` only: what the console polls every 20 s to notice another operator's change |
 | POST | `/api/sessions/{sid}/field-links` | Operator: create a field link (crew code, 1–72 h); the key is returned once |
 | POST | `/api/sessions/{sid}/field-links/{id}/revoke` | Operator: withdraw a field link |
 | GET | `/api/field/{sid}` | With `x-snowcare-field-key`: the road-only view (no medical requirements, decisions or history) |
@@ -114,6 +115,8 @@ Three further rules came out of counterexample tests (`backend/tests/test_planne
 | GET | `/api/sessions/{sid}/whatif?machine_id=&segments=` | Shift what-if for up to 4 first moves (default: recommendation + top 3) |
 
 Errors are always `{"error": {"code", "message", "details"}}` with status 404, 409, 422 or 502.
+
+Responses of 1 KB or more are gzip-compressed when the client accepts it. `GET /api/sessions/{sid}` and `GET /api/field/{sid}` carry an `ETag` with `Cache-Control: private, no-cache`. The browser revalidates on each request, and an unchanged operation is answered `304` with no body. The field link is checked first, so a withdrawn link is refused even with a current ETag. On the mapped network the road picture is 504 KB of JSON, 87 KB compressed and 192 bytes when unchanged (`frontend/e2e/low-bandwidth.cjs`).
 
 ## DynamoDB layout
 

@@ -72,6 +72,8 @@ export const api = {
   createSession: (scenarioId: string, edits?: SessionEdits) =>
     request<SessionView>("POST", `/api/scenarios/${encodeURIComponent(scenarioId)}/sessions`, edits ?? {}),
   session: (id: string) => request<SessionView>("GET", `/api/sessions/${id}`),
+  /** Only the operation's version: what the console polls to notice someone else's change. */
+  sessionVersion: (id: string) => request<{ id: string; version: number }>("GET", `/api/sessions/${id}/version`),
   recommendations: (id: string, machineId?: string) =>
     request<Recommendations>(
       "GET",

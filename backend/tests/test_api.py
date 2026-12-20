@@ -114,6 +114,17 @@ def test_stale_version_conflicts(client):
     assert r.status_code == 409 and r.json()["error"]["details"]["current_version"] == 0
 
 
+def test_version_endpoint_follows_decisions_and_is_small(client):
+    sid = new_session(client)["id"]
+    r = client.get(f"/api/sessions/{sid}/version")
+    assert r.status_code == 200 and r.json() == {"id": sid, "version": 0} and len(r.content) < 100
+    assert client.post(f"/api/sessions/{sid}/approve", json={"machine_id": "M-01", "segment_id": "KUP-004",
+                                                              "state_version": 0}).status_code == 200
+    assert client.get(f"/api/sessions/{sid}/version").json()["version"] == client.get(f"/api/sessions/{sid}").json()["version"] == 1
+    r = client.get("/api/sessions/does-not-exist/version")
+    assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+
+
 def test_session_edits_change_inputs(client):
     s = new_session(client, edits={
         "segment_overrides": [{"segment_id": "KUP-004", "status": "open"}],

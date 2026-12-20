@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 from datetime import datetime, timezone
@@ -9,9 +10,11 @@ from functools import lru_cache
 from typing import Literal
 
 from fastapi import FastAPI, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -312,6 +315,23 @@ def recommendations_view(
 
 
 # --------------------------------------------------------------------- app
+
+def conditional_json(request: Request, payload: dict) -> Response:
+    """A JSON response with an ETag, answered with 304 and no body when the client already holds it.
+
+    The browser revalidates on every poll (``no-cache``) and keeps the copy only for this user (``private``), so a
+    phone polling an unchanged operation downloads a few hundred bytes instead of the whole road picture.
+    """
+    resp = JSONResponse(jsonable_encoder(payload))
+    tag = '"' + hashlib.sha256(resp.body).hexdigest()[:32] + '"'
+    headers = {"etag": tag, "cache-control": "private, no-cache"}
+    held = [t.strip().removeprefix("W/") for t in request.headers.get("if-none-match", "").split(",")]
+    if tag in held:
+        return Response(status_code=304, headers=headers)
+    resp.headers.update(headers)
+    return resp
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="SnowCare API",
@@ -319,6 +339,11 @@ def create_app() -> FastAPI:
         description="Human-approved, patient-access-aware snow-clearance decision support. All data is simulated.",
     )
     origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()]
+
+    # Compress responses for clients that accept gzip: an operation on the mapped network is ~0.5 MB of JSON and
+    # ~0.09 MB gzipped, which matters on a slow district-office or field connection. Small bodies are left alone.
+    # Added first, so it is innermost and sees whole response bodies (the auth middleware below streams them).
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
     @app.middleware("http")
     async def _actor(request: Request, call_next):
@@ -436,9 +461,16 @@ def create_app() -> FastAPI:
 
     # ---------------------------------------------------------------- sessions
     @app.get("/api/sessions/{session_id}")
-    def get_session(session_id: str):
+    def get_session(session_id: str, request: Request):
         s, eng = load(session_id)
-        return full_view(s, eng)
+        return conditional_json(request, full_view(s, eng))
+
+    @app.get("/api/sessions/{session_id}/version")
+    def session_version(session_id: str):
+        """What a console polls to learn that someone else changed the operation: a few bytes instead of the
+        whole operation (about 0.5 MB on the mapped network), and no access or cut-off recomputation."""
+        s = store().get(session_id)
+        return {"id": s.id, "version": s.version}
 
     @app.get("/api/sessions/{session_id}/recommendations")
     def recommendations(session_id: str, machine_id: str | None = Query(default=None, max_length=64),
@@ -568,7 +600,7 @@ def create_app() -> FastAPI:
     def field_get(session_id: str, request: Request):
         s, eng, link = field_load(session_id, request)
         stored, conds = context(s)
-        return field_view(s, eng, conds, stored, link)
+        return conditional_json(request, field_view(s, eng, conds, stored, link))
 
     @app.post("/api/field/{session_id}/observations")
     def field_submit(session_id: str, body: ObservationBatch, request: Request):

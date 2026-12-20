@@ -239,6 +239,24 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     await terrain.waitFor({ state: "detached", timeout: 3000 }).catch(() => undefined);
     check(await page.getByTestId("terrain").count() === 0, "Escape closes the inspect card");
 
+    // Another operator changes the operation: the console notices by polling only the version (a few bytes, not
+    // the ~0.5 MB operation) and says so without applying anything.
+    {
+      const msid = await page.evaluate(() => JSON.parse(localStorage.getItem("snowcare.session")).id);
+      const polled = [];
+      page.on("request", (r) => { if (r.url().includes(`/api/sessions/${msid}`)) polled.push(new URL(r.url()).pathname); });
+      const mrec = await get(`/api/sessions/${msid}/recommendations`);
+      const res = await fetch(`${API}/api/sessions/${msid}/reject`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ machine_id: mrec.recommendation.machine_id, segment_id: mrec.recommendation.segment_id,
+          reason: "e2e: another operator rejects", state_version: mrec.state_version }),
+      });
+      check(res.ok, "another operator's decision is accepted by the server");
+      await page.getByText(/This operation changed on the server \(version \d+ → \d+\)/).waitFor({ timeout: 30000 });
+      check(polled.length > 0 && polled.every((p) => p.endsWith("/version")),
+        `the console notices another operator's change by polling only the version (${[...new Set(polled)].join(", ")})`);
+    }
+
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("OPERATOR FLOW: PASS");
   } catch (e) {

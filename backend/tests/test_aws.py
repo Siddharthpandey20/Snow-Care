@@ -316,3 +316,55 @@ def test_data_limit_exceeded_falls_back_but_other_failures_surface(monkeypatch):
     assert runner == "in-process-payload-limit"
     with pytest.raises(WorkflowError, match="States.TaskFailed"):
         run_comparison(sc, Failing("States.TaskFailed"))
+
+
+def _lambda_event(method: str, path: str, headers: dict, body: str | None = None) -> dict:
+    return {
+        "version": "2.0", "routeKey": "$default", "rawPath": path, "rawQueryString": "",
+        "headers": {"host": "example.com", **headers},
+        "requestContext": {"http": {"method": method, "path": path, "sourceIp": "1.1.1.1", "protocol": "HTTP/1.1"},
+                           "stage": "$default", "requestId": "1", "accountId": "1", "apiId": "1",
+                           "domainName": "example.com", "domainPrefix": "example", "time": "now", "timeEpoch": 0},
+        "body": body, "isBase64Encoded": False,
+    }
+
+
+def test_lambda_handler_gzips_large_responses_as_base64_for_api_gateway():
+    """Through the real Lambda adapter: a gzip-accepting client gets a base64-encoded gzip body (as API Gateway
+    requires for binary), which decodes to the same JSON; a client that does not accept gzip gets plain JSON."""
+    import base64
+    import gzip
+
+    from snowcare.aws.api_handler import handler
+
+    created = handler(_lambda_event("POST", "/api/scenarios/kupwara-mapped/sessions",
+                                    {"content-type": "application/json"}, "{}"), None)
+    assert created["statusCode"] == 201
+    sid = json.loads(created["body"] if not created["isBase64Encoded"]
+                     else gzip.decompress(base64.b64decode(created["body"])))["id"]
+
+    plain = handler(_lambda_event("GET", f"/api/sessions/{sid}", {}), None)
+    assert plain["statusCode"] == 200 and not plain["isBase64Encoded"]
+    assert "content-encoding" not in plain["headers"]
+    raw = plain["body"].encode()
+
+    zipped = handler(_lambda_event("GET", f"/api/sessions/{sid}", {"accept-encoding": "gzip, deflate, br"}), None)
+    assert zipped["statusCode"] == 200 and zipped["isBase64Encoded"]
+    assert zipped["headers"]["content-encoding"] == "gzip"
+    body = gzip.decompress(base64.b64decode(zipped["body"]))
+    assert json.loads(body) == json.loads(raw)
+    assert len(base64.b64decode(zipped["body"])) * 4 < len(raw)  # the mapped operation compresses over 4x
+
+    # Polling an unchanged operation: 304 with no body, through the adapter too.
+    tag = zipped["headers"]["etag"]
+    same = handler(_lambda_event("GET", f"/api/sessions/{sid}", {"accept-encoding": "gzip", "if-none-match": tag}), None)
+    assert same["statusCode"] == 304 and same["body"] == "" and same["headers"]["etag"] == tag
+
+
+def test_small_responses_are_not_compressed():
+    from snowcare.aws.api_handler import handler
+
+    r = handler(_lambda_event("GET", "/api/sessions/does-not-exist", {"accept-encoding": "gzip"}), None)
+    assert len(r["body"]) < 1024
+    assert r["statusCode"] == 404 and not r["isBase64Encoded"] and "content-encoding" not in r["headers"]
+    assert json.loads(r["body"])["error"]["code"] == "not_found"

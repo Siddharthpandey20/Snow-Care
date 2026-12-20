@@ -150,6 +150,30 @@ async function post(path, body) {
       "turning the map off is remembered on this device after a reload");
     await saveCtx.close();
 
+    // 7. What the road picture costs on the wire: compressed the first time, and almost nothing when a phone
+    //    asks again and nothing has changed (the browser revalidates; the server answers 304 without a body).
+    {
+      const wctx = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
+      const wp = await wctx.newPage();
+      const cdp = await wctx.newCDPSession(wp);
+      await cdp.send("Network.enable");
+      const ids = new Set(), wire = [];
+      cdp.on("Network.responseReceived", (e) => { if (new URL(e.response.url).pathname === `/api/field/${sid}`) ids.add(e.requestId); });
+      cdp.on("Network.loadingFinished", (e) => { if (ids.has(e.requestId)) wire.push(e.encodedDataLength); });
+      let decoded = 0;
+      wp.on("response", async (r) => { if (new URL(r.url()).pathname === `/api/field/${sid}`) decoded = Math.max(decoded, (await r.body().catch(() => Buffer.alloc(0))).length); });
+      await wp.goto(url);
+      await wp.getByTestId("link-banner").waitFor();
+      await wp.waitForLoadState("networkidle");
+      await wp.reload();
+      await wp.getByTestId("link-banner").waitFor();
+      await wp.waitForLoadState("networkidle");
+      check(wire.length >= 2 && decoded > 0 && wire[0] * 3 < decoded,
+        `road picture arrives compressed: ${Math.round(wire[0] / 1024)} KB on the wire for ${Math.round(decoded / 1024)} KB of data`);
+      check(wire[wire.length - 1] < 2048, `asked again unchanged, it costs ${wire[wire.length - 1]} bytes (304, kept copy reused)`);
+      await wctx.close();
+    }
+
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("LOW BANDWIDTH: PASS");
   } catch (e) {

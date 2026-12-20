@@ -5,7 +5,7 @@ Usage:  python3 scripts/smoke.py https://dxxxx.cloudfront.net
         python3 scripts/smoke.py http://localhost:8000
 
 Exercises: health, scenarios, session creation, recommendation, approval,
-duplicate-approval rejection, completion, dynamic re-ranking, field-report
+duplicate-approval rejection, completion, dynamic re-ranking, response compression, field-report
 idempotency (DynamoDB conditional writes when deployed), API errors staying
 JSON (not rewritten by CloudFront), sensitivity, what-if, and the
 baseline-vs-SnowCare comparison (via Step Functions when deployed).
@@ -13,6 +13,7 @@ baseline-vs-SnowCare comparison (via Step Functions when deployed).
 
 from __future__ import annotations
 
+import gzip
 import json
 import os
 import sys
@@ -72,6 +73,16 @@ def main() -> int:
     if st != 201:
         return 1
     sid = sess["id"]
+
+    # Compressed responses for slow links: the body must decode to the same operation. Whether a gzip-accepting
+    # browser receives it compressed depends on CloudFront forwarding Accept-Encoding; reported, not required.
+    headers = {"accept-encoding": "gzip"} | ({"authorization": f"Bearer {TOKEN}"} if TOKEN else {})
+    req = urllib.request.Request(base.rstrip("/") + f"/api/sessions/{sid}", headers=headers)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        raw, enc = resp.read(), resp.headers.get("content-encoding", "")
+    body = json.loads(gzip.decompress(raw) if enc == "gzip" else raw)
+    check("GET session with Accept-Encoding: gzip decodes to the same operation", body.get("id") == sid,
+          f"{len(raw) // 1024} KB transferred, {'gzip' if enc == 'gzip' else 'not compressed on this path'}")
 
     st, rec = call(base, "GET", f"/api/sessions/{sid}/recommendations")
     best = rec.get("recommendation") or {}

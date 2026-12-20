@@ -369,7 +369,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
     const check = async () => {
       if (document.visibilityState !== "visible") return;
       try {
-        const s = await api.session(session.id);
+        const s = await api.sessionVersion(session.id);
         if (s.version !== session.version) setRemoteVersion(s.version);
       } catch { /* the next check retries */ }
     };
