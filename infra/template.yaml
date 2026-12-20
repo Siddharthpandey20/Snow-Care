@@ -39,6 +39,8 @@ Resources:
         Enabled: true
       SSESpecification:
         SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
 
   AssetsBucket:
     Type: AWS::S3::Bucket
@@ -61,6 +63,12 @@ Resources:
       Description: Step Functions tasks - run one clearance policy, or compare two results
       Handler: snowcare.aws.workflow_handler.handler
       Timeout: 60
+
+  WorkflowLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${WorkflowFunction}
+      RetentionInDays: 14
 
   ComparisonLogGroup:
     Type: AWS::Logs::LogGroup
@@ -206,6 +214,12 @@ Resources:
             Path: "/api/{proxy+}"
             Method: ANY
 
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ApiFunction}
+      RetentionInDays: 14
+
   # ------------------------------------------------------------------ web
   WebBucket:
     Type: AWS::S3::Bucket
@@ -253,6 +267,7 @@ Resources:
           ViewerProtocolPolicy: redirect-to-https
           Compress: true
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
         CacheBehaviors:
           - PathPattern: /api/*
             TargetOriginId: api
@@ -265,9 +280,9 @@ Resources:
             ViewerProtocolPolicy: https-only
             CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
             OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
-        CustomErrorResponses:
-          - { ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0 }
-          - { ErrorCode: 404, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0 }
+        # No CustomErrorResponses: they apply to every behaviour, so an API 404/403 would reach the
+        # browser as index.html with status 200 and break error handling and offline sync. The app
+        # has no client-side routes, so no SPA fallback is needed.
 
   WebBucketPolicy:
     Type: AWS::S3::BucketPolicy

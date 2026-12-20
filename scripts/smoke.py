@@ -5,7 +5,9 @@ Usage:  python3 scripts/smoke.py https://dxxxx.cloudfront.net
         python3 scripts/smoke.py http://localhost:8000
 
 Exercises: health, scenarios, session creation, recommendation, approval,
-duplicate-approval rejection, completion, dynamic re-ranking, and the
+duplicate-approval rejection, completion, dynamic re-ranking, field-report
+idempotency (DynamoDB conditional writes when deployed), API errors staying
+JSON (not rewritten by CloudFront), sensitivity, what-if, and the
 baseline-vs-SnowCare comparison (via Step Functions when deployed).
 """
 
@@ -15,6 +17,8 @@ import json
 import sys
 import urllib.error
 import urllib.request
+import uuid
+from datetime import datetime, timezone
 
 
 def call(base: str, method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
@@ -23,9 +27,12 @@ def call(base: str, method: str, path: str, body: dict | None = None) -> tuple[i
                                  headers={"content-type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
-            return resp.status, json.loads(resp.read() or b"{}")
+            status, raw, ctype = resp.status, resp.read(), resp.headers.get("content-type", "")
     except urllib.error.HTTPError as err:
-        return err.code, json.loads(err.read() or b"{}")
+        status, raw, ctype = err.code, err.read(), err.headers.get("content-type", "")
+    if "json" not in ctype:
+        return status, {"_non_json": raw[:80].decode(errors="replace")}
+    return status, json.loads(raw or b"{}")
 
 
 def main() -> int:
@@ -72,6 +79,28 @@ def main() -> int:
         nxt = rec2.get("recommendation") or {}
         check("re-ranked recommendation after completion", st == 200 and nxt.get("segment_id") != best.get("segment_id"),
               f"next {nxt.get('segment_id')} from {nxt.get('start_node')}")
+
+    st, missing = call(base, "GET", "/api/sessions/does-not-exist")
+    check("unknown session is a JSON 404", st == 404 and missing.get("error", {}).get("code") == "not_found",
+          str(missing)[:80])
+
+    seg_id = best.get("segment_id") or "KUP-001"
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    obs = {
+        "id": str(uuid.uuid4()), "segment_id": seg_id, "condition": "blocked", "snow_depth_range": "30-60",
+        "machine_passable": "no", "reporter_id": "FW-SMOKE", "observed_at": now, "created_at": now,
+    }
+    st, first = call(base, "POST", f"/api/sessions/{sid}/observations", {"observations": [obs]})
+    st2, again = call(base, "POST", f"/api/sessions/{sid}/observations", {"observations": [obs]})
+    r1 = [r.get("status") for r in first.get("results", [])]
+    r2 = [r.get("status") for r in again.get("results", [])]
+    check("field report stored once, retry is a duplicate", st == 200 and st2 == 200 and r1 == ["created"] and r2 == ["duplicate"],
+          f"{r1} then {r2}")
+
+    st, sens = call(base, "GET", f"/api/sessions/{sid}/sensitivity")
+    check("GET sensitivity", st == 200 and sens.get("executed") == 11, sens.get("statement", str(sens))[:90])
+    st, wi = call(base, "GET", f"/api/sessions/{sid}/whatif")
+    check("GET what-if", st in (200, 422) and ("options" in wi or "error" in wi), (wi.get("statement") or str(wi))[:90])
 
     st, sim = call(base, "POST", f"/api/sessions/{sid}/simulate")
     comp = sim.get("comparison", {})

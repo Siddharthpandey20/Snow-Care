@@ -46,20 +46,20 @@ It prints the `WebsiteUrl`.
 python3 scripts/smoke.py https://dxxxxxxxx.cloudfront.net
 ```
 
-Every line should read `PASS`, and the comparison line should read `runner=step-functions`. That proves the Step Functions path is live.
+Every line should read `PASS`, and the comparison line should read `runner=step-functions`. That proves the Step Functions path is live. The smoke test also checks that field reports are stored once in DynamoDB (a retry returns `duplicate`) and that API errors come back as JSON through CloudFront.
 
 ## 4. Show AWS in the demo
 
 | Where | What to show |
 |---|---|
 | Step Functions console → state machine `ComparisonStateMachine…` → Executions → open the latest one | Parallel `RoadClassBaseline ‖ SnowCarePlanner` → `Compare`. Express executions appear under *Logs*, because logging is enabled. |
-| DynamoDB console → table → Explore items | `SESSION#…` items: `STATE` plus one `EVENT#…` per approval, override or completion |
+| DynamoDB console → table → Explore items | `SESSION#…` items: `STATE`, one `EVENT#…` per decision, and one `OBS#…` per field report |
 | CloudFront | The distribution serving both the site and `/api` |
 | Lambda | The two functions. Use *Monitor* for invocations. |
 
 ## 5. Cost
 
-Everything is serverless and pay-per-use. A hackathon demo should cost a few cents to a few dollars, mostly CloudFront and requests. DynamoDB items expire after 7 days (TTL). The comparison log group keeps 14 days.
+Everything is serverless and pay-per-use. A hackathon demo should cost a few cents to a few dollars, mostly CloudFront and requests. DynamoDB items expire after 7 days (TTL); point-in-time recovery is on (billed by table size, negligible here). Lambda and Step Functions log groups keep 14 days. API Gateway throttles at 20 requests/s (burst 50).
 
 ## 6. Troubleshooting
 
@@ -68,6 +68,7 @@ Everything is serverless and pay-per-use. A hackathon demo should cost a few cen
 | `aws: command not found` | Install AWS CLI v2. |
 | `pip ... --platform` fails | Upgrade pip: `python3 -m pip install -U pip`. |
 | Stack fails on `WebDistribution` | Retry. CloudFront occasionally throttles new distributions on new accounts. Check that the account can create CloudFront distributions. |
+| `ROLLBACK_COMPLETE` (first deploy failed) | `deploy.sh` stops and prints the delete command. Read the failure reason in the CloudFormation console *Events* tab, delete the stack, fix, re-run. |
 | Web app shows an API error right after the first deploy | Wait a few minutes for CloudFront, then hard refresh. |
 | `/health` works but `simulate` returns `workflow_failed` | Open the Step Functions execution logs. The Lambda error is in the failed task's output. |
 | You need to change scenarios without redeploying | Upload JSON to `s3://<AssetsBucketName>/scenarios/`. Invalid files are logged and skipped, and the bundled scenarios keep working. New Lambda containers pick up the change. |

@@ -29,6 +29,19 @@ if ! aws s3api head-bucket --bucket "$ARTIFACTS" 2>/dev/null; then
     BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 fi
 
+STATUS="$(aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)"
+case "$STATUS" in
+  ROLLBACK_COMPLETE)
+    echo "Stack '$STACK' is in ROLLBACK_COMPLETE (a failed first deploy) and cannot be updated."
+    echo "Inspect the failure in the CloudFormation console, then remove it with:"
+    echo "  aws cloudformation delete-stack --stack-name $STACK && aws cloudformation wait stack-delete-complete --stack-name $STACK"
+    echo "and run this script again. Nothing was changed."
+    exit 1 ;;
+  *_IN_PROGRESS)
+    echo "Stack '$STACK' is busy ($STATUS). Wait for it to finish, then run this script again."
+    exit 1 ;;
+esac
+
 echo "==> 3/6 Packaging and deploying CloudFormation (SAM transform)"
 mkdir -p "$ROOT/build"
 aws cloudformation package --template-file "$ROOT/infra/template.yaml" \
