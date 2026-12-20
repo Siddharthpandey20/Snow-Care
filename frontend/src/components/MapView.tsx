@@ -1,3 +1,4 @@
+import { declutter } from "../lib/declutter";
 import maplibregl, { type GeoJSONSource, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -38,6 +39,8 @@ const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: 
 type T = (k: Key, p?: Record<string, string | number>) => string;
 
 function nodeMarker(t: T, kind: string, unmet: number, label: string, selected: boolean, hideLabel = false): HTMLElement {
+  // Which names keep their place when the map is crowded: facilities, then villages with unmet needs.
+  const priority = kind === "facility_access" ? 3 : unmet > 0 ? 2 : kind === "depot" ? 0 : 1;
   const el = document.createElement("button");
   el.type = "button";
   el.className = "sc-marker";
@@ -58,6 +61,7 @@ function nodeMarker(t: T, kind: string, unmet: number, label: string, selected: 
   if (!hideLabel) {
     const tag = document.createElement("span");
     tag.className = "sc-label";
+    tag.dataset.priority = String(priority);
     tag.textContent = label;
     el.appendChild(document.createTextNode(" ")); // keeps "1 Valley village T" as words for assistive tech
     el.appendChild(tag);
@@ -114,6 +118,9 @@ export default function MapView({ session, recommendation, selection, onSelect, 
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+    const relabel = () => { if (container.current) declutter(container.current); };
+    map.on("moveend", relabel);
+    map.on("resize", relabel);
     map.on("load", () => {
       map.addSource("segments", { type: "geojson", data: EMPTY });
       map.addSource("route", { type: "geojson", data: EMPTY });
@@ -232,7 +239,7 @@ export default function MapView({ session, recommendation, selection, onSelect, 
         st === "restricted" ? "bg-white text-[#8a5300] border-[#a16207]" :
         st === "unknown" ? "bg-white text-[#6d28d9] border-[#6d28d9] border-dotted" :
         "bg-white text-[#15803d] border-[#15803d]";
-      el.className = `rounded-[2px] border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
+      el.className = `sc-tag rounded-[2px] border px-1 py-px font-mono text-[10px] font-semibold leading-tight ${tone}`;
       const visible = s.id.replace(/^[A-Z]+-/, "") + (flagged ? " !" : st === "unknown" ? " ?" : st === "restricted" ? " ~" : "");
       el.textContent = visible;
       // The name contains the visible tag text, then what it means.
@@ -248,6 +255,8 @@ export default function MapView({ session, recommendation, selection, onSelect, 
       add(machineMarker(t, m.machine_id, m.action_id !== null, m.available, selected), [n.lon + off[0], n.lat + off[1]],
         { type: "machine", id: m.machine_id });
     });
+    const frame = requestAnimationFrame(() => { if (container.current) declutter(container.current); });
+    return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, scenario, session.access, session.machines, session.segment_status, selection, recId, review, t]);
 

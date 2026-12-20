@@ -224,13 +224,16 @@ def test_mapped_network_fits_the_step_functions_payload_limit():
     assert len(body.encode()) <= SFN_PAYLOAD_LIMIT // 2
     event = json.loads(body)
     results = [handle_task({"task": "simulate", "role": r, **event}) for r in ("baseline", "planner", "greedy")]
-    state = json.dumps({**event, "results": results})
-    assert len(state.encode()) < SFN_PAYLOAD_LIMIT  # the Compare step's input
+    # The Parallel state's output (ResultPath: $) is the results alone; the Compare step's input and output
+    # stay well under the limit, with room for a larger edited operation.
+    assert len(json.dumps(results).encode()) < SFN_PAYLOAD_LIMIT * 0.7
+    assert len(json.dumps(handle_task({"task": "compare", "results": results})).encode()) < SFN_PAYLOAD_LIMIT * 0.7
     via_tasks = handle_task({"task": "compare", "results": results})
     direct, _ = run_comparison(sc)
     assert json.dumps(via_tasks, sort_keys=True) == json.dumps(direct.model_dump(mode="json"), sort_keys=True)
     template = (Path(__file__).resolve().parents[2] / "infra" / "template.yaml").read_text()
     assert template.count("scenario_gz.$: $.scenario_gz") == 3 and "scenario.$: $.scenario\n" not in template
+    assert "results.$: $\n" in template and "ResultPath: $.results" not in template
 
 
 def test_compressed_scenario_is_validated():
@@ -239,3 +242,72 @@ def test_compressed_scenario_is_validated():
     with pytest.raises(Exception):
         decode_scenario({"scenario_gz": "not base64!"})
 
+
+
+def test_gzip_bomb_is_refused_without_inflating_it():
+    import base64
+    import zlib
+
+    c = zlib.compressobj(9, zlib.DEFLATED, 31)
+    bomb = c.compress(b"{" + b" " * (64 * 1024 * 1024)) + c.flush()  # 64 MB of spaces, ~64 KB compressed
+    assert len(bomb) < 128 * 1024
+    with pytest.raises(WorkflowError, match="too large"):
+        decode_scenario({"scenario_gz": base64.b64encode(bomb).decode()})
+    with pytest.raises(WorkflowError, match="gzip"):
+        decode_scenario({"scenario_gz": base64.b64encode(b"plain text").decode()})
+
+
+def _huge_scenario():
+    """A scenario whose compressed form is over the limit: the mapped network with every road line densified
+    fourfold with random (incompressible) vertices, as a very detailed survey import might be."""
+    import random
+
+    rng = random.Random(7)
+    data = scenarios.get("kupwara-mapped").model_dump(mode="json")
+    for s in data["segments"]:
+        g = s["geometry"]
+        dense = [g[0]]
+        for (x0, y0), (x1, y1) in zip(g, g[1:]):
+            for k in (1, 2, 3):
+                f = k / 4
+                dense.append([round(x0 + (x1 - x0) * f + rng.uniform(-2e-6, 2e-6), 7),
+                              round(y0 + (y1 - y0) * f + rng.uniform(-2e-6, 2e-6), 7)])
+            dense.append([x1, y1])
+        s["geometry"] = dense
+    from snowcare.domain.models import Scenario
+
+    return Scenario.model_validate(data)
+
+
+def test_operation_too_large_for_step_functions_runs_in_process_and_says_so(monkeypatch):
+    from snowcare.workflow import PayloadTooLarge
+
+    sc = _huge_scenario()
+    with pytest.raises(PayloadTooLarge):
+        workflow_input(sc)
+    monkeypatch.setenv("SIMULATION_STATE_MACHINE_ARN", "arn:aws:states:ap-south-1:123456789012:stateMachine:x")
+
+    class NeverCalled:
+        def start_sync_execution(self, **_):
+            raise AssertionError("must not start an execution that cannot fit")
+
+    comparison, runner = run_comparison(sc, NeverCalled())
+    assert runner == "in-process-payload-limit"
+    assert comparison.scenario_id == sc.id
+
+
+def test_data_limit_exceeded_falls_back_but_other_failures_surface(monkeypatch):
+    monkeypatch.setenv("SIMULATION_STATE_MACHINE_ARN", "arn:aws:states:ap-south-1:123456789012:stateMachine:x")
+    sc = scenarios.get("kupwara-1m")
+
+    class Failing:
+        def __init__(self, error):
+            self.error = error
+
+        def start_sync_execution(self, **_):
+            return {"status": "FAILED", "error": self.error, "cause": "test"}
+
+    _, runner = run_comparison(sc, Failing("States.DataLimitExceeded"))
+    assert runner == "in-process-payload-limit"
+    with pytest.raises(WorkflowError, match="States.TaskFailed"):
+        run_comparison(sc, Failing("States.TaskFailed"))

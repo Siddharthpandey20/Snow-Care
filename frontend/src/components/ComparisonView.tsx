@@ -30,7 +30,7 @@ export default function ComparisonView({ comparison, runner, busy, onRun }: Prop
         </button>
         <p className="max-w-3xl text-[13px] text-muted">
           {t("compare.intro")}{" "}
-          {runner && <>{t("compare.ranVia")} <b className="text-ink">{runner === "step-functions" ? "AWS Step Functions" : t("compare.inProcess")}</b>.</>}
+          {runner && <>{t("compare.ranVia")} <b className="text-ink">{runner === "step-functions" ? "AWS Step Functions" : runner === "in-process-payload-limit" ? t("compare.inProcessLimit") : t("compare.inProcess")}</b>.</>}
         </p>
       </div>
       {!comparison && <p className="text-sm text-muted">{t("compare.none")}</p>}

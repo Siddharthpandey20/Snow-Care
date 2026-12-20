@@ -108,7 +108,9 @@ Resources:
         States:
           RunPolicies:
             Type: Parallel
-            ResultPath: $.results
+            # The output is the three results only: the compressed scenario is not carried into the next
+            # state, which keeps every state well under the 256 KB payload limit.
+            ResultPath: $
             Next: Compare
             Branches:
               - StartAt: RoadClassBaseline
@@ -172,7 +174,7 @@ Resources:
               FunctionName: ${WorkflowFunctionArn}
               Payload:
                 task: compare
-                results.$: $.results
+                results.$: $
             OutputPath: $.Payload
             End: true
       Policies:

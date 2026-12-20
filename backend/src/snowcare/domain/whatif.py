@@ -1,8 +1,11 @@
 """What-if: the consequences of choosing a different next clearance, replayed over the rest of the shift.
 
 For each option, the live session state is copied (including other machines' in-progress work), the
-option is started for the deciding machine, and every machine then follows the SnowCare policy until no
-more work fits in its shift. Outcomes per medical requirement are compared with the recommended option.
+option is started for the deciding machine, and every machine then follows the plain greedy SnowCare policy
+until no more work fits in its shift. That is the same replay the shift lookahead uses to rank first moves,
+so the recommended option's figures here equal the lookahead's own. The strategy comparison applies the
+lookahead at every later decision too, so its whole-shift totals can be higher (never lower in the bundled
+scenarios; ``test_whatif.py``). Outcomes per medical requirement are compared with the recommended option.
 
 This is a deterministic replay under the scenario's estimation assumptions, not a forecast. It shows
 what the greedy policy would do next under each first choice; it does not search every sequence and
@@ -60,8 +63,10 @@ class WhatIfReport(BaseModel):
     greedy_differs: bool
     statement: str
     method: str = (
-        "Each option is started now; then every machine follows the SnowCare policy for the rest of its shift, "
-        "using the same estimation assumptions. Deterministic replay, not a forecast; not an exhaustive search."
+        "Each option is started now; then every machine follows plain greedy SnowCare for the rest of its shift "
+        "(the replay the shift lookahead uses to rank first moves), under the same estimation assumptions. The "
+        "strategy comparison also applies the lookahead at every later decision, so its totals can be higher. "
+        "Deterministic replay, not a forecast; not an exhaustive search."
     )
 
 

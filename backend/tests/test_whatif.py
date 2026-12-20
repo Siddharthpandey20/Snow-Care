@@ -133,3 +133,33 @@ def test_whatif_endpoint(api):
     assert bad.status_code == 422 and "not a feasible option" in bad.json()["error"]["message"]
     assert api.get(f"/api/sessions/{sid}/whatif?segments=a,b,c,d,e").status_code == 422
     assert api.get("/api/sessions/nope/whatif").status_code == 404
+
+
+@pytest.mark.parametrize("sid", ["kupwara-1m", "kupwara-2m", "budnamal-reported-length", "control-aligned"])
+def test_whatif_agrees_with_the_lookahead_and_bounds_the_comparison(sid):
+    """"Compare choices" and the strategy comparison answer different questions; pin how they relate.
+
+    The recommended option's replay is exactly the value the shift lookahead computed for it (the figures the
+    recommendation panel shows), and the strategy comparison, which applies the lookahead at every decision,
+    never does worse than that replay at the start of an operation in the bundled scenarios.
+    """
+    from snowcare import scenarios
+    from snowcare.domain.network import RoadNetwork
+    from snowcare.domain.planner import Policy, evaluate_candidates, initial_state
+    from snowcare.domain.simulate import apply_lookahead, compare, shift_value
+    from snowcare.domain.whatif import what_if
+
+    sc = scenarios.get(sid)
+    net = RoadNetwork(sc)
+    st = initial_state(sc, net)
+    mid = sorted(m.id for m in sc.machines if m.available)[0]
+    cands = apply_lookahead(sc, net, st, evaluate_candidates(sc, net, st, mid, Policy.snowcare, set()), {})
+    report = what_if(sc, net, st, [], mid)
+    rec = next(o for o in report.options if o.recommended)
+    assert rec.segment_id == cands.best.segment_id
+    if cands.selection and cands.selection.options:
+        v = next(x for x in cands.selection.options if x.segment_id == rec.segment_id)
+        assert v.weighted_access == rec.metrics.weighted_access_restored
+        assert v.restored == rec.metrics.restored_access
+    planner = compare(sc).snowcare.metrics
+    assert shift_value(planner) >= shift_value(rec.metrics)
