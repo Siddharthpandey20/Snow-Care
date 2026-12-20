@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Siddharthpandey20/SNOWCARE/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Siddharthpandey20/SNOWCARE/actions/workflows/ci.yml/badge.svg?branch=claude/ecstatic-ptolemy-1aom5w"></a>
+  <a href="https://github.com/Siddharthpandey20/Snow-Care/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Siddharthpandey20/Snow-Care/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="Tests: 321 backend, 108 frontend, 177 browser checks" src="https://img.shields.io/badge/tests-321%20backend%20%C2%B7%20108%20web%20%C2%B7%20177%20browser-1f6f43?style=flat-square">
   <img alt="Deployment: not yet deployed, runs locally" src="https://img.shields.io/badge/deployment-not%20yet%20deployed-555c66?style=flat-square">
   <img alt="Languages: English and Hindi" src="https://img.shields.io/badge/UI-English%20%C2%B7%20Hindi-1d5c96?style=flat-square">
