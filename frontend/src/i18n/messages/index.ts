@@ -8,9 +8,10 @@ import landing from "./landing";
 import map from "./map";
 import panels from "./panels";
 import rec from "./rec";
+import report from "./report";
 import setup from "./setup";
 
-const sections = [common, explain, app, rec, panels, map, field, compare, assumptions, setup, landing];
+const sections = [common, explain, app, rec, panels, map, field, compare, assumptions, setup, landing, report];
 
 type EnOf<S> = S extends { en: infer E } ? E : never;
 type Union = EnOf<(typeof sections)[number]>;

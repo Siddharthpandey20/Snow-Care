@@ -73,7 +73,7 @@ function rememberedScenario(): string {
   return "kupwara-1m";
 }
 
-export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }) {
+export default function Operations({ mode }: { mode: Exclude<Route, "landing" | "report"> }) {
   const i18n = useI18n();
   const { t, tn } = i18n;
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([]);
@@ -460,6 +460,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing"> }
             {t("app.fieldReport")}{queue.counts.pending ? ` (${tn("app.pendingCount", queue.counts.pending)})` : ""}
           </button>
           <button onClick={openSetup} disabled={busy || offline} className="btn btn-secondary btn-sm">{t("app.editScenario")}</button>
+          <a href={`#/report${session?.id ? `?session=${encodeURIComponent(session.id)}` : ""}`} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm no-underline">{t("report.open")}</a>
           <button onClick={() => { if (confirm(t("app.resetConfirm"))) void openSession(scenarioId, undefined, true); }} disabled={busy || offline}
             className="btn btn-ghost btn-sm">{t("app.reset")}</button>
         </div>

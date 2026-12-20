@@ -157,3 +157,13 @@ html[lang="hi"] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0
   .btn-dark { background: var(--color-navy); color: #fff; border-color: var(--color-navy); }
   .btn-dark:hover:not(:disabled) { background: var(--color-navy-2); }
 }
+
+/* Printable shift report */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff; font-size: 11px; }
+  .no-print { display: none !important; }
+  .report table { page-break-inside: auto; }
+  .report tr { break-inside: avoid; }
+  .report h2 { break-after: avoid; }
+}

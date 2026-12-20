@@ -3,14 +3,16 @@ import { useI18n } from "./i18n";
 import Landing from "./components/Landing";
 
 const Operations = lazy(() => import("./Operations"));
+const Report = lazy(() => import("./components/Report"));
 
-export type Route = "landing" | "console" | "field";
+export type Route = "landing" | "console" | "field" | "report";
 
 /** "#/console" and "#/field" open the operations views; a ?scenario= or ?session= link (older links, tests) opens the console. */
 export function routeFromLocation(loc: Pick<Location, "hash" | "search">): Route {
   const h = loc.hash.replace(/^#\/?/, "").split("?")[0];
   if (h === "console") return "console";
   if (h === "field") return "field";
+  if (h === "report") return "report";
   if (h === "" && /[?&](scenario|session)=/.test(loc.search)) return "console";
   return "landing";
 }
@@ -31,7 +33,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   useEffect(() => {
-    document.title = route === "landing" ? t("app.titleLanding") : route === "field" ? t("app.titleField") : t("app.titleConsole");
+    document.title = route === "landing" ? t("app.titleLanding") : route === "field" ? t("app.titleField") : route === "report" ? t("report.docTitle") : t("app.titleConsole");
   }, [route, t]);
 
   return (
@@ -44,7 +46,7 @@ export default function App() {
         <Landing />
       ) : (
         <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-muted" role="status">{t("common.loading")}</div>}>
-          <Operations mode={route} />
+          {route === "report" ? <Report /> : <Operations mode={route} />}
         </Suspense>
       )}
     </>

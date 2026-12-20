@@ -123,10 +123,31 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     await page.getByRole("tab", { name: "Assumptions & data" }).click();
     check(/No structural problems found/.test(await page.getByTestId("network-checks").innerText()), "network checks pass for the bundled network");
 
+    // 8b. Shift report and exports, built from the same operation.
+    const rp = await browser.newPage({ viewport: { width: 1000, height: 1200 }, acceptDownloads: true });
+    rp.on("pageerror", (e) => errors.push(e.message));
+    await rp.goto(`${BASE}/#/report?session=${encodeURIComponent(sid)}`);
+    await rp.getByRole("heading", { name: "Approved clearance jobs" }).waitFor();
+    const rtext = await rp.locator("main").innerText();
+    const live = await get(`/api/sessions/${sid}`);
+    check(rtext.includes("Hydraulic failure") && rtext.includes(`v${live.version}`) && rtext.includes("Simulation."),
+      "shift report shows the audit reasons, the operation version and the simulation notice");
+    const [dl] = await Promise.all([rp.waitForEvent("download"), rp.getByRole("button", { name: "Road state (GeoJSON)" }).click()]);
+    const geo = JSON.parse(require("fs").readFileSync(await dl.path(), "utf8"));
+    check(geo.features.length === live.scenario.segments.length && geo.features.every((f) => f.properties.status === live.segment_status[f.id])
+      && geo.metadata.state_version === live.version, "GeoJSON export matches the server's segment statuses and version");
+    const [dl2] = await Promise.all([rp.waitForEvent("download"), rp.getByRole("button", { name: "Audit history (CSV)" }).click()]);
+    const csv = require("fs").readFileSync(await dl2.path(), "utf8").trim().split("\r\n");
+    check(csv.length === live.history.length + 1 && csv.some((l) => l.includes("Hydraulic failure")), "audit CSV has one row per history event");
+    const pdf = await rp.pdf({ format: "A4" });
+    check(pdf.length > 20000, `shift report prints to PDF (${Math.round(pdf.length / 1024)} KB)`);
+    await rp.close();
+
     // 9. Scenario edit starts a new operation with the change applied.
     await page.getByRole("button", { name: "Edit scenario…" }).click();
     await page.getByRole("dialog", { name: "Scenario setup" }).waitFor();
     await page.getByLabel("KUP-004 blocked").uncheck();
+    await page.getByLabel("Snow type on KUP-005").selectOption({ label: "Wind-packed (~375 kg/m³)" });
     await page.getByRole("button", { name: "Start session" }).click();
     await page.getByText("Next recommended clearance").waitFor();
     await page.waitForFunction((old) => JSON.parse(localStorage.getItem("snowcare.session")).id !== old, sid);
@@ -134,6 +155,8 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     const s2 = await get(`/api/sessions/${sid2}`);
     check(s2.segment_status["KUP-004"] === "open" && s2.scenario.segments.find((x) => x.id === "KUP-004").attribute_sources.status === "operator",
       "edited operation opens KUP-004 and marks the change as operator-set");
+    const k5 = s2.scenario.segments.find((x) => x.id === "KUP-005");
+    check(k5.snow_density_kg_m3 === 375 && k5.attribute_sources.snow_density_kg_m3 === "operator", "operator-set snow type is stored with its source");
 
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("OPERATOR FLOW: PASS");
