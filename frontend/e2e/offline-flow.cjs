@@ -165,7 +165,11 @@ async function serverObservations(sid) {
     check((await serverObservations(sid)).length === before, "nothing is moved to the current operation without being asked");
     await page.getByRole("button", { name: "Send to current operation" }).click();
     await page.getByRole("button", { name: "Send to current operation" }).waitFor({ state: "detached", timeout: 15000 });
-    const after = await serverObservations(sid);
+    let after = await serverObservations(sid);
+    for (let i = 0; i < 40 && after.length === before; i++) {
+      await page.waitForTimeout(250); // the record is re-queued first, then sent
+      after = await serverObservations(sid);
+    }
     check(after.length === before + 1 && after.some((o) => o.id === orphanId), "explicit re-send stores it once in the current operation");
 
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);

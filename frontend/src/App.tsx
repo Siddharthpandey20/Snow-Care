@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import AssumptionsView from "./components/AssumptionsView";
-import ComparisonView from "./components/ComparisonView";
 import FieldReport from "./components/FieldReport";
 import MapView from "./components/MapView";
 import { AccessTable, HistoryList, InspectCard, MachinesPanel, OpsOverview } from "./components/Panels";
@@ -10,6 +9,8 @@ import { api, ApiError } from "./lib/api";
 import { ageText } from "./lib/format";
 import { loadSnapshot, saveSnapshot, useFieldQueue, useOnline } from "./lib/useFieldQueue";
 import type { Beneficiary, ClearanceAction, Comparison, Recommendations, Scenario, ScenarioSummary, Selection, SensitivityReport, SessionEdits, SessionView, WhatIfReport } from "./lib/types";
+
+const ComparisonView = lazy(() => import("./components/ComparisonView"));
 
 type Tab = "access" | "history" | "comparison" | "assumptions";
 type Toast = { kind: "ok" | "error"; text: string } | null;
@@ -373,7 +374,11 @@ export default function App() {
             <div className="p-3">
               {tab === "access" && <AccessTable session={session} onSelect={setSelection} />}
               {tab === "history" && <HistoryList session={session} />}
-              {tab === "comparison" && <ComparisonView comparison={comparison} runner={runner} busy={busy || offline} onRun={runComparison} />}
+              {tab === "comparison" && (
+                <Suspense fallback={<p className="text-sm text-slate-400" role="status">Loading comparison…</p>}>
+                  <ComparisonView comparison={comparison} runner={runner} busy={busy || offline} onRun={runComparison} />
+                </Suspense>
+              )}
               {tab === "assumptions" && <AssumptionsView session={session} />}
             </div>
           </section>

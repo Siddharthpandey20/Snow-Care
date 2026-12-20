@@ -16,7 +16,7 @@ every completed clearance.
 from __future__ import annotations
 
 import math
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -210,9 +210,13 @@ def requirement_routes(
     scenario: Scenario, network: RoadNetwork, passable: Collection[str]
 ) -> dict[str, Route | None]:
     """Shortest passable route from each active requirement's origin to its *assigned* facility."""
-    by_origin: dict[str, dict[str, Route]] = {}
+    by_origin: dict[str, Mapping[str, Route]] = {}
     out: dict[str, Route | None] = {}
+    comp = network.components(passable)
     for req in active_requirements(scenario):
+        if comp[req.origin_node] != comp[_facility_node(scenario, req)]:
+            out[req.id] = None
+            continue
         if req.origin_node not in by_origin:
             by_origin[req.origin_node] = network.routes_from(req.origin_node, passable)
         out[req.id] = by_origin[req.origin_node].get(_facility_node(scenario, req))
@@ -265,11 +269,11 @@ def recompute_access(
     Needed when an operator re-blocks a road or marks it unknown. Returns
     (newly accessible, lost access) requirement IDs.
     """
-    routes = requirement_routes(scenario, network, state.passable())
+    comp = network.components(state.passable())
     lost: list[str] = []
     for req in active_requirements(scenario):
         rec = state.access[req.id]
-        if rec.accessible and routes[req.id] is None:
+        if rec.accessible and comp[req.origin_node] != comp[_facility_node(scenario, req)]:
             rec.accessible = False
             rec.access_time_min = rec.patient_travel_min = rec.arrival_min = None
             rec.meets_deadline = None
@@ -283,13 +287,16 @@ def refresh_access(
     scenario: Scenario, network: RoadNetwork, state: PlanState, now: float, action_id: str | None
 ) -> list[str]:
     """Recompute medical access after a change; returns newly accessible requirement IDs."""
-    routes = requirement_routes(scenario, network, state.passable())
+    passable = state.passable()
+    comp = network.components(passable)
     speed = scenario.parameters.patient_travel_speed_kmh
     newly: list[str] = []
     for req in active_requirements(scenario):
         rec = state.access[req.id]
-        route = routes[req.id]
-        if route is not None and not rec.accessible:
+        if rec.accessible or comp[req.origin_node] != comp[_facility_node(scenario, req)]:
+            continue
+        route = network.shortest_route(req.origin_node, _facility_node(scenario, req), passable)
+        if route is not None:
             _mark_accessible(rec, req, route, now, speed, action_id)
             newly.append(req.id)
     return newly
@@ -316,12 +323,14 @@ class _Context:
         self.passable = state.passable()
         self.excluded = set(excluded)
         self.reach = network.routes_from(self.mstate.node, self.passable)
-        self._machine_routes: dict[str, Route] | None = None
+        self._machine_routes: Mapping[str, Route] | None = None
         # Access already secured or being secured (in-progress work by any machine)
         # is not credited again: patients are never double counted.
         self.benefit_passable = self.passable | state.in_progress()
-        served = requirement_routes(scenario, network, self.benefit_passable)
-        self.unserved = [r for r in active_requirements(scenario) if served[r.id] is None]
+        self.comp = network.components(self.benefit_passable)
+        self.unserved = [
+            r for r in active_requirements(scenario) if self.comp[r.origin_node] != self.comp[_facility_node(scenario, r)]
+        ]
         self.plans = {r.id: self._restoration_plan(r) for r in self.unserved}
         self.peer_restore = self._peer_restore_times(machine_id)
 
@@ -349,9 +358,8 @@ class _Context:
                 finish = ms.clock_min + estimate_clearance(seg, spec, min(dists)).total_min
                 if finish > spec.operating_time_min + EPS:
                     continue
-                after = self.benefit_passable | {sid}
                 for req in self.unserved:
-                    if self.network.shortest_route(req.origin_node, _facility_node(self.scenario, req), after) is None:
+                    if not self.restores(sid, req):
                         continue
                     if req.id not in out or finish < out[req.id][0]:
                         out[req.id] = (finish, spec.id)
@@ -366,7 +374,7 @@ class _Context:
         est = estimate_clearance(seg, self.spec, 0.0)
         return est.setup_min + est.clear_min + travel_minutes(seg.effective_length_m, self.spec.travel_speed_kmh)
 
-    def machine_routes(self) -> dict[str, Route]:
+    def machine_routes(self) -> Mapping[str, Route]:
         """This machine's cheapest way (travel + any clearing on the way, in minutes) to every node.
 
         Operator-rejected, in-progress and unknown segments are not usable.
@@ -431,6 +439,13 @@ class _Context:
         access = [k for k in best[1].segment_ids if status[k] == RuntimeStatus.blocked and k not in blocked]
         return route, access + blocked, best[1]
 
+    def restores(self, seg_id: str, req: MedicalAccessRequirement) -> bool:
+        """Would opening ``seg_id`` connect this (currently unserved) patient to the assigned facility?"""
+        seg = self.network.segments[seg_id]
+        ends = {self.comp[seg.from_node], self.comp[seg.to_node]}
+        need = {self.comp[req.origin_node], self.comp[_facility_node(self.scenario, req)]}
+        return len(ends) == 2 and need == ends
+
     def _reachable(self, seg_id: str) -> bool:
         seg = self.network.segments[seg_id]
         return seg.from_node in self.reach or seg.to_node in self.reach
@@ -443,7 +458,10 @@ def _beneficiaries(ctx: _Context, seg_id: str, finish: float) -> list[Beneficiar
     out: list[Beneficiary] = []
     for req in ctx.unserved:
         weight = params.urgency_weights[req.urgency]
-        route = ctx.network.shortest_route(req.origin_node, _facility_node(ctx.scenario, req), after)
+        route = (
+            ctx.network.shortest_route(req.origin_node, _facility_node(ctx.scenario, req), after)
+            if ctx.restores(seg_id, req) else None
+        )
         if route is not None:
             # Access is open only once every in-progress segment on the route is done too.
             pending = [ctx.state.in_progress_finish.get(s, 0.0) for s in route.segment_ids if s in ctx.state.in_progress()]

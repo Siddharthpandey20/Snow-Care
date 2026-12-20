@@ -44,6 +44,18 @@ export default defineConfig({
   server: { proxy: API },
   preview: { proxy: API },
   build: {
-    chunkSizeWarningLimit: 1500,
+    chunkSizeWarningLimit: 1100,
+    rollupOptions: {
+      output: {
+        // Vendor chunks change rarely, so an app update does not re-download the map library on field devices.
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("maplibre-gl")) return "maplibre";
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
+          if (/node_modules\/(recharts|d3-|victory-vendor|decimal\.js|eventemitter3|lodash|react-smooth|recharts-scale|tiny-invariant|clsx|immer|reselect|@reduxjs|react-redux|redux|use-sync-external-store|es-toolkit)/.test(id)) return "charts";
+          return undefined;
+        },
+      },
+    },
   },
 });

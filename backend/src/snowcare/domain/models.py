@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 from enum import Enum
+from functools import cached_property
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -157,8 +158,9 @@ class RoadSegment(_Model):
             raise ValueError(f"segment {self.id} geometry has (near) zero length")
         return self
 
-    @property
+    @cached_property
     def effective_length_m(self) -> float:
+        # Safe to cache: models are frozen, so geometry and length_m cannot change.
         from snowcare.domain.geo import line_length_m
 
         return self.length_m if self.length_m is not None else line_length_m(self.geometry)

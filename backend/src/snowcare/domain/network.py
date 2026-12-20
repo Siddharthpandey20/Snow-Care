@@ -10,7 +10,7 @@ without copying it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass, field
 
 import networkx as nx
@@ -43,6 +43,28 @@ class NetworkReport:
 
 
 EdgeCost = Callable[[RoadSegment], float | None]
+
+
+class LazyRoutes(Mapping[str, "Route"]):
+    """Shortest-path results from one source; a Route object is built only when it is read."""
+
+    def __init__(self, network: RoadNetwork, paths: dict[str, list[str]], cost: EdgeCost):
+        self._network, self._paths, self._cost = network, paths, cost
+        self._built: dict[str, Route] = {}
+
+    def __getitem__(self, node: str) -> Route:
+        if node not in self._built:
+            self._built[node] = self._network._route(self._paths[node], self._cost)
+        return self._built[node]
+
+    def __contains__(self, node: object) -> bool:
+        return node in self._paths
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._paths)
+
+    def __len__(self) -> int:
+        return len(self._paths)
 
 
 class RoadNetwork:
@@ -95,6 +117,29 @@ class RoadNetwork:
         dist = sum(self.segments[k].effective_length_m for k in seg_ids)
         return Route(distance_m=dist, node_ids=tuple(node_path), segment_ids=seg_ids)
 
+    def components(self, passable: Collection[str]) -> dict[str, str]:
+        """Map each node to a representative of its connected part over ``passable`` segments (union-find).
+
+        Two nodes are connected by some passable route iff they map to the same representative.
+        Much cheaper than a shortest-path search when only existence matters.
+        """
+        parent = {n: n for n in self.graph.nodes}
+
+        def find(x: str) -> str:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for sid in passable:
+            seg = self.segments.get(sid)
+            if seg is None:
+                continue
+            a, b = find(seg.from_node), find(seg.to_node)
+            if a != b:
+                parent[a] = b
+        return {n: find(n) for n in parent}
+
     def passable_cost(self, passable: Collection[str]) -> EdgeCost:
         return lambda s: s.effective_length_m if s.id in passable else None
 
@@ -109,11 +154,11 @@ class RoadNetwork:
             return None
         return self._route(path, cost)
 
-    def routes_from(self, source: str, passable: Collection[str]) -> dict[str, Route]:
-        """Shortest passable routes from ``source`` to every reachable node."""
+    def routes_from(self, source: str, passable: Collection[str]) -> Mapping[str, Route]:
+        """Shortest passable routes from ``source`` to every reachable node (built on access)."""
         cost = self.passable_cost(passable)
-        dist, paths = nx.single_source_dijkstra(self.graph, source, weight=self._weight(cost))
-        return {node: self._route(path, cost) for node, path in paths.items()}
+        _, paths = nx.single_source_dijkstra(self.graph, source, weight=self._weight(cost))
+        return LazyRoutes(self, paths, cost)
 
     def cheapest_route(self, source: str, target: str, cost: EdgeCost) -> Route | None:
         """Route minimising an arbitrary per-segment cost (``None`` = impassable)."""
@@ -125,10 +170,10 @@ class RoadNetwork:
             return None
         return self._route(path, cost)
 
-    def cheapest_routes_from(self, source: str, cost: EdgeCost) -> dict[str, Route]:
+    def cheapest_routes_from(self, source: str, cost: EdgeCost) -> Mapping[str, Route]:
         """Routes minimising an arbitrary per-segment cost from ``source`` to every reachable node."""
         _, paths = nx.single_source_dijkstra(self.graph, source, weight=self._weight(cost))
-        return {node: self._route(path, cost) for node, path in paths.items()}
+        return LazyRoutes(self, paths, cost)
 
     # ------------------------------------------------------------------ quality
     def report(self) -> NetworkReport:
