@@ -22,7 +22,13 @@ from functools import lru_cache
 
 from pydantic import BaseModel, Field
 
-from snowcare.domain.clearance import ClearanceEstimate, estimate_clearance, travel_minutes
+from snowcare.domain.clearance import (
+    ClearanceEstimate,
+    effective_capacity_m3_per_h,
+    estimate_clearance,
+    segment_density,
+    travel_minutes,
+)
 from snowcare.domain.models import MedicalAccessRequirement, Scenario, SegmentStatus, Urgency
 from snowcare.domain.network import RoadNetwork, Route
 
@@ -32,6 +38,7 @@ EPS = 1e-9
 
 @lru_cache(maxsize=65536)
 def _work_min(length_m: float, width_m: float, depth_m: float | None, capacity: float, setup_min: float) -> float:
+    # capacity here is the effective (density-adjusted) volumetric capacity
     """Setup + clearing minutes. A pure function of numbers, so caching it can never go stale."""
     from snowcare.domain.clearance import clearance_minutes, clearance_volume_m3
 
@@ -427,7 +434,7 @@ class _Context:
                 dists = [reach[n].distance_m for n in (seg.from_node, seg.to_node) if n in reach]
                 if not dists:
                     continue
-                finish = ms.clock_min + estimate_clearance(seg, spec, min(dists)).total_min
+                finish = ms.clock_min + estimate_clearance(seg, spec, min(dists), self.params).total_min
                 if finish > spec.operating_time_min + EPS:
                     continue
                 for req in self.unserved:
@@ -439,7 +446,11 @@ class _Context:
 
     def segment_work_min(self, seg_id: str) -> float:
         seg = self.network.segments[seg_id]
-        return _work_min(seg.effective_length_m, seg.width_m, seg.snow_depth_m, self.spec.capacity_m3_per_h, self.spec.setup_min)
+        return _work_min(seg.effective_length_m, seg.width_m, seg.snow_depth_m, self._capacity(seg), self.spec.setup_min)
+
+    def _capacity(self, seg) -> float:
+        density, _ = segment_density(seg, self.params)
+        return effective_capacity_m3_per_h(self.spec.capacity_m3_per_h, density, self.params.reference_snow_density_kg_m3)
 
     def eq_len(self, seg_id: str) -> float:
         """Time-equivalent length: a partially passable road counts as length / speed factor."""
@@ -449,7 +460,7 @@ class _Context:
         return seg.effective_length_m
 
     def _blocked_cost(self, seg) -> float:
-        return _work_min(seg.effective_length_m, seg.width_m, seg.snow_depth_m, self.spec.capacity_m3_per_h,
+        return _work_min(seg.effective_length_m, seg.width_m, seg.snow_depth_m, self._capacity(seg),
                          self.spec.setup_min) + _travel_min(seg.effective_length_m, self.spec.travel_speed_kmh)
 
     def machine_routes(self) -> Mapping[str, Route]:
@@ -645,7 +656,7 @@ def evaluate_candidates(
         _, idx, approach = min(options)
         end = seg.to_node if idx == 0 else seg.from_node
         route = reach[approach]
-        est: ClearanceEstimate = estimate_clearance(seg, spec, route.distance_m)
+        est: ClearanceEstimate = estimate_clearance(seg, spec, route.distance_m, scenario.parameters)
         finish = m.clock_min + est.total_min
         if finish > spec.operating_time_min + EPS:
             infeasible.append(

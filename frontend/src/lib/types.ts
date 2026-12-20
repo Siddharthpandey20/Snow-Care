@@ -23,11 +23,12 @@ export interface RoadSegment {
   road_class: RoadClass;
   width_m: number;
   snow_depth_m: number | null;
+  snow_density_kg_m3?: number | null;
   status: "open" | "blocked" | "cleared" | "unknown" | "restricted";
   length_m: number | null;
   geometry_source: string;
   geometry_status?: GeometryStatus;
-  attribute_sources?: Partial<Record<"road_class" | "width_m" | "snow_depth_m" | "status" | "length_m", AttributeSource>>;
+  attribute_sources?: Partial<Record<"road_class" | "width_m" | "snow_depth_m" | "snow_density_kg_m3" | "status" | "length_m", AttributeSource>>;
 }
 
 export interface Facility {
@@ -76,6 +77,9 @@ export interface Parameters {
   observation_stale_min: number;
   planning_mode?: "lookahead" | "greedy";
   restricted_speed_factor?: number;
+  reference_snow_density_kg_m3?: number;
+  snow_density_low_kg_m3?: number;
+  snow_density_high_kg_m3?: number;
 }
 
 export interface Scenario {
@@ -165,6 +169,16 @@ export interface Estimate {
   length_m: number;
   width_m: number;
   snow_depth_m: number;
+  snow_density_kg_m3?: number;
+  density_assumed?: boolean;
+  effective_capacity_m3_per_h?: number;
+  capacity_t_per_h?: number;
+  density_low_kg_m3?: number;
+  density_high_kg_m3?: number;
+  clear_min_low?: number;
+  clear_min_high?: number;
+  total_min_low?: number;
+  total_min_high?: number;
   volume_m3: number;
   capacity_m3_per_h: number;
   travel_distance_m: number;
@@ -437,7 +451,7 @@ export interface Comparison {
 }
 
 export interface SessionEdits {
-  segment_overrides?: { segment_id: string; status?: "open" | "blocked" | "unknown" | "restricted"; snow_depth_m?: number }[];
+  segment_overrides?: { segment_id: string; status?: "open" | "blocked" | "unknown" | "restricted"; snow_depth_m?: number; snow_density_kg_m3?: number }[];
   machine_overrides?: { machine_id: string; available?: boolean; capacity_m3_per_h?: number; operating_time_min?: number }[];
   requirement_overrides?: { requirement_id: string; deadline_min?: number; active?: boolean }[];
   added_requirements?: Omit<Requirement, "synthetic" | "active" | "notes">[];

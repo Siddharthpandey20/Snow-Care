@@ -10,14 +10,17 @@ interface Props {
 }
 
 type SegStatus = "open" | "blocked" | "restricted" | "unknown";
-type SegEdit = { status: SegStatus; depth: number };
+type SegEdit = { status: SegStatus; depth: number; density: number | null };
+
+/** Snow types an operator can pick, at the midpoint of the typical density range (Paterson, The Physics of Glaciers). */
+export const SNOW_TYPES: ["fresh" | "damp" | "settled" | "packed", number][] = [["fresh", 60], ["damp", 150], ["settled", 250], ["packed", 375]];
 
 export default function SetupDialog({ scenario, onClose, onStart, busy }: Props) {
   const { t, tn } = useI18n();
   const editable = scenario.segments.filter((s) => s.status !== "cleared");
   const baseStatus = (s: Scenario["segments"][number]): SegStatus => (s.status === "cleared" ? "open" : s.status);
   const [segs, setSegs] = useState<Record<string, SegEdit>>(() =>
-    Object.fromEntries(editable.map((s) => [s.id, { status: baseStatus(s), depth: s.snow_depth_m ?? 0.4 }])),
+    Object.fromEntries(editable.map((s) => [s.id, { status: baseStatus(s), depth: s.snow_depth_m ?? 0.4, density: s.snow_density_kg_m3 ?? null }])),
   );
   const [machines, setMachines] = useState(() => Object.fromEntries(scenario.machines.map((m) => [m.id, { available: m.available, capacity: m.capacity_m3_per_h }])));
   const [reqs, setReqs] = useState(() => Object.fromEntries(scenario.requirements.map((r) => [r.id, { deadline: r.deadline_min, active: r.active }])));
@@ -37,8 +40,13 @@ export default function SetupDialog({ scenario, onClose, onStart, busy }: Props)
     const out: SessionEdits = { segment_overrides: [], machine_overrides: [], requirement_overrides: [], added_requirements: added };
     for (const s of editable) {
       const e = segs[s.id];
-      if (e.status !== baseStatus(s) || (e.status === "blocked" && e.depth !== s.snow_depth_m)) {
-        out.segment_overrides!.push({ segment_id: s.id, status: e.status, ...(e.status === "blocked" ? { snow_depth_m: e.depth } : {}) });
+      const densityChanged = e.status === "blocked" && e.density !== null && e.density !== (s.snow_density_kg_m3 ?? null);
+      if (e.status !== baseStatus(s) || (e.status === "blocked" && e.depth !== s.snow_depth_m) || densityChanged) {
+        out.segment_overrides!.push({
+          segment_id: s.id, status: e.status,
+          ...(e.status === "blocked" ? { snow_depth_m: e.depth } : {}),
+          ...(densityChanged ? { snow_density_kg_m3: e.density! } : {}),
+        });
       }
     }
     for (const m of scenario.machines) {
@@ -74,7 +82,7 @@ export default function SetupDialog({ scenario, onClose, onStart, busy }: Props)
             <h3 className="h-section mb-2">{t("setup.roads")}</h3>
             <div className="max-h-80 overflow-y-auto rounded-[5px] border border-line">
               <table className="data-table">
-                <thead className="sticky top-0"><tr><th>{t("common.segment")}</th><th>{t("insp.status")}</th><th>{t("setup.depth")}</th></tr></thead>
+                <thead className="sticky top-0"><tr><th>{t("common.segment")}</th><th>{t("insp.status")}</th><th>{t("setup.depth")}</th><th>{t("setup.snowType")}</th></tr></thead>
                 <tbody>
                   {editable.map((s) => (
                     <tr key={s.id}>
@@ -92,6 +100,11 @@ export default function SetupDialog({ scenario, onClose, onStart, busy }: Props)
                       </td>
                       <td><input type="number" aria-label={t("setup.depthAria", { id: s.id })} min={0} max={15} step={0.05} disabled={segs[s.id].status !== "blocked"} value={segs[s.id].depth}
                         onChange={(e) => setSegs({ ...segs, [s.id]: { ...segs[s.id], depth: Number(e.target.value) } })} className={`${small} w-20`} /></td>
+                      <td><select aria-label={t("setup.snowTypeAria", { id: s.id })} disabled={segs[s.id].status !== "blocked"} value={segs[s.id].density ?? ""} className={`${small} w-auto`}
+                        onChange={(e) => setSegs({ ...segs, [s.id]: { ...segs[s.id], density: e.target.value ? Number(e.target.value) : null } })}>
+                        <option value="">{t("setup.snowAssumed", { d: scenario.parameters?.reference_snow_density_kg_m3 ?? 300 })}</option>
+                        {SNOW_TYPES.map(([k, d]) => <option key={k} value={d}>{t(`snow.${k}` as const, { d })}</option>)}
+                      </select></td>
                     </tr>
                   ))}
                 </tbody>

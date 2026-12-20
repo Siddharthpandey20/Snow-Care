@@ -63,12 +63,17 @@ The engine is deterministic and independent of AWS ([`backend/src/snowcare/domai
 
 ```
 V        = L × W × D                 [m³]   length × clearance width × snow depth
-T_clear  = V ÷ C × 60                [min]  C = effective capacity (m³/h)
+C_eff    = C × ρ_ref ÷ ρ             [m³/h] capacity C is stated at ρ_ref; throughput is mass-limited
+T_clear  = V ÷ C_eff × 60            [min]
 T_travel = passable route ÷ speed    [min]
 T_total  = T_travel + T_setup + T_clear
 ```
 
-This is an engineering estimate, not a validated snow-removal model.
+Rotary snow blowers are rated by mass (tonnes per hour), so a machine moves fewer cubic metres of dense snow. Machine capacity is therefore stated at a reference density (settled snow, `reference_snow_density_kg_m3` = 300), and a segment can carry its own `snow_density_kg_m3` (operators pick fresh, damp, settled or wind-packed snow when editing an operation). Every estimate also carries a **range**: the time recomputed at the ends of the scenario's density band (200–400 kg/m³, settled to wind-packed), shown next to the point estimate. The bundled machines at 2,400 m³/h correspond to about 720 t/h at the reference density; for scale, manufacturer ratings for loader-mounted blowers are 1,300–3,000 t/h under ideal conditions, and a 1978 FAA airport specification classes blowers from under 600 to over 2,500 t/h.
+
+Typical snow densities (Paterson, *The Physics of Glaciers*): new snow 50–70 kg/m³ in calm, cold conditions, damp new snow 100–200, settled 200–300, wind-packed 350–400.
+
+This is an engineering estimate, not a validated snow-removal model: ice, gradient, avalanche debris, operator skill and weather are not modelled, and no field data was available to calibrate it. Operators can record the actual duration when they mark a job complete.
 
 **Medical access.** A patient counts as served only when a complete passable route exists from their village to their **assigned** facility. Clearing a road to the wrong facility earns nothing. Patients who are already served, or whose route is already being cleared, are never counted again.
 
@@ -195,7 +200,7 @@ Every limitation listed in the previous version of this README is kept here with
 | Limitation | Disposition | What was done | What remains |
 |---|---|---|---|
 | **Road geometry is reconstructed or synthetic, never verified** | Externally constrained | Third bounded retry on 2026-12-20: OpenStreetMap Overpass reset the connection, PMGSY GeoSadak returned 502 (see [`docs/DATA.md`](docs/DATA.md)). Provenance is shown per segment and attribute; `budnamal-reported-length` uses the reported ~21 km; [`scripts/ingest_roads.py`](scripts/ingest_roads.py) converts a verified extract (tested in `test_ingest.py`). | Every road line is still schematic. A verified extract has to be obtained and ingested. |
-| **Clearance durations are estimates** | Reducible (validation externally constrained) | All terms are parameters shown in the UI, and snow depth and machine capacity can be changed per operation; actual durations can be recorded on completion; the robustness check varies snow depth, capacity, speed and setup by ±25%. | Not validated against field data; no such data was available. |
+| **Clearance durations are estimates** | Reduced; validation externally constrained | All terms are parameters shown in the UI. Throughput is mass-limited (density-aware), every estimate shows a range over settled-to-wind-packed snow, operators can set snow type, depth and machine capacity per operation, actual durations can be recorded on completion, and the robustness check varies snow depth, capacity, speed and setup by ±25%. | Not validated against field data; no such data was available. |
 | **The greedy planner is myopic** | Reducible | Shift lookahead is the default: the top four candidates are each replayed over the rest of the shift and the best is recommended, with the reason shown. On `kupwara-2m` it restores 6 requirements against plain greedy's 5; on `budnamal-reported-length` 7 against 5 (`test_model_upgrades.py`: never worse than greedy on bundled and random networks). | Still a heuristic. Four options replayed greedily is not a search over all plans, and no plan is claimed optimal. |
 | **Partially passable roads were not modelled** | Eliminated, for the meaning used here | New *restricted* status: usable at a configurable share of normal speed for patients and machines; routing prefers a faster detour; operators can set it in scenario setup and when resolving field reports (`test_model_upgrades.py`). | One speed factor per operation, not a per-road function of snow depth. |
 | **No authentication** | Externally constrained (audit side reduced) | The audit trail records an identity only from claims of a token API Gateway has verified (JWT authorizer), otherwise "identity not verified"; nothing typed in the browser is trusted (`test_actor_is_recorded_only_when_verified`, `test_api_takes_identity_from_verified_claims_only`). No login screen was added, because a login without an identity provider would be fake. | The demo stack has no identity provider, so sessions are isolated only by unguessable IDs and there are no operator/field roles. A real deployment needs the organisation's SSO configured as a JWT authorizer. |

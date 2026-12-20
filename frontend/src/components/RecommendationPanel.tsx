@@ -203,10 +203,20 @@ export default function RecommendationPanel(p: Props) {
               </p>
 
               <TimeBar travel={rec.estimate.travel_min} setup={rec.estimate.setup_min} clear={rec.estimate.clear_min} total={rec.estimate.total_min} />
+              {rec.estimate.total_min_low !== undefined && rec.estimate.total_min_high !== undefined && (
+                <p className="mt-1.5 text-xs text-ink" data-testid="estimate-range">
+                  {t("rec.range", { lo: duration(rec.estimate.total_min_low), hi: duration(rec.estimate.total_min_high), dlo: rec.estimate.density_low_kg_m3 ?? 0, dhi: rec.estimate.density_high_kg_m3 ?? 0 })}{" "}
+                  <span className="text-muted">
+                    {rec.estimate.density_assumed
+                      ? t("rec.densityAssumed", { d: rec.estimate.snow_density_kg_m3 ?? 0, cap: num(Math.round(rec.estimate.capacity_m3_per_h)), t: num(Math.round(rec.estimate.capacity_t_per_h ?? 0)) })
+                      : t("rec.densitySet", { d: rec.estimate.snow_density_kg_m3 ?? 0, cap: num(Math.round(rec.estimate.effective_capacity_m3_per_h ?? 0)) })}
+                  </span>
+                </p>
+              )}
               <p className="mt-1.5 text-xs text-muted">
                 {t("rec.volume", {
                   vol: num(Math.round(rec.estimate.volume_m3)), len: km(rec.estimate.length_m), w: rec.estimate.width_m, d: rec.estimate.snow_depth_m,
-                  cap: num(rec.estimate.capacity_m3_per_h), done: simTime(rec.finish_time_min),
+                  cap: num(Math.round(rec.estimate.effective_capacity_m3_per_h ?? rec.estimate.capacity_m3_per_h)), done: simTime(rec.finish_time_min),
                 })}
               </p>
 

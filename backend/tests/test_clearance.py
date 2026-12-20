@@ -67,3 +67,70 @@ def test_missing_depth_rejected():
 def test_travel_minutes_rejects_zero_speed():
     with pytest.raises(ClearanceModelError):
         travel_minutes(1000, 0)
+
+
+# ------------------------------------------------------------------ snow density (mass-limited throughput)
+from snowcare.domain.clearance import effective_capacity_m3_per_h  # noqa: E402
+from snowcare.domain.models import PlannerParameters  # noqa: E402
+
+
+def test_reference_density_leaves_the_estimate_unchanged():
+    s = RoadSegment.model_validate(seg("t", node("a", 0), node("b", 1), depth=0.5, width=4))
+    m = SnowClearanceMachine.model_validate(machine(capacity=3000))
+    est = estimate_clearance(s, m, 0)
+    assert est.density_assumed and est.snow_density_kg_m3 == 300
+    assert est.effective_capacity_m3_per_h == pytest.approx(3000)
+    assert est.clear_min == pytest.approx(s.effective_length_m * 4 * 0.5 / 3000 * 60)
+    assert est.capacity_t_per_h == pytest.approx(900)  # 3000 m3/h of 300 kg/m3 snow
+
+
+def test_denser_snow_clears_proportionally_slower():
+    base = seg("t", node("a", 0), node("b", 1), depth=0.5, width=4)
+    m = SnowClearanceMachine.model_validate(machine(capacity=3000))
+    settled = estimate_clearance(RoadSegment.model_validate(base), m, 0)
+    packed = estimate_clearance(RoadSegment.model_validate({**base, "snow_density_kg_m3": 400}), m, 0)
+    assert not packed.density_assumed
+    assert packed.clear_min == pytest.approx(settled.clear_min * 400 / 300)
+    assert effective_capacity_m3_per_h(3000, 600, 300) == pytest.approx(1500)
+
+
+def test_estimate_range_brackets_the_point_estimate():
+    s = RoadSegment.model_validate(seg("t", node("a", 0), node("b", 1), depth=0.5, width=4))
+    m = SnowClearanceMachine.model_validate(machine(capacity=3000))
+    est = estimate_clearance(s, m, 2000)
+    assert est.clear_min_low < est.clear_min < est.clear_min_high
+    assert est.clear_min_low == pytest.approx(est.clear_min * 200 / 300)
+    assert est.clear_min_high == pytest.approx(est.clear_min * 400 / 300)
+    assert est.total_min_high - est.total_min == pytest.approx(est.clear_min_high - est.clear_min)
+
+
+def test_density_outside_the_band_widens_the_range_to_include_it():
+    s = RoadSegment.model_validate({**seg("t", node("a", 0), node("b", 1)), "snow_density_kg_m3": 550})
+    m = SnowClearanceMachine.model_validate(machine())
+    est = estimate_clearance(s, m, 0, PlannerParameters())
+    assert est.density_high_kg_m3 == 550 and est.clear_min_high == pytest.approx(est.clear_min)
+
+
+@pytest.mark.parametrize("density", [0, 10, 1000])
+def test_implausible_density_is_rejected(density):
+    with pytest.raises(ValueError):
+        RoadSegment.model_validate({**seg("t", node("a", 0), node("b", 1)), "snow_density_kg_m3": density})
+
+
+def test_planner_uses_segment_density(chain):
+    from snowcare.domain.network import RoadNetwork
+    from snowcare.domain.planner import Policy, evaluate_candidates, initial_state
+
+    def first(sc):
+        net = RoadNetwork(sc)
+        return evaluate_candidates(sc, net, initial_state(sc, net), "M1", Policy.snowcare).best
+
+    base = first(chain)
+    data = chain.model_dump(mode="json")
+    for s in data["segments"]:
+        if s["id"] == base.segment_id:
+            s["snow_density_kg_m3"] = 450
+    dense = first(type(chain).model_validate(data))
+    assert dense.segment_id == base.segment_id
+    assert dense.estimate["clear_min"] == pytest.approx(base.estimate["clear_min"] * 450 / 300, rel=1e-3)
+    assert dense.finish_time_min > base.finish_time_min

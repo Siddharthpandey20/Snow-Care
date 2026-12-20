@@ -62,6 +62,7 @@ class SegmentOverride(BaseModel):
     segment_id: str
     status: str | None = Field(default=None, pattern="^(open|blocked|unknown|restricted)$")
     snow_depth_m: float | None = Field(default=None, ge=0, le=15)
+    snow_density_kg_m3: float | None = Field(default=None, ge=30, le=917)
 
 
 class MachineOverride(BaseModel):
@@ -98,6 +99,9 @@ def apply_edits(base: Scenario, edits: SessionEdits) -> Scenario:
         if o.snow_depth_m is not None:
             s["snow_depth_m"] = o.snow_depth_m
             sources["snow_depth_m"] = AttributeSource.operator.value
+        if o.snow_density_kg_m3 is not None:
+            s["snow_density_kg_m3"] = o.snow_density_kg_m3
+            sources["snow_density_kg_m3"] = AttributeSource.operator.value
         if o.status is not None:
             s["status"] = o.status
             sources["status"] = AttributeSource.operator.value
@@ -142,7 +146,7 @@ def edit_changes(base: Scenario, edited: Scenario) -> list[FieldChange]:
                 if va != vb:
                     out.append(FieldChange(field=f"{kind} {b.id} {f}", before=va, after=vb))
 
-    cmp("segment", base.segments, edited.segments, ("status", "snow_depth_m"))
+    cmp("segment", base.segments, edited.segments, ("status", "snow_depth_m", "snow_density_kg_m3"))
     cmp("machine", base.machines, edited.machines, ("available", "capacity_m3_per_h", "operating_time_min"))
     cmp("requirement", base.requirements, edited.requirements, ("deadline_min", "active"))
     if base.parameters != edited.parameters:

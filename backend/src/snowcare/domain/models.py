@@ -66,7 +66,7 @@ class AttributeSource(str, Enum):
     unknown = "unknown"
 
 
-SEGMENT_ATTRIBUTES = ("road_class", "width_m", "snow_depth_m", "status", "length_m")
+SEGMENT_ATTRIBUTES = ("road_class", "width_m", "snow_depth_m", "snow_density_kg_m3", "status", "length_m")
 
 
 class Urgency(str, Enum):
@@ -121,6 +121,10 @@ class RoadSegment(_Model):
     road_class: RoadClass
     width_m: float = Field(gt=0, le=40)
     snow_depth_m: float | None = Field(default=None, ge=0, le=15)
+    snow_density_kg_m3: float | None = Field(
+        default=None, ge=30, le=917,
+        description="Bulk snow density; defaults to the scenario's reference density (fresh 50-200, settled 200-300, wind-packed 350-400)",
+    )
     status: SegmentStatus
     length_m: float | None = Field(
         default=None, gt=0, description="Defaults to the geodesic length of the geometry"
@@ -205,7 +209,10 @@ class SnowClearanceMachine(_Model):
     id: str = Field(pattern=ID_PATTERN)
     name: str = Field(min_length=1, max_length=120)
     depot_node: str = Field(pattern=ID_PATTERN)
-    capacity_m3_per_h: float = Field(gt=0, le=20000, description="Effective clearance capacity")
+    capacity_m3_per_h: float = Field(
+        gt=0, le=20000,
+        description="Effective clearance capacity at the scenario's reference snow density. Throughput is treated as mass-limited, so denser snow clears proportionally slower",
+    )
     travel_speed_kmh: float = Field(gt=0, le=80, description="Speed on passable roads")
     setup_min: float = Field(default=15, ge=0, le=240, description="Per-segment setup time")
     operating_time_min: float = Field(gt=0, le=1440, description="Shift length from start")
@@ -237,6 +244,11 @@ class PlannerParameters(_Model):
         le=1,
         description="Share of normal speed on a partially passable road, for patient journeys and machine travel",
     )
+    reference_snow_density_kg_m3: float = Field(
+        default=300, ge=30, le=917, description="Density at which machine capacities are stated (settled snow)"
+    )
+    snow_density_low_kg_m3: float = Field(default=200, ge=30, le=917, description="Low end of the density band for estimate ranges")
+    snow_density_high_kg_m3: float = Field(default=400, ge=30, le=917, description="High end of the density band for estimate ranges")
     observation_fresh_min: float = Field(
         default=120, gt=0, le=10080, description="Field observations up to this age (wall-clock minutes) are fresh"
     )

@@ -15,7 +15,7 @@ The **domain** package has no AWS or HTTP imports. The same functions run in uni
 |---|---|
 | `domain/models.py` | Validated models with units in field names. Medical records cannot carry personal fields (`extra="forbid"`, `synthetic: Literal[True]`). |
 | `domain/network.py` | `MultiGraph` keyed by segment ID. Routing takes a passable set and never mutates the graph. Geometry validation and network quality report. |
-| `domain/clearance.py` | V = L×W×D, T = V/C, travel, setup. Rejects missing, negative, non-finite and zero-capacity inputs. |
+| `domain/clearance.py` | V = L×W×D, density-adjusted capacity C×ρ_ref/ρ, T = V/C_eff, travel, setup, and a range over the scenario's density band. Rejects missing, negative, non-finite and zero-capacity inputs. |
 | `domain/planner.py` | Candidate feasibility, per-patient benefit, restoration plans, both ranking policies, explanations. |
 | `domain/engine.py` | State transitions shared by the simulation and the session: start and complete. |
 | `domain/simulate.py` | Event-driven replay, metrics, comparison and verdict. |
