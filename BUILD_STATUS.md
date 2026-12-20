@@ -35,7 +35,17 @@ Working on: field-worker and operator usability for low-connectivity use. Each i
   Hospital Kralpora. Estimated arrival T+4h 13m, before the T+9h deadline."); the lookahead note is in plain words
   with its numbers secondary; reason markers are ✓ / – instead of checkbox-like squares.
 
-Next, in order: a decision on terrain in the time model, then refresh screenshots and docs for the new screens.
+- Terrain decision: grade stays out of the time model, with the evidence in `docs/DATA.md` (11 % of links show
+  >10 % grade from a 30 m surface model, i.e. hillside not road bed; no source relating grade to clearing rate;
+  sensitivity already covers −25 % capacity and speed). The recommendation now flags a steep section (≥10 %) on
+  the recommended road and points to the sensitivity check.
+
+- Screenshots regenerated (new `docs/images/patient-access.png`); README, SUBMISSION and landing capabilities
+  describe the new field and console features; the README limitations table has rows for poor connectivity and
+  terrain.
+
+Next: continue the review pass (field mode without a link, shift report, Hindi strings on new screens), then a
+final full regression before the deadline.
 
 ## Latest round (continuation)
 

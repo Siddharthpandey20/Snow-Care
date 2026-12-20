@@ -3,6 +3,7 @@ import { useI18n } from "../i18n";
 import { configName, explainCandidate, infeasibleText, paramLabel, sensitivityText, whatIfChange, whatIfStatement, whyNot } from "../lib/explain";
 import { ageText, duration, km, num, simTime } from "../lib/format";
 import type { Beneficiary, ClearanceAction, Recommendations, SensitivityReport, SessionView, WhatIfReport } from "../lib/types";
+import { STEEP_GRADE_PCT } from "./Panels";
 import { UrgencyTag } from "./ui";
 
 interface Props {
@@ -245,6 +246,13 @@ export default function RecommendationPanel(p: Props) {
                   cap: num(Math.round(rec.estimate.effective_capacity_m3_per_h ?? rec.estimate.capacity_m3_per_h)), done: simTime(rec.finish_time_min),
                 })}
               </p>
+
+              {(() => {
+                const g = sc.segments.find((x) => x.id === rec.segment_id)?.terrain?.max_grade_pct;
+                return g != null && g >= STEEP_GRADE_PCT
+                  ? <p className="note note-warn mt-2" data-testid="steep-note">{t("rec.steep", { g: Math.round(g) })}</p>
+                  : null;
+              })()}
 
               {review.length > 0 && (
                 <div role="alert" className="note note-warn mt-3" data-testid="review-required">

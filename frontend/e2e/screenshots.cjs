@@ -79,6 +79,13 @@ async function settle(page) {
     await page.screenshot({ path: path.join(__dirname, "..", "public", "images", "console.jpg"), type: "jpeg", quality: 82, scale: "css" });
     shots.push("public/images/console.jpg");
 
+    // Why each patient is cut off: the summary and the first rows of the patient table.
+    await page.getByTestId("cutoff-summary").scrollIntoViewIfNeeded();
+    const accessPanel = page.getByTestId("cutoff-summary").locator("xpath=..");
+    const box = await accessPanel.boundingBox();
+    await page.screenshot({ path: path.join(OUT, "patient-access.png"), clip: { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 470) } });
+    shots.push("patient-access.png");
+
     // Terrain on a mapped road, with the share dialog opened from the same console.
     await page.getByRole("button", { name: /segment KM-\d+/ }).first().click({ force: true });
     await page.getByTestId("terrain").waitFor();
@@ -88,6 +95,7 @@ async function settle(page) {
     await page.getByTestId("share-open").click();
     await page.getByTestId("share-label").fill("CREW-1");
     await page.getByTestId("share-hours").selectOption("12");
+    for (const id of ["KM-017", "KM-029"]) await page.getByTestId("share-road-add").selectOption(id).catch(() => undefined);
     await page.getByTestId("share-create").click();
     await page.getByTestId("share-qr").waitFor();
     const url = await page.getByTestId("share-url").inputValue();
@@ -101,6 +109,7 @@ async function settle(page) {
     page = await ph.newPage();
     await page.goto(url);
     await page.getByTestId("link-banner").waitFor({ timeout: 30000 });
+    await page.locator('[data-testid="offline-ready"][data-state="ready"]').waitFor({ timeout: 30000 });
     await settle(page);
     await shot(page, "field-link-phone.png");
     await ph.close();

@@ -9,7 +9,7 @@ const STEPS: [Key, Key][] = [
 ];
 
 const CAPS: [Key, Key][] = [
-  ["land.c1t", "land.c1"], ["land.c2t", "land.c2"], ["land.c3t", "land.c3"], ["land.c4t", "land.c4"],
+  ["land.c1t", "land.c1"], ["land.c9t", "land.c9"], ["land.c2t", "land.c2"], ["land.c3t", "land.c3"], ["land.c4t", "land.c4"],
   ["land.c5t", "land.c5"], ["land.c6t", "land.c6"], ["land.c7t", "land.c7"], ["land.c8t", "land.c8"],
 ];
 
