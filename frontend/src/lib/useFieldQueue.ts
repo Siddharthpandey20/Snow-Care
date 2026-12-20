@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import { isLinkRefusal, markRefused, storedLink } from "./fieldLink";
-import { backoffMs, counts, createObservation, IdbStore, MemoryQueueStore, type ObservationInput, type QueueStore, reporterId, retarget, type Sender, syncPending } from "./offline";
+import { backoffMs, counts, createObservation, discardUnsent, IdbStore, MemoryQueueStore, type ObservationInput, type QueueStore, reporterId, retarget, type Sender, syncPending } from "./offline";
 import type { LocalObservation, SessionView } from "./types";
 
 let shared: QueueStore | null = null;
@@ -129,7 +129,18 @@ export function useFieldQueue(sessionId: string | null, online: boolean, onSessi
     [store, reload, sync],
   );
 
-  return { records, counts: counts(records), reporter, syncing, lastSync, add, sync, resend };
+  /** Delete a report saved by mistake, only if it was never sent and no upload is running. */
+  const discard = useCallback(
+    async (id: string) => {
+      if (running.current) return false;
+      const ok = await discardUnsent(store, id);
+      await reload();
+      return ok;
+    },
+    [store, reload],
+  );
+
+  return { records, counts: counts(records), reporter, syncing, lastSync, add, sync, resend, discard };
 }
 
 // ------------------------------------------------------------------ last-known state for offline reloads

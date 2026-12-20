@@ -590,7 +590,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
               )}
               <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
-                sessionId={session.id} onResend={queue.resend} variant="page" linkRefused={!!linkRefused} conditions={session.conditions} />
+                sessionId={session.id} onResend={queue.resend} onDiscard={queue.discard} variant="page" linkRefused={!!linkRefused} conditions={session.conditions} />
               <RoadsToCheck session={session} assigned={session.field_link?.segments ?? []} onPick={(id) => { setFieldSegment(id); document.getElementById("field-h")?.scrollIntoView({ block: "start" }); }} />
               {linkOp ? (
                 <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
@@ -669,7 +669,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
             <div className="relative order-2 h-[58vh] min-h-[340px] min-w-0 bg-[#e9e8e3] lg:h-auto lg:min-h-[260px] lg:flex-1">
               <MapView session={session} recommendation={rec} selection={selection} onSelect={onMapSelect} />
               <InspectCard session={session} selection={selection} onClose={() => setSelection(null)} onReport={openField}
-                onResolve={resolve} readOnly={offline} busy={busy} />
+                onResolve={resolve} readOnly={offline} busy={busy} recs={recs} />
             </div>
             <section aria-label={t("tab.label")} className={`order-4 flex min-w-0 flex-col border-t border-line-strong bg-surface ${drawer ? "lg:h-[40%] lg:shrink-0" : ""}`}>
               <div className="flex items-stretch border-b border-line bg-subtle">
@@ -704,7 +704,7 @@ export default function Operations({ mode }: { mode: Exclude<Route, "landing" | 
             {fieldOpen && (
               <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
-                onClose={() => setFieldOpen(false)} sessionId={session.id} onResend={queue.resend} conditions={session.conditions} />
+                onClose={() => setFieldOpen(false)} sessionId={session.id} onResend={queue.resend} onDiscard={queue.discard} conditions={session.conditions} />
             )}
             {offline && !recs ? (
               <div className="panel p-4 text-sm text-muted">{t("app.offlineNoRecs")}</div>

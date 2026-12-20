@@ -106,6 +106,11 @@ export default section(
     "event.field_link_created": "Field link created",
     "event.field_link_revoked": "Field link withdrawn",
 
+    "reach.title": "Can {machine} take this road next?",
+    "reach.recommended": "Yes: it is the recommended next clearance.",
+    "reach.option": "Yes, {machine} can get there: option {rank} in “{compare}”. The recommendation explains what comes first.",
+    "reach.lower": "Yes, {machine} can get there, but other roads rank higher now.",
+    "reach.no": "No.",
     "insp.status": "Status",
     "insp.roadClass": "Road class",
     "insp.width": "Clearance width",
@@ -266,6 +271,11 @@ export default section(
     "event.field_link_created": "फ़ील्ड लिंक बनाया गया",
     "event.field_link_revoked": "फ़ील्ड लिंक वापस लिया गया",
 
+    "reach.title": "क्या {machine} अगली बार यह सड़क ले सकती है?",
+    "reach.recommended": "हाँ: यही अगली अनुशंसित सफ़ाई है।",
+    "reach.option": "हाँ, {machine} वहाँ पहुँच सकती है: “{compare}” में विकल्प {rank}। अनुशंसा बताती है कि पहले क्या आता है।",
+    "reach.lower": "हाँ, {machine} वहाँ पहुँच सकती है, पर अभी दूसरी सड़कें प्राथमिकता में ऊपर हैं।",
+    "reach.no": "नहीं।",
     "insp.status": "स्थिति",
     "insp.roadClass": "सड़क श्रेणी",
     "insp.width": "सफ़ाई चौड़ाई",

@@ -127,6 +127,19 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     const insp = page.getByRole("dialog", { name: /KUP-011/ });
     await insp.waitFor();
     check(/reconstructed/i.test(await insp.innerText()), "KUP-011 inspector shows its reconstructed provenance");
+    // The card answers "can the next machine take this road?" with the planner's own answer.
+    {
+      const r = await get(`/api/sessions/${sid}/recommendations`);
+      const alt = r.alternatives.findIndex((a) => a.segment_id === "KUP-011");
+      const why = r.infeasible.find((i) => i.segment_id === "KUP-011");
+      const expected = r.recommendation?.segment_id === "KUP-011" ? "recommended" : alt >= 0 ? "option" : why ? "not_feasible" : "lower";
+      const reach = insp.getByTestId("segment-reach");
+      await reach.waitFor();
+      const text = await reach.innerText();
+      check(await reach.getAttribute("data-kind") === expected && text.includes(`Can ${r.machine_id} take this road next?`)
+        && (expected !== "not_feasible" || why.prerequisites.every((id) => text.includes(id))),
+        `inspector says whether ${r.machine_id} can take KUP-011 next, as the planner decided (${expected}: ${text.split("\n").pop()})`);
+    }
     await page.getByRole("button", { name: /Budnamal/ }).first().click();
     check(/P-01/.test(await page.getByRole("dialog").first().innerText()), "village inspector lists its medical requirement");
 

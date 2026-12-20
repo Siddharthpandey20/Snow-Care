@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { ageMinutesText, ageText, km } from "../lib/format";
-import { retargetable } from "../lib/offline";
+import { discardable, retargetable, visibleReports } from "../lib/offline";
 import { reportState, STATE_TONE, type ReportState } from "../lib/reportState";
 import { roadChoices, roadsNear } from "../lib/roads";
 import { roadsToCheck } from "../lib/roadsToCheck";
@@ -29,6 +29,8 @@ interface Props {
   onClose?: () => void;
   sessionId: string | null;
   onResend: (records: LocalObservation[]) => Promise<number>;
+  /** Delete a report saved by mistake; refused unless it was never sent. */
+  onDiscard?: (id: string) => Promise<boolean>;
   /** The field link was refused (expired or withdrawn): unsent reports stay on the phone. */
   linkRefused?: boolean;
   /** The control room's condition summary per road, to show whether a received report still needs a decision. */
@@ -55,6 +57,8 @@ export default function FieldReport(p: Props) {
   const [machine, setMachine] = useState<MachinePassable>("unknown");
   const [note, setNote] = useState("");
   const [hazards, setHazards] = useState<Hazard[]>([]);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [discarded, setDiscarded] = useState(false);
   const [, tick] = useState(0);
   const ref = useRef<HTMLElement>(null);
   const choices = useMemo(() => roadChoices(p.scenario), [p.scenario]);
@@ -100,7 +104,7 @@ export default function FieldReport(p: Props) {
     setHazards([]);
   };
 
-  const mine = [...p.records].reverse().slice(0, page ? 10 : 6);
+  const mine = visibleReports(p.records, page ? 10 : 6);
   const rctx = { online: p.online, syncing: p.syncing, linkRefused: !!p.linkRefused, conditions: p.conditions };
   const states = p.records.map((r) => reportState(r, rctx));
   const n = (...k: ReportState[]) => states.filter((x) => k.includes(x)).length;
@@ -237,6 +241,7 @@ export default function FieldReport(p: Props) {
         </div>
       )}
 
+      <p role="status" className="px-4 pb-2 text-xs text-muted empty:hidden" data-testid="discarded">{discarded ? t("field.discarded") : ""}</p>
       {mine.length > 0 && (
         <div className="border-t border-line px-4 py-3">
           <h3 className="eyebrow mb-1.5">{t("field.fromDevice")}</h3>
@@ -257,6 +262,17 @@ export default function FieldReport(p: Props) {
                     <>
                       <span data-testid="report-state" data-state={st} className={`tag ml-auto tag-${STATE_TONE[st]}`}>{t(`rs.${st}`)}</span>
                       {help && <span className={`w-full ${st === "not_accepted" || st === "link_refused" ? "text-critical" : "text-muted"}`}>{help}</span>}
+                      {p.onDiscard && discardable(r) && !p.syncing && (asking === r.id ? (
+                        <span role="group" aria-labelledby={`discard-${r.id}`} className="flex w-full flex-wrap items-center gap-2 pt-1" data-testid="discard-confirm">
+                          <span id={`discard-${r.id}`} className="w-full text-ink">{t("field.discardAsk")}</span>
+                          <button type="button" autoFocus className={`btn btn-secondary btn-sm ${page ? "min-h-10" : ""}`}
+                            onClick={() => { setAsking(null); void p.onDiscard?.(r.id).then((ok) => setDiscarded(ok)); }}>{t("field.discardYes")}</button>
+                          <button type="button" className={`btn btn-ghost btn-sm ${page ? "min-h-10" : ""}`} onClick={() => setAsking(null)}>{t("field.discardKeep")}</button>
+                        </span>
+                      ) : (
+                        <button type="button" className={`link text-xs ${page ? "min-h-10" : ""}`} aria-label={t("field.discardAria", { id: r.segment_id })}
+                          onClick={() => { setDiscarded(false); setAsking(r.id); }} data-testid="discard">{t("field.discard")}</button>
+                      ))}
                     </>
                   );
                 })()}

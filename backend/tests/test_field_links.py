@@ -248,6 +248,33 @@ def test_operator_reasons_are_not_shown_to_a_link(client):
     assert view.json()["segment_status"]["KUP-011"] == "open"
 
 
+
+def test_report_notes_are_not_shown_to_a_link(client):
+    """A note is free text: whatever a worker typed (a name, a condition) must not travel through a link."""
+    sid = new_op(client)
+    r = client.post(f"/api/sessions/{sid}/observations",
+                    json={"observations": [obs("KUP-011", "passable", note="pregnant woman waiting at the bridge"),
+                                           obs("KUP-011", "blocked", note="Zainab needs dialysis", hazards=["ice"])]})
+    assert r.status_code == 200, r.text
+    console = client.get(f"/api/sessions/{sid}").json()["conditions"]["KUP-011"]
+    assert console["conflict"] and {console["latest"]["note"]} | {c["note"] for c in console["conflicting"]} >= {
+        "pregnant woman waiting at the bridge", "Zainab needs dialysis"}
+
+    token = make_link(client, sid)["token"]
+    view = client.get(f"/api/field/{sid}", headers={H: token})
+    assert "pregnant" not in view.text and "dialysis" not in view.text and "Zainab" not in view.text
+    cond = view.json()["conditions"]["KUP-011"]
+    # The road picture stays: condition, hazards and the conflict the crew may be asked to check.
+    assert cond["conflict"] and cond["observations"] == 2
+    assert {cond["latest"]["condition"]} | {c["condition"] for c in cond["conflicting"]} == {"passable", "blocked"}
+    assert "ice" in {h for b in [cond["latest"], *cond["conflicting"]] for h in b["hazards"]}
+    assert all(b["note"] is None for b in [cond["latest"], *cond["conflicting"]])
+    # The answer to a report sent through the link is the same road-only view.
+    sent = client.post(f"/api/field/{sid}/observations", headers={H: token},
+                       json={"observations": [obs("KUP-012", "blocked", note="Zainab again")]})
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["results"][0]["status"] == "created" and "Zainab" not in sent.text
+
 # ---------------------------------------------------------------- with sign-in on
 @pytest.fixture
 def make_client(monkeypatch, clock):

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageMin, backoffMs, BATCH, counts, createObservation, freshnessOf, MemoryQueueStore, reporterId, retarget, retargetable, SESSION_MISSING, syncPending, toPayload, uuid } from "./offline";
+import { ageMin, backoffMs, BATCH, counts, createObservation, discardable, discardUnsent, freshnessOf, MemoryQueueStore, reporterId, retarget, retargetable, SESSION_MISSING, syncPending, toPayload, uuid, visibleReports } from "./offline";
 import type { ObservationPayload, SyncResult } from "./types";
 
 const input = { segment_id: "KUP-011", condition: "blocked" as const, snow_depth_range: "30-60" as const, machine_passable: "no" as const, note: " drift " };
@@ -180,5 +180,55 @@ describe("hazards", () => {
       expect("hazards" in r).toBe(false);
       expect("hazards" in toPayload(r)).toBe(false);
     }
+  });
+});
+
+describe("deleting a report saved by mistake", () => {
+  it("deletes a report that was never sent", async () => {
+    const store = new MemoryQueueStore();
+    const keep = createObservation(input, "FW-TEST", "s1");
+    const wrong = createObservation({ ...input, segment_id: "KUP-013" }, "FW-TEST", "s1");
+    await store.put(keep);
+    await store.put(wrong);
+    expect(discardable(wrong)).toBe(true);
+    expect(await discardUnsent(store, wrong.id)).toBe(true);
+    expect((await store.all()).map((r) => r.id)).toEqual([keep.id]);
+    expect(await discardUnsent(store, wrong.id)).toBe(false); // already gone
+  });
+
+  it("refuses once a send was attempted, received or refused: the server may hold it", async () => {
+    const store = new MemoryQueueStore();
+    const server = fakeServer();
+    const tried = createObservation(input, "FW-TEST", "s1");
+    await store.put(tried);
+    server.setDown(true);
+    await syncPending(store, server.send, "s1"); // attempted; the answer never came
+    const [afterTry] = await store.all();
+    expect(afterTry.sync_state).toBe("pending");
+    expect(discardable(afterTry)).toBe(false);
+    expect(await discardUnsent(store, tried.id)).toBe(false);
+
+    server.setDown(false);
+    const refused = createObservation({ ...input, segment_id: "KUP-999" }, "FW-TEST", "s1");
+    await store.put(refused);
+    await syncPending(store, server.send, "s1");
+    const all = await store.all();
+    expect(all.map((r) => r.sync_state).sort()).toEqual(["failed", "synced"]);
+    for (const r of all) expect(await discardUnsent(store, r.id)).toBe(false);
+    expect(await store.all()).toHaveLength(2);
+  });
+});
+
+describe("reports listed on the phone", () => {
+  it("keeps an old refused or waiting report visible behind newer sent ones", () => {
+    const at = (min: number) => new Date(Date.UTC(2026, 11, 20, 5, min));
+    const old = { ...createObservation(input, "FW-TEST", "s1", at(0)), sync_state: "failed" as const, last_error: "unknown segment" };
+    const waiting = createObservation(input, "FW-TEST", "s1", at(1));
+    const sent = Array.from({ length: 12 }, (_, i) => ({ ...createObservation(input, "FW-TEST", "s1", at(2 + i)), sync_state: "synced" as const }));
+    const shown = visibleReports([old, waiting, ...sent], 10);
+    expect(shown.slice(0, 10).map((r) => r.id)).toEqual(sent.slice(-10).reverse().map((r) => r.id)); // newest first
+    expect(shown.map((r) => r.id)).toContain(old.id);
+    expect(shown.map((r) => r.id)).toContain(waiting.id);
+    expect(shown).toHaveLength(12); // the two oldest sent ones are left out
   });
 });

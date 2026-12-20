@@ -190,8 +190,9 @@ def field_view(session: Session, engine: SessionEngine, conditions: dict[str, Se
                stored: list[StoredObservation], link: sharing.FieldLink) -> dict:
     """What a field link may see: the road picture only.
 
-    Medical requirements, patient access, decisions, the audit history, other field links and operators' reasons
-    are left out, so a link that is forwarded or photographed reveals nothing about who needs care.
+    Medical requirements, patient access, decisions, the audit history, other field links, operators' reasons and
+    the free-text notes of field reports are left out, so a link that is forwarded or photographed reveals nothing
+    about who needs care. A note is whatever someone typed, and the form's "no names" hint cannot enforce that.
     """
     sc = session.scenario.model_dump(mode="json")
     sc["requirements"] = []
@@ -200,6 +201,9 @@ def field_view(session: Session, engine: SessionEngine, conditions: dict[str, Se
         c = v.model_dump(mode="json")
         if c.get("resolved"):
             c["resolved"] = {**c["resolved"], "reason": None}
+        for brief in [c.get("latest"), *c.get("conflicting", [])]:
+            if brief:
+                brief["note"] = None
         conds[k] = c
     latest = max([session.created_at] + [o.received_at.isoformat(timespec="seconds") for o in stored])
     return {

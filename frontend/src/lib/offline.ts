@@ -4,12 +4,14 @@
 // carries a UUID generated on the device; the API treats a repeated upload of
 // the same UUID as a duplicate, so retries can never create a second record.
 // Records are never deleted by the sync logic: a record the server refuses is
-// kept with sync_state "failed" and the server's reason.
+// kept with sync_state "failed" and the server's reason. The only deletion is
+// the field worker's own, of a report that has never been sent (discardUnsent).
 
 import type { LocalObservation, ObservationPayload, SyncResult } from "./types";
 
 export interface QueueStore {
   put(record: LocalObservation): Promise<void>;
+  delete(id: string): Promise<void>;
   all(): Promise<LocalObservation[]>;
   getMeta<T>(key: string): Promise<T | undefined>;
   setMeta(key: string, value: unknown): Promise<void>;
@@ -50,6 +52,10 @@ export class IdbStore implements QueueStore {
     await promisify((await this.tx("observations", "readwrite")).put(record));
   }
 
+  async delete(id: string): Promise<void> {
+    await promisify((await this.tx("observations", "readwrite")).delete(id));
+  }
+
   async all(): Promise<LocalObservation[]> {
     const rows = await promisify((await this.tx("observations", "readonly")).getAll());
     return (rows as LocalObservation[]).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
@@ -70,6 +76,9 @@ export class MemoryQueueStore implements QueueStore {
   meta = new Map<string, unknown>();
   async put(record: LocalObservation) {
     this.records.set(record.id, structuredClone(record));
+  }
+  async delete(id: string) {
+    this.records.delete(id);
   }
   async all() {
     return [...this.records.values()].map((r) => structuredClone(r)).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
@@ -277,6 +286,30 @@ export async function retarget(store: QueueStore, records: LocalObservation[], s
     n += 1;
   }
   return n;
+}
+
+/**
+ * A report the phone has never tried to send. Only these can be deleted: once a send was attempted the server
+ * may have stored it even if the answer was lost, and deleting the phone's copy would hide that.
+ */
+export function discardable(r: LocalObservation): boolean {
+  return r.sync_state === "pending" && r.attempts === 0;
+}
+
+/** The field worker deletes a report saved by mistake. Refused (false) unless it was never sent. */
+export async function discardUnsent(store: QueueStore, id: string): Promise<boolean> {
+  const r = (await store.all()).find((x) => x.id === id);
+  if (!r || !discardable(r)) return false;
+  await store.delete(id);
+  return true;
+}
+
+/**
+ * The reports to list on the phone, newest first: the latest `limit`, plus every report not yet received by the
+ * server (waiting or refused), however old, so a refusal and its reason never scroll out of reach.
+ */
+export function visibleReports(records: LocalObservation[], limit: number): LocalObservation[] {
+  return [...records].reverse().filter((r, i) => i < limit || r.sync_state !== "synced");
 }
 
 export function counts(records: LocalObservation[]) {

@@ -62,7 +62,9 @@ async function serverObservations(sid) {
     await page.reload();
     await page.getByTestId("offline-banner").waitFor();
     check((await page.getByTestId("net-status").innerText()).trim() === "Offline", "offline indicator shown");
-    check(await page.getByRole("region", { name: "Operational road map" }).isVisible(), "map renders offline from the saved copy");
+    // The map library is loaded on demand (from the worker's cache here), so it can arrive just after the page.
+    const offlineMap = await page.getByRole("region", { name: "Operational road map" }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+    check(offlineMap && await page.getByTestId("map-unavailable").count() === 0, "map renders offline from the saved copy");
     check(await page.getByRole("button", { name: /^Approve/ }).count() === 0, "approval is not offered offline");
 
     // 3. Submit a field report offline.
@@ -79,6 +81,19 @@ async function serverObservations(sid) {
     await page.getByTestId("report-summary").getByText(/saved on this phone\. It will be sent automatically when there is signal/).waitFor();
     check(await page.getByTestId("report-state").first().getAttribute("data-state") === "on_phone", "the report itself says it is saved on this phone");
     check((await page.getByTestId("pending-count").innerText()) === "1 pending", "report saved locally as pending");
+
+    // 3b. A report saved on the wrong road by mistake can be deleted before it is ever sent.
+    await page.getByLabel("Road segment").selectOption("KUP-014");
+    await page.getByLabel("Blocked", { exact: true }).check();
+    await page.getByRole("button", { name: "Save report" }).click();
+    await page.getByTestId("pending-count").getByText("2 pending").waitFor();
+    const wrongRow = page.getByTestId("local-report").filter({ hasText: "KUP-014" });
+    await wrongRow.getByTestId("discard").click();
+    check(await wrongRow.getByTestId("discard-confirm").getByText(/control room will never see it/).isVisible(), "deleting an unsent report asks first and says what it means");
+    await wrongRow.getByRole("button", { name: "Yes, delete" }).click();
+    await page.getByTestId("discarded").getByText("Report deleted. It had not been sent.").waitFor();
+    check((await page.getByTestId("pending-count").innerText()) === "1 pending" && await page.getByTestId("local-report").filter({ hasText: "KUP-014" }).count() === 0,
+      "the mistaken report is gone; the other one is still waiting");
 
     // 4. Reload while still offline: the queued report survives.
     await page.reload();

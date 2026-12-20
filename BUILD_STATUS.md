@@ -47,6 +47,20 @@ Working on: field-worker and operator usability for low-connectivity use. Each i
 - Field reports can mark hazards with one tap each (drift, ice, avalanche risk, rock or tree fall, vehicle stuck,
   water on road), no typing. Stored with the report (deduplicated and sorted, so a retry in another order is still
   a duplicate; reports without hazards keep their old idempotency hash) and shown to the operator on the road card.
+- A field report saved by mistake (wrong road) can be deleted, only while the phone has never tried to send it
+  (once a send was attempted the server may hold it), after an explicit confirmation. Tested in `offline.test.ts`
+  and `offline-flow.cjs` (deleted offline, never reaches the server).
+- Report and console mark English scenario text `lang="en"` on Hindi pages; a flaky wait in
+  `language-mobile-a11y.cjs` fixed (it read the panel before the recommendation arrived; assertion unchanged).
+- Privacy fix: a field link's view no longer carries the free-text notes of field reports (another crew could have
+  typed a patient's name or condition into one); the control room still sees them
+  (`test_report_notes_are_not_shown_to_a_link`).
+- Road inspect card answers "Can M-01 take this road next?" with the planner's own answer: recommended, option n
+  in "Compare choices", reachable but lower priority, or why not (e.g. "Unreachable: M-01 must first clear KUP-004,
+  KUP-011 to get there", past the shift, rejected, unavailable). Shown only when the recommendation matches the
+  operation version on screen (`operator-flow.cjs` compares it with the API).
+- The phone's report list keeps every waiting or refused report visible, however old; before, only the latest 10
+  were listed, so a refusal (and its reason) could scroll out of reach behind newer sent reports.
 
 Next: continue the review pass (field mode without a link, shift report, Hindi strings on new screens), then a
 final full regression before the deadline.
@@ -91,9 +105,9 @@ final full regression before the deadline.
 
 ## Current test status (all run locally on the final commit)
 
-`pytest` 253 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
+`pytest` 254 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 86 passed · `vite build` OK · e2e: `operator-flow` 30 checks, `offline-flow` 30,
+`tsc` clean · `vitest` 89 passed · `vite build` OK · e2e: `operator-flow` 31 checks, `offline-flow` 32,
 `field-link` 35, `low-bandwidth` 14, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)

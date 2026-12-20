@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import { ageMinutesText, ageText, clockTime, duration, km, num, pct, simTime } from "../lib/format";
+import { infeasibleText } from "../lib/explain";
 import { segmentLength } from "../lib/geo";
 import type { AccessView, CutOff, HistoryEvent, Recommendations, RuntimeStatus, SegmentTerrain, Selection, SessionView } from "../lib/types";
 import { ConfidenceTag, StatusTag, UrgencyTag } from "./ui";
@@ -349,11 +350,41 @@ interface InspectProps {
   onResolve: (segmentId: string, b: { status: "open" | "blocked" | "unknown" | "restricted"; reason: string; snow_depth_m?: number; observation_ids: string[] }) => void;
   readOnly: boolean;
   busy: boolean;
+  /** The planner's candidates for the next machine, to say whether it can take the inspected road and why not. */
+  recs?: Recommendations | null;
+}
+
+/** Can the next machine take this road? The planner's own answer: recommended, an option, or why not. */
+function SegmentReach({ segmentId, session, recs }: { segmentId: string; session: SessionView; recs?: Recommendations | null }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  if (!recs?.machine_id || recs.state_version !== session.version) return null;
+  const machine = recs.machine_id;
+  const alt = recs.alternatives.findIndex((a) => a.segment_id === segmentId);
+  const rank = recs.recommendation?.segment_id === segmentId ? 1 : alt >= 0 ? alt + 2 : 0;
+  const why = recs.infeasible.find((i) => i.segment_id === segmentId);
+  const st = session.segment_status[segmentId];
+  let text: string;
+  let kind: "recommended" | "option" | "lower" | "not_feasible";
+  if (rank === 1) [text, kind] = [t("reach.recommended"), "recommended"];
+  else if (rank > 1) [text, kind] = [t("reach.option", { rank, machine, compare: t("rec.compareChoices") }), "option"];
+  else if (why) [text, kind] = [`${t("reach.no")} ${infeasibleText(i18n, why, machine)}`, "not_feasible"];
+  else if (st === "blocked") [text, kind] = [t("reach.lower", { machine }), "lower"];
+  else return null;
+  return (
+    <div className="rounded-[5px] border border-line p-2.5 text-xs" data-testid="segment-reach" data-kind={kind}>
+      <div className="font-medium">{t("reach.title", { machine })}</div>
+      <p className={`mt-1 ${kind === "not_feasible" ? "text-ink" : "text-muted"}`}>
+        {/* Road ids contain a hyphen; keep each on one line. */}
+        {text.split(/([A-Z]+-\d+)/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}
+      </p>
+    </div>
+  );
 }
 
 const RESOLVE_STATUSES = ["open", "restricted", "blocked", "unknown"] as const;
 
-export function InspectCard({ session, selection, onClose, onReport, onResolve, readOnly, busy }: InspectProps) {
+export function InspectCard({ session, selection, onClose, onReport, onResolve, readOnly, busy, recs }: InspectProps) {
   const { t, tk } = useI18n();
   const [resolving, setResolving] = useState(false);
   const [status, setStatus] = useState<(typeof RESOLVE_STATUSES)[number]>("open");
@@ -400,6 +431,7 @@ export function InspectCard({ session, selection, onClose, onReport, onResolve, 
           </tbody>
         </table>
         {st === "restricted" && <p className="note note-warn text-xs">{t("insp.restrictedNote", { pct: Math.round(factor * 100) })}</p>}
+        <SegmentReach segmentId={s.id} session={session} recs={recs} />
         {s.terrain && <TerrainBlock terrain={s.terrain} lengthM={L} />}
         {cond && (
           <div className="rounded-[5px] border border-line bg-subtle p-2.5 text-xs" data-testid="segment-condition">
