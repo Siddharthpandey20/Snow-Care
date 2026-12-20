@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useI18n } from "../i18n";
 import { attentionItems, type Attention } from "../lib/attention";
 import { ageText } from "../lib/format";
 import type { Recommendations, SessionView } from "../lib/types";
 
 export type { Attention };
+
+const SummaryDialog = lazy(() => import("./SummaryDialog"));
 
 const TONE: Record<Attention["tone"], { bar: string; text: string; glyph: string }> = {
   critical: { bar: "bg-critical", text: "text-critical", glyph: "!" },
@@ -32,6 +34,7 @@ export default function SituationBoard({ session, recs, pending, offline, onGo }
   const ov = session.observation_overview;
   const items = attentionItems(i18n, session, recs, pending);
   const [all, setAll] = useState(false);
+  const [summary, setSummary] = useState(false);
   const shown = all ? items : items.slice(0, 4);
 
   const Fig = ({ label, value, tone, testid }: { label: string; value: string | number; tone?: string; testid?: string }) => (
@@ -61,7 +64,10 @@ export default function SituationBoard({ session, recs, pending, offline, onGo }
 
       {/* 2. What needs the operator, most urgent first. */}
       <div className="min-w-0 px-3 py-1.5" data-testid="attention">
-        <div className="kpi-label mb-0.5">{t("sit.needsYou")}</div>
+        <div className="mb-0.5 flex items-baseline justify-between gap-2">
+          <span className="kpi-label">{t("sit.needsYou")}</span>
+          <button onClick={() => setSummary(true)} className="link text-[11.5px]" data-testid="summary-open">{t("sum.open")}</button>
+        </div>
         {shown.length === 0 ? (
           <p className="py-1 text-[13px] text-muted">{t("sit.nothing")}</p>
         ) : (
@@ -101,6 +107,11 @@ export default function SituationBoard({ session, recs, pending, offline, onGo }
         </dl>
         {offline && <p className="text-[11px] text-warn">{t("strip.lastSynced")}</p>}
       </div>
+      {summary && (
+        <Suspense fallback={null}>
+          <SummaryDialog session={session} recs={recs} pending={pending} onClose={() => setSummary(false)} />
+        </Suspense>
+      )}
     </section>
   );
 }

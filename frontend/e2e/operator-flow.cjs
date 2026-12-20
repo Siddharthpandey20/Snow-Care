@@ -53,6 +53,20 @@ const get = async (path) => (await fetch(`${API}${path}`)).json();
     check(b0 && ach.includes(start.scenario.facilities.find((f) => f.id === b0.facility_id).name)
       && /(before|after) the T\+\d+h \d\dm deadline/.test(ach), `recommendation says whom it reconnects and when (${ach.slice(0, 80)}…)`);
 
+    // The text summary for SMS: cut-off count and each cut-off patient from the API, the next decision, simulated label.
+    await page.getByTestId("summary-open").click();
+    const smsText = await page.getByTestId("summary-text").inputValue();
+    const urgentCut = start.access.filter((a) => !a.accessible && a.urgency !== "moderate").map((a) => a.requirement_id);
+    check(urgentCut.every((id) => smsText.includes(`- ${id} `)) && /SIMULATED/.test(smsText.split("\n")[0]),
+      `short SMS summary lists the ${urgentCut.length} urgent cut-off patients (${smsText.length} characters)`);
+    await page.getByText("Full, for a messaging group").click();
+    const sumText = await page.getByTestId("summary-text").inputValue();
+    check(sumText.includes(`CUT OFF FROM CARE: ${cutIds.length} (`) && cutIds.every((id) => sumText.includes(`- ${id} `))
+      && sumText.includes(`Next: approve ${r0.segment_id}`) && /SIMULATED/.test(sumText.split("\n")[0]),
+      `text summary lists the ${cutIds.length} cut-off patients and the next decision, labelled simulated`);
+    await page.keyboard.press("Escape");
+    await page.getByTestId("summary-text").waitFor({ state: "detached" });
+
     // A field report of avalanche risk on the recommended road shows on the recommendation before approval.
     {
       const now = new Date().toISOString();

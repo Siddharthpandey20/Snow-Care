@@ -5,7 +5,7 @@ listed variant to avoid appears in any Hindi string, and also checks that every 
 uses the same placeholders and is written in Devanagari.
 
 **Review status.** The Hindi text was written and checked for consistency by the developer tooling, and its
-rendering was verified in a browser (Noto Sans Devanagari, matras not clipped, no overflow at 390 px; see the
+rendering was verified in a browser (Noto Sans Devanagari, matras not clipped, no overflow at 390 px or 320 px; see the
 `language-mobile-a11y` e2e flow). It has **not** been reviewed by a native-speaker domain expert (for example a
 district disaster-management or PWD officer in J&K). That review is the remaining step before field use.
 Kashmiri and Urdu, which many people in Kupwara read, are not provided.

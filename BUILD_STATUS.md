@@ -30,6 +30,9 @@ chrome above step 1 of the phone form with two drop-downs.
   the network on all bundled scenarios: each cut-off patient explained exactly once, named roads have the stated
   status, they are the only closed roads on the stated route, and opening them reconnects the patient.
 - Machines panel names the road being cleared and its estimated finish instead of an action id.
+- **Text summary (SMS / messaging group)** from the situation board: cut-off patients with reasons, reconnected
+  patients (route open), what waits on the control room; short and full versions; IDs and place names only;
+  labelled simulated (`lib/summary.ts`, 6 vitest; `operator-flow.cjs` checks it against the API).
 - **Benchmarking:** winning-project pages (devpost.com, builder.aws.com) are not reachable from this environment's
   network, so products could not be inspected directly; only search summaries were read. The principles taken from
   them (one-screen status and alerts summary; clarity over volume; design for rural phones on unreliable signal)
@@ -145,12 +148,12 @@ deadline. No large features: the stack must stay deployable at every pushed comm
 - **Optimality gap measured:** exhaustive single-machine branch-and-bound; the lookahead reaches the proven optimum on 88 of 91 random instances and on `kupwara-1m` (`docs/OPTIMALITY.md`, checked in CI).
 - **Results table** generated from the planner and checked in CI (`scripts/results_table.py --check`).
 
-## Current test status (all run locally on the final commit)
+## Current test status (all run locally, 2026-12-20 ~12:00 UTC, on `ce19b41` plus screenshots)
 
 `pytest` 315 passed · `ruff` (CI rules) clean · `cfn-lint` clean · SAM template translated offline in both auth modes ·
 `build_scenarios.py --check` · `stress_report.py --check` · `results_table.py --check` · `optimality_gap.py --check` ·
-`tsc` clean · `vitest` 97 passed · `vite build` OK · e2e: `operator-flow` 33 checks, `offline-flow` 32,
-`field-link` 35, `low-bandwidth` 17, `language-mobile-a11y` 22, `signin-ui` 13: all PASS.
+`tsc` clean · `vitest` 103 passed · `vite build` OK · e2e: `operator-flow` 35 checks, `offline-flow` 32,
+`field-link` 35, `low-bandwidth` 17, `language-mobile-a11y` 23, `signin-ui` 13: all PASS.
 
 ## Remaining limits (see the README table)
 

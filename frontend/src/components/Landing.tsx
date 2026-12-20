@@ -10,7 +10,7 @@ const STEPS: [Key, Key][] = [
 
 const CAPS: [Key, Key][] = [
   ["land.c1t", "land.c1"], ["land.c9t", "land.c9"], ["land.c2t", "land.c2"], ["land.c3t", "land.c3"], ["land.c4t", "land.c4"],
-  ["land.c5t", "land.c5"], ["land.c6t", "land.c6"], ["land.c7t", "land.c7"], ["land.c8t", "land.c8"],
+  ["land.c10t", "land.c10"], ["land.c5t", "land.c5"], ["land.c6t", "land.c6"], ["land.c7t", "land.c7"], ["land.c8t", "land.c8"],
 ];
 
 const FACTS: [Key, Key][] = [["land.fact1k", "land.fact1"], ["land.fact2k", "land.fact2"], ["land.fact3k", "land.fact3"], ["land.fact4k", "land.fact4"]];
