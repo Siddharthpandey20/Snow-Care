@@ -9,7 +9,8 @@
  * offline -> submit a road report -> reload offline (report survives) -> reconnect
  * -> automatic sync -> forced retry creates no duplicate -> operator resolves the
  * report -> recommendations recalculate -> approve -> complete -> verify the
- * restored route on the map. Exits non-zero on the first failed check.
+ * restored route on the map -> a report for a vanished operation is kept and only
+ * re-sent when asked. Exits non-zero on the first failed check.
  */
 const { chromium } = require("playwright");
 
@@ -117,8 +118,11 @@ async function serverObservations(sid) {
       await approveBtn.waitFor();
       const seg = (await approveBtn.innerText()).replace("Approve ", "");
       await approveBtn.click();
+      if (i === 0) check(await page.getByRole("alertdialog").isVisible(), "approval asks for confirmation before it is recorded");
+      await page.getByRole("button", { name: "Confirm approval" }).click();
       await page.getByText(`Approved ${seg}`).waitFor();
       await page.getByRole("button", { name: "Mark complete" }).click();
+      await page.getByRole("button", { name: `Confirm: crew reports ${seg} open` }).click();
       await page.getByText(/^Road cleared\./).waitFor();
       const s = await (await fetch(`${API}/api/sessions/${sid}`)).json();
       for (const a of s.access) if (a.accessible && !a.initially_accessible) restored.add(a.requirement_id);
@@ -135,6 +139,34 @@ async function serverObservations(sid) {
     await page.getByRole("dialog", { name: "Route for P-04" }).waitFor();
     const routeText = await page.getByRole("dialog", { name: "Route for P-04" }).innerText();
     check(p04.route_segment_ids.every((id) => routeText.includes(id)), "route panel lists every segment of the computed route");
+
+    // 11. Recovery: a report filed for an operation that no longer exists is refused, kept, and only
+    //     re-sent to the current operation when someone explicitly asks.
+    const orphanId = require("crypto").randomUUID();
+    const nowIso = new Date().toISOString();
+    await page.evaluate(async ({ id, at }) => {
+      const db = await new Promise((res, rej) => { const o = indexedDB.open("snowcare", 1); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); });
+      await new Promise((res, rej) => {
+        const tx = db.transaction("observations", "readwrite");
+        tx.objectStore("observations").put({
+          id, segment_id: "KUP-017", condition: "blocked", snow_depth_range: "30-60", machine_passable: "no", note: null,
+          reporter_id: "FW-E2E1", observed_at: at, created_at: at, source_type: "field_device",
+          session_id: "0000000000000000", sync_state: "pending", attempts: 0, last_error: null, synced_at: null,
+        });
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    }, { id: orphanId, at: nowIso });
+    const before = (await serverObservations(sid)).length;
+    await page.reload();
+    await page.getByText("Next recommended clearance").waitFor();
+    await page.getByRole("button", { name: /^Field report/ }).click();
+    await page.getByRole("button", { name: "Send to current operation" }).waitFor({ timeout: 15000 });
+    check(await page.locator(`[data-testid=local-report][data-sync=failed]`).count() >= 1, "report for a vanished operation is refused and kept on the device");
+    check((await serverObservations(sid)).length === before, "nothing is moved to the current operation without being asked");
+    await page.getByRole("button", { name: "Send to current operation" }).click();
+    await page.getByRole("button", { name: "Send to current operation" }).waitFor({ state: "detached", timeout: 15000 });
+    const after = await serverObservations(sid);
+    check(after.length === before + 1 && after.some((o) => o.id === orphanId), "explicit re-send stores it once in the current operation");
 
     check(errors.length === 0, `no page errors (${errors.join("; ") || "none"})`);
     console.log("OFFLINE FLOW: PASS");

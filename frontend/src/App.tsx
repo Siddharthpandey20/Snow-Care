@@ -296,7 +296,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-800 bg-slate-950/95 px-3 py-2 backdrop-blur sm:px-4">
+      <header className="z-30 lg:sticky lg:top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-800 bg-slate-950/95 px-3 py-2 backdrop-blur sm:px-4">
         <div className="flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
           <div className="leading-tight">
@@ -381,7 +381,7 @@ export default function App() {
             {fieldOpen && (
               <FieldReport scenario={session.scenario} segmentId={fieldSegment} online={online} reporter={queue.reporter} records={queue.records}
                 counts={queue.counts} syncing={queue.syncing} lastSync={queue.lastSync} onSave={queue.add} onSync={() => void queue.sync()}
-                onClose={() => setFieldOpen(false)} />
+                onClose={() => setFieldOpen(false)} sessionId={session.id} onResend={queue.resend} />
             )}
             {offline && !recs ? (
               <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-4 text-sm text-slate-300">

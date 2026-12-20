@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ageText } from "../lib/format";
+import { retargetable } from "../lib/offline";
 import type { ObservationInput } from "../lib/useFieldQueue";
 import type { DepthRange, LocalObservation, MachinePassable, RoadCondition, Scenario } from "../lib/types";
 
@@ -23,6 +24,8 @@ interface Props {
   onSave: (input: ObservationInput) => Promise<unknown>;
   onSync: () => void;
   onClose: () => void;
+  sessionId: string | null;
+  onResend: (records: LocalObservation[]) => Promise<number>;
 }
 
 export default function FieldReport(p: Props) {
@@ -33,6 +36,13 @@ export default function FieldReport(p: Props) {
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
   const [, tick] = useState(0);
+  const ref = useRef<HTMLElement>(null);
+
+  // On a phone the form sits below the map: bring it into view and focus it when opened.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    ref.current?.querySelector<HTMLSelectElement>("select")?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     if (p.segmentId) setSegment(p.segmentId);
@@ -54,10 +64,11 @@ export default function FieldReport(p: Props) {
   };
 
   const mine = [...p.records].reverse().slice(0, 6);
+  const orphaned = retargetable(p.records, p.sessionId, new Set(p.scenario.segments.map((s) => s.id)));
   const segName = (id: string) => p.scenario.segments.find((s) => s.id === id)?.name ?? "";
 
   return (
-    <section aria-labelledby="field-h" className="rounded-lg border border-sky-500/40 bg-slate-900 p-3">
+    <section ref={ref} aria-labelledby="field-h" className="scroll-mt-2 lg:scroll-mt-16 rounded-lg border border-sky-500/40 bg-slate-900 p-3">
       <div className="flex items-center justify-between gap-2">
         <h2 id="field-h" className="text-sm font-semibold uppercase tracking-wide text-sky-300">Field road report</h2>
         <button onClick={p.onClose} aria-label="Close field report" className="rounded px-1.5 text-slate-400 hover:bg-slate-800">✕</button>
@@ -128,6 +139,18 @@ export default function FieldReport(p: Props) {
         {saved && <p role="status" className="text-[11px] text-sky-200">{saved}</p>}
       </form>
 
+      {orphaned.length > 0 && (
+        <div role="alert" className="mt-3 rounded border border-red-400/50 bg-red-500/10 p-2 text-[11px] text-red-100">
+          {orphaned.length} report{orphaned.length === 1 ? " was" : "s were"} refused because the operation {orphaned.length === 1 ? "it was" : "they were"} filed
+          for no longer exists on the server. The road segment{orphaned.length === 1 ? "" : "s"} exist{orphaned.length === 1 ? "s" : ""} in the operation open now.
+          <button type="button" disabled={!p.online} onClick={() => void p.onResend(orphaned)}
+            className="ml-1 rounded border border-red-300/60 px-2 py-0.5 font-semibold hover:bg-red-500/20 disabled:opacity-50">
+            Send to current operation
+          </button>
+          <span className="block text-red-200/70">Original observation times are kept; the old operation is recorded on each report.</span>
+        </div>
+      )}
+
       {mine.length > 0 && (
         <ul className="mt-3 space-y-1 text-[11px]" aria-label="Reports from this device">
           {mine.map((r) => (
@@ -147,7 +170,8 @@ export default function FieldReport(p: Props) {
       <p className="mt-2 text-[10px] leading-snug text-slate-500">
         Reports are evidence for the control room, not commands. An operator reviews them before the plan changes. Reports stay on this
         device until the server confirms them; offline use needs one earlier online visit.
-        {p.lastSync && !p.lastSync.networkError && ` Last sent ${ageText(p.lastSync.at)}.`}
+        {p.lastSync && !p.lastSync.networkError && p.lastSync.synced > 0 && ` Last sent ${ageText(p.lastSync.at)} (${p.lastSync.synced}).`}
+        {p.lastSync?.networkError && ` Last send attempt ${ageText(p.lastSync.at)} failed: no connection; will retry.`}
       </p>
     </section>
   );

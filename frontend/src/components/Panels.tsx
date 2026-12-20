@@ -36,18 +36,18 @@ export function OpsOverview({ session, pending, offline }: { session: SessionVie
     { label: "Passable", value: passable, tone: "text-slate-200" },
     { label: "Unknown", value: unknown, tone: unknown ? "text-fuchsia-200" : "text-slate-200" },
     { label: "Machines avail.", value: `${avail.length}/${session.machines.length}`, sub: `${idle} idle`, tone: avail.length ? "text-slate-200" : "text-red-300" },
-    { label: "Unreachable needs", value: unmet.length, sub: `${critical} critical/high`, tone: unmet.length ? "text-red-300" : "text-emerald-300" },
+    { label: "Unreachable", value: unmet.length, sub: `needs · ${critical} critical/high`, tone: unmet.length ? "text-red-300" : "text-emerald-300" },
     { label: "Restored", value: restored, tone: "text-cyan-300" },
   ];
   const fieldItems = [
-    { label: "Pending (device)", value: pending, tone: pending ? "text-amber-200" : "text-slate-200", testid: "ops-pending" },
-    { label: "Needs review", value: ov?.needs_review ?? 0, tone: ov?.needs_review ? "text-amber-300" : "text-slate-200" },
-    { label: "Stale reports", value: ov?.stale ?? 0, tone: ov?.stale ? "text-amber-200" : "text-slate-200" },
-    { label: "Reports received", value: ov?.total ?? 0, tone: "text-slate-200" },
+    { label: "Pending", title: "Reports saved on this device, not yet sent", value: pending, tone: pending ? "text-amber-200" : "text-slate-200", testid: "ops-pending" },
+    { label: "Review", title: "Segments whose field reports conflict and need an operator decision", value: ov?.needs_review ?? 0, tone: ov?.needs_review ? "text-amber-300" : "text-slate-200" },
+    { label: "Stale", title: "Segments whose latest report is older than the stale threshold", value: ov?.stale ?? 0, tone: ov?.stale ? "text-amber-200" : "text-slate-200" },
+    { label: "Received", title: "Field reports stored for this operation", value: ov?.total ?? 0, tone: "text-slate-200" },
   ];
-  const Tile = ({ i }: { i: { label: string; value: number | string; sub?: string; tone: string; testid?: string } }) => (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5" data-testid={i.testid}>
-      <div className="truncate text-[10px] uppercase leading-tight tracking-wide text-slate-400" title={i.label}>{i.label}</div>
+  const Tile = ({ i }: { i: { label: string; title?: string; value: number | string; sub?: string; tone: string; testid?: string } }) => (
+    <div className="rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1 sm:px-2.5 sm:py-1.5" data-testid={i.testid} title={i.title ?? i.label}>
+      <div className="truncate text-[10px] uppercase leading-tight tracking-wide text-slate-400">{i.label}</div>
       <div className={`font-mono text-lg font-bold leading-tight sm:text-xl ${i.tone}`}>{i.value}</div>
       {i.sub && <div className="text-[10px] text-slate-500">{i.sub}</div>}
     </div>
@@ -65,7 +65,7 @@ export function OpsOverview({ session, pending, offline }: { session: SessionVie
           <span>Field reports · real time</span>
           <span className="normal-case">{offline ? "offline · last synced " : "updated "}{session.latest_update ? ageText(session.latest_update) : "—"}</span>
         </div>
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">{fieldItems.map((i) => <Tile key={i.label} i={i} />)}</div>
+        <div className="grid grid-cols-4 gap-1.5">{fieldItems.map((i) => <Tile key={i.label} i={i} />)}</div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
-import { backoffMs, counts, createObservation, IdbStore, MemoryQueueStore, type ObservationInput, type QueueStore, reporterId, type Sender, syncPending } from "./offline";
+import { backoffMs, counts, createObservation, IdbStore, MemoryQueueStore, type ObservationInput, type QueueStore, reporterId, retarget, type Sender, syncPending } from "./offline";
 import type { LocalObservation, SessionView } from "./types";
 
 let shared: QueueStore | null = null;
@@ -107,7 +107,18 @@ export function useFieldQueue(sessionId: string | null, online: boolean, onSessi
     [store, reporter, reload, sync],
   );
 
-  return { records, counts: counts(records), reporter, syncing, lastSync, add, sync };
+  const resend = useCallback(
+    async (recs: LocalObservation[]) => {
+      if (!sessionRef.current) return 0;
+      const n = await retarget(store, recs, sessionRef.current);
+      await reload();
+      void sync();
+      return n;
+    },
+    [store, reload, sync],
+  );
+
+  return { records, counts: counts(records), reporter, syncing, lastSync, add, sync, resend };
 }
 
 // ------------------------------------------------------------------ last-known state for offline reloads

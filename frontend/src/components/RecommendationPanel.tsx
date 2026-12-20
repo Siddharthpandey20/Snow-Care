@@ -53,6 +53,7 @@ export default function RecommendationPanel(p: Props) {
   const rec = recs?.recommendation ?? null;
   const inProgress = session.actions.filter((a) => a.status === "in_progress");
   const [mode, setMode] = useState<"none" | "reject" | "override">("none");
+  const [confirmApprove, setConfirmApprove] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [overrideSeg, setOverrideSeg] = useState("");
 
@@ -212,10 +213,24 @@ export default function RecommendationPanel(p: Props) {
             </div>
           )}
 
+          {confirmApprove === rec.candidate_id && (
+            <div role="alertdialog" aria-labelledby="confirm-approve" className="mt-3 rounded border border-emerald-400/50 bg-emerald-500/10 p-2 text-xs text-emerald-50">
+              <p id="confirm-approve">
+                Assign <b>{rec.machine_id}</b> to clear <b className="font-mono">{rec.segment_id}</b> now (est. {duration(rec.estimate.total_min)})?
+                This records the decision; the control room still dispatches the crew. SnowCare dispatches no one.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button autoFocus disabled={p.busy} onClick={() => { setConfirmApprove(null); p.onApprove(rec); }}
+                  className="rounded bg-emerald-500 px-3 py-1 font-semibold text-emerald-950 hover:bg-emerald-400 disabled:opacity-50">Confirm approval</button>
+                <button onClick={() => setConfirmApprove(null)} className="rounded border border-slate-600 px-3 py-1 hover:bg-slate-800">Cancel</button>
+              </div>
+            </div>
+          )}
+
           <div className="mt-4 flex flex-wrap gap-2">
             <button
-              disabled={p.busy || p.readOnly || review.length > 0}
-              onClick={() => p.onApprove(rec)}
+              disabled={p.busy || p.readOnly || review.length > 0 || confirmApprove === rec.candidate_id}
+              onClick={() => setConfirmApprove(rec.candidate_id)}
               className="rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-400 disabled:opacity-50"
             >
               Approve {rec.segment_id}
@@ -424,7 +439,10 @@ export default function RecommendationPanel(p: Props) {
           <summary className="cursor-pointer text-slate-300">Not feasible now ({recs.infeasible.length})</summary>
           <ul className="mt-2 space-y-1 text-xs text-slate-400">
             {recs.infeasible.map((i) => (
-              <li key={i.segment_id}><span className="font-mono text-slate-300">{i.segment_id}</span> — {i.code && recs.reason_text?.[i.code] ? `${recs.reason_text[i.code]}: ` : ""}{i.reason}</li>
+              <li key={i.segment_id}>
+                <button className="font-mono text-slate-300 hover:underline" onClick={() => p.onFocusSegment(i.segment_id)}>{i.segment_id}</button>{" "}
+                — {i.reason.charAt(0).toUpperCase() + i.reason.slice(1)}
+              </li>
             ))}
           </ul>
         </details>
@@ -435,6 +453,7 @@ export default function RecommendationPanel(p: Props) {
 
 function InProgressCard({ action, busy, readOnly, segName, onComplete }: { action: ClearanceAction; busy: boolean; readOnly: boolean; segName: string; onComplete: Props["onComplete"] }) {
   const [actual, setActual] = useState("");
+  const [confirming, setConfirming] = useState(false);
   return (
     <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
@@ -446,7 +465,13 @@ function InProgressCard({ action, busy, readOnly, segName, onComplete }: { actio
           </div>
         </div>
       </div>
-      <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); onComplete(action.id!, actual ? Number(actual) : undefined); setActual(""); }}>
+      <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => {
+        e.preventDefault();
+        if (!confirming) { setConfirming(true); return; }
+        setConfirming(false);
+        onComplete(action.id!, actual ? Number(actual) : undefined);
+        setActual("");
+      }}>
         <label className="text-xs text-slate-400">
           Actual total (min, optional)
           <input type="number" min={0} max={2880} step={1} value={actual} onChange={(e) => setActual(e.target.value)}
@@ -454,8 +479,11 @@ function InProgressCard({ action, busy, readOnly, segName, onComplete }: { actio
             className="mt-0.5 block w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm" />
         </label>
         <button disabled={busy || readOnly} className="rounded-md bg-amber-400 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-300 disabled:opacity-50">
-          Mark complete
+          {confirming ? `Confirm: crew reports ${action.segment_id} open` : "Mark complete"}
         </button>
+        {confirming && (
+          <button type="button" onClick={() => setConfirming(false)} className="rounded-md border border-slate-600 px-3 py-1.5 text-sm hover:bg-slate-800">Cancel</button>
+        )}
       </form>
     </div>
   );

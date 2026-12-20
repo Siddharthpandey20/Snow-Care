@@ -211,6 +211,7 @@ export async function syncPending(store: QueueStore, send: Sender, currentSessio
           r.last_error = err.message;
           if (err.status === 404) {
             r.sync_state = "failed"; // the operation no longer exists on the server
+            r.failure_code = SESSION_MISSING;
             out.failed += 1;
           }
           await store.put(r);
@@ -233,6 +234,7 @@ export async function syncPending(store: QueueStore, send: Sender, currentSessio
         } else if (res) {
           r.sync_state = "failed";
           r.last_error = res.message ?? res.code ?? "rejected by server";
+          r.failure_code = res.code ?? "rejected";
           out.failed += 1;
         } else {
           r.last_error = "no result returned; will retry";
@@ -243,6 +245,35 @@ export async function syncPending(store: QueueStore, send: Sender, currentSessio
     }
   }
   return out;
+}
+
+export const SESSION_MISSING = "session_missing";
+
+/**
+ * Records refused only because their operation no longer exists (e.g. expired) and whose road
+ * segment exists in the operation now open. Records refused for their content are never offered.
+ */
+export function retargetable(records: LocalObservation[], currentSessionId: string | null, segmentIds: Set<string>): LocalObservation[] {
+  if (!currentSessionId) return [];
+  return records.filter(
+    (r) => r.sync_state === "failed" && r.failure_code === SESSION_MISSING && r.session_id !== currentSessionId && segmentIds.has(r.segment_id),
+  );
+}
+
+/** Explicit, operator-initiated: move such records to the current operation and queue them again. */
+export async function retarget(store: QueueStore, records: LocalObservation[], sessionId: string): Promise<number> {
+  let n = 0;
+  for (const r of records) {
+    if (r.sync_state !== "failed" || r.failure_code !== SESSION_MISSING) continue;
+    r.previous_session_ids = [...(r.previous_session_ids ?? []), ...(r.session_id ? [r.session_id] : [])];
+    r.session_id = sessionId;
+    r.sync_state = "pending";
+    r.last_error = null;
+    r.failure_code = null;
+    await store.put(r);
+    n += 1;
+  }
+  return n;
 }
 
 export function counts(records: LocalObservation[]) {

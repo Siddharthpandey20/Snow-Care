@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageMin, backoffMs, BATCH, counts, createObservation, freshnessOf, MemoryQueueStore, reporterId, syncPending, toPayload, uuid } from "./offline";
+import { ageMin, backoffMs, BATCH, counts, createObservation, freshnessOf, MemoryQueueStore, reporterId, retarget, retargetable, SESSION_MISSING, syncPending, toPayload, uuid } from "./offline";
 import type { ObservationPayload, SyncResult } from "./types";
 
 const input = { segment_id: "KUP-011", condition: "blocked" as const, snow_depth_range: "30-60" as const, machine_passable: "no" as const, note: " drift " };
@@ -114,6 +114,34 @@ describe("offline queue sync", () => {
     const out = await syncPending(store, async () => { throw { status: 404, message: "unknown session gone" }; }, "s1");
     expect(out.failed).toBe(1);
     expect((await store.all())[0].sync_state).toBe("failed");
+    expect((await store.all())[0].failure_code).toBe(SESSION_MISSING);
+  });
+
+  it("re-sends records of an expired operation only when asked, keeping where they came from", async () => {
+    const store = new MemoryQueueStore();
+    await store.put(createObservation(input, "FW-TEST", "gone"));
+    await syncPending(store, async () => { throw { status: 404, message: "unknown session gone" }; }, "s1");
+    const segs = new Set([input.segment_id]);
+    expect(retargetable(await store.all(), "s1", segs)).toHaveLength(1);
+    expect(retargetable(await store.all(), "s1", new Set(["OTHER"]))).toHaveLength(0); // segment not in this operation
+    expect(retargetable(await store.all(), null, segs)).toHaveLength(0);
+    expect(await retarget(store, retargetable(await store.all(), "s1", segs), "s1")).toBe(1);
+    const server = fakeServer();
+    await syncPending(store, server.send, "s1");
+    const [r] = await store.all();
+    expect(r.sync_state).toBe("synced");
+    expect(r.session_id).toBe("s1");
+    expect(r.previous_session_ids).toEqual(["gone"]);
+  });
+
+  it("never offers records refused for their content", async () => {
+    const store = new MemoryQueueStore();
+    await store.put(createObservation(input, "FW-TEST", "s1"));
+    await syncPending(store, async (_s, p) => p.map((x) => ({ id: x.id, status: "rejected" as const, code: "id_conflict", message: "conflict" })), "s1");
+    const recs = await store.all();
+    expect(recs[0].failure_code).toBe("id_conflict");
+    expect(retargetable(recs, "s2", new Set([input.segment_id]))).toHaveLength(0);
+    expect(await retarget(store, recs, "s2")).toBe(0);
   });
 
   it("uploads in bounded batches", async () => {

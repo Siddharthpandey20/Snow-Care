@@ -316,6 +316,8 @@ export interface LocalObservation extends ObservationPayload {
   attempts: number;
   last_error: string | null;
   synced_at: string | null;
+  failure_code?: string | null; // "session_missing" or the server's refusal code
+  previous_session_ids?: string[]; // operations this record was moved away from (audit)
 }
 
 export interface SyncResult {
